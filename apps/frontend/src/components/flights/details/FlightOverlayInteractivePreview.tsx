@@ -6,8 +6,8 @@ import { getApiUrlWithSearchParams } from '../../../lib/api';
 import { useAuthStore } from '../../../stores/authStore';
 import { FlightOverlayPlayer } from './FlightOverlayPlayer';
 
-// This is the final dynamic overlay player. Calibration and GPX alignment
-// belong to GoproOverlaySyncPreview and must not be changed here by mistake.
+// Existing generated overlay preview. Keep this workflow independent from
+// the experimental React telemetry overlay.
 interface FlightOverlayInteractivePreviewProps {
   flightId: string;
   overlayLayer?: FlightOverlayLayer;

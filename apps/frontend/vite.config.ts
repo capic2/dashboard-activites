@@ -7,6 +7,7 @@ import { TanStackRouterVite } from '@tanstack/router-plugin/vite';
 import path from 'path';
 
 const configDirectory = import.meta.dirname;
+const apiTarget = process.env.E2E_API_URL ?? `http://localhost:${process.env.E2E_API_PORT ?? '8000'}`;
 const cesiumBuildRootPath = path.resolve(configDirectory, '../../node_modules/cesium/Build');
 const cesiumBuildPath = path.join(cesiumBuildRootPath, 'Cesium');
 const workspaceRoot = path.resolve(configDirectory, '../..');
@@ -46,18 +47,28 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     proxy: {
-      '/api': {
-        target: 'http://localhost:8001',
+      '/api/auth': {
+        target: apiTarget,
         changeOrigin: true,
+      },
+      '/api': {
+        target: apiTarget,
+        changeOrigin: true,
+        rewrite: (url) => `/api/parapente${url}`,
       },
     },
   },
   preview: {
     port: 5173,
     proxy: {
-      '/api': {
-        target: 'http://localhost:8001',
+      '/api/auth': {
+        target: apiTarget,
         changeOrigin: true,
+      },
+      '/api': {
+        target: apiTarget,
+        changeOrigin: true,
+        rewrite: (url) => `/api/parapente${url}`,
       },
     },
   },

@@ -1,5 +1,5 @@
 {
-  "name": "dashboard-karting-frontend",
+    "name": "@dashboard-activites/karting-frontend",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@dashboard-activites/activity-ui": "workspace:*",
     "@vitejs/plugin-react": "6.3.1",
     "lucide-react": "1.91.0",
     "react": "19.3.1",

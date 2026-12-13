@@ -1,7 +1,7 @@
 {
-  "name": "backend",
-  "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "apps/backend",
+  "name": "karting-backend",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/backend/karting",
   "projectType": "application",
   "tags": ["type:app", "scope:backend", "language:python"],
   "targets": {
@@ -9,21 +9,13 @@
       "executor": "nx:run-commands",
       "options": {
         "command": "python3 -m compileall -q app",
-        "cwd": "apps/backend"
-      }
-    },
-    "serve": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000",
-        "cwd": "apps/backend",
-        "env": {"PYTHONPATH": "."}
+        "cwd": "apps/backend/karting"
       }
     },
     "video-worker": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "python3 -m app.worker karting_video_exports",
+        "command": "PYTHONPATH=. python3 -m karting.app.worker karting_video_exports",
         "cwd": "apps/backend",
         "env": {"PYTHONPATH": "."}
       }
@@ -31,7 +23,7 @@
     "youtube-worker": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "python3 -m app.worker karting_youtube_uploads",
+        "command": "PYTHONPATH=. python3 -m karting.app.worker karting_youtube_uploads",
         "cwd": "apps/backend",
         "env": {"PYTHONPATH": "."}
       }

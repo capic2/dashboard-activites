@@ -2,7 +2,7 @@
 
 Question: quelle structure mobile expandable rend la page météo la plus lisible pour décider vite si on vole ?
 
-Run: `pnpm nx serve frontend`
+Run: `pnpm nx serve parapente`
 
 URLs:
 

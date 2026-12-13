@@ -8,15 +8,15 @@
       "executor": "nx:run-commands",
       "defaultConfiguration": "development",
       "options": {
-        "command": "command -v ../../.venv/bin/uvicorn >/dev/null 2>&1 && UVICORN=../../.venv/bin/uvicorn || UVICORN=uvicorn; $UVICORN main:app --reload --host 0.0.0.0 --port ${E2E_API_PORT:-8001}",
+        "command": "command -v ../../.venv/bin/uvicorn >/dev/null 2>&1 && UVICORN=../../.venv/bin/uvicorn || UVICORN=uvicorn; $UVICORN dashboard_api:app --reload --host 0.0.0.0 --port ${E2E_API_PORT:-8000}",
         "cwd": "apps/backend"
       },
       "configurations": {
         "development": {
-          "command": "command -v ../../.venv/bin/uvicorn >/dev/null 2>&1 && UVICORN=../../.venv/bin/uvicorn || UVICORN=uvicorn; $UVICORN main:app --reload --host 0.0.0.0 --port ${E2E_API_PORT:-8001}"
+          "command": "command -v ../../.venv/bin/uvicorn >/dev/null 2>&1 && UVICORN=../../.venv/bin/uvicorn || UVICORN=uvicorn; $UVICORN dashboard_api:app --reload --host 0.0.0.0 --port ${E2E_API_PORT:-8000}"
         },
         "production": {
-          "command": "command -v ../../.venv/bin/uvicorn >/dev/null 2>&1 && UVICORN=../../.venv/bin/uvicorn || UVICORN=uvicorn; $UVICORN main:app --host 0.0.0.0 --port 8001 --workers 4"
+          "command": "command -v ../../.venv/bin/uvicorn >/dev/null 2>&1 && UVICORN=../../.venv/bin/uvicorn || UVICORN=uvicorn; $UVICORN dashboard_api:app --host 0.0.0.0 --port 8000 --workers 4"
         }
       }
     },

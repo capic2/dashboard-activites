@@ -18,6 +18,7 @@ queue_rules:
       - check-success=main
       - check-success=E2E Tests
       - check-success=Chromatic (Frontend)
+      - check-success=Build application image
       - base=main
       - "#approved-reviews-by>=0"
 pull_request_rules:
@@ -36,6 +37,7 @@ pull_request_rules:
       - check-success=main
       - check-success=E2E Tests
       - check-success=Chromatic (Frontend)
+      - check-success=Build application image
       - title~=^(fix|chore)\(deps\):.*\[SECURITY\]
     actions:
       queue:
@@ -56,6 +58,7 @@ pull_request_rules:
       - check-success=main
       - check-success=E2E Tests
       - check-success=Chromatic (Frontend)
+      - check-success=Build application image
       - "title~=^fix\\(deps\\):"
       - -title~=major
     actions:
@@ -77,6 +80,7 @@ pull_request_rules:
       - check-success=main
       - check-success=E2E Tests
       - check-success=Chromatic (Frontend)
+      - check-success=Build application image
       - "title~=^chore\\(deps\\):"
       - -title~=major
     actions:
@@ -133,6 +137,12 @@ merge_protections:
       - base=main
     success_conditions:
       - check-success=Chromatic (Frontend)
+  - name: Verification image d'application
+    description: Les images API et frontend doivent se construire
+    if:
+      - base=main
+    success_conditions:
+      - check-success=Build application image
   - name: Pas de changements demandes
     description: Aucune review avec changements demandes
     if:

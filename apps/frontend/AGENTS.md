@@ -29,4 +29,4 @@ This file defines frontend rules for `apps/frontend`.
 - Recommended commands:
   - `pnpm nx lint frontend`
   - `pnpm nx test frontend`
-  - `pnpm nx build frontend`
+  - `pnpm nx build parapente`

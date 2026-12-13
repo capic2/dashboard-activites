@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "apps/e2e",
   "projectType": "application",
-  "implicitDependencies": ["frontend", "backend"],
+  "implicitDependencies": ["parapente", "backend"],
   "targets": {
     "e2e": {
       "outputs": ["{workspaceRoot}/apps/e2e/test-results"],

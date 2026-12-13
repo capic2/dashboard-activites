@@ -285,7 +285,9 @@ FRONTEND_URL = os.getenv("BACKEND_FRONTEND_URL")
 # FLIGHT FILE STORAGE
 # ============================================================================
 PARAGLIDING_DATA_ROOT = (
-    "/tmp/dashboard-parapente-test/parapente" if IS_TEST_ENV else "/app/parapente"
+    "/tmp/dashboard-parapente-test/parapente"
+    if IS_TEST_ENV
+    else _configured_storage_dir("BACKEND_PARAGLIDING_DATA_ROOT", "/app/parapente")
 )
 VIDEO_EXPORT_DIR = PARAGLIDING_DATA_ROOT
 VIDEO_LEGACY_TEMP_IMAGES_DIR = str(Path(PARAGLIDING_DATA_ROOT) / ".tmp" / "video-frames")

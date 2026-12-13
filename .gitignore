@@ -110,3 +110,6 @@ apps/backend/db
 .github/agents/impeccable-*.agent.md
 .github/hooks/impeccable.json
 .github/skills/impeccable/
+
+# Local dashboard-activites data copies (never version database/media files)
+.local/

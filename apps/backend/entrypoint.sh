@@ -22,4 +22,4 @@ else
 fi
 
 echo "Starting uvicorn server..."
-exec uvicorn main:app --host 0.0.0.0 --port 8001 --proxy-headers --forwarded-allow-ips "*"
+exec uvicorn dashboard_api:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips "*"

@@ -1,0 +1,29 @@
+FROM node:26-alpine AS builder
+WORKDIR /workspace
+ENV NX_NO_CLOUD=true
+RUN npm install --global pnpm@12.5.1
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml nx.json tsconfig.base.json ./
+COPY libs/shared-types/package.json ./libs/shared-types/package.json
+COPY libs/design-system/package.json ./libs/design-system/package.json
+COPY libs/activity-ui/package.json ./libs/activity-ui/package.json
+COPY apps/frontend/package.json ./apps/frontend/package.json
+COPY apps/karting-frontend/package.json ./apps/karting-frontend/package.json
+RUN pnpm install --frozen-lockfile --config.enable-global-virtual-store=false
+COPY libs/shared-types ./libs/shared-types
+COPY libs/design-system ./libs/design-system
+COPY libs/activity-ui ./libs/activity-ui
+COPY apps/frontend ./apps/frontend
+COPY apps/karting-frontend ./apps/karting-frontend
+RUN --mount=type=secret,id=VITE_CESIUM_ION_TOKEN,required=false \
+    if [ -f /run/secrets/VITE_CESIUM_ION_TOKEN ]; then \
+      export VITE_CESIUM_ION_TOKEN="$(cat /run/secrets/VITE_CESIUM_ION_TOKEN)"; \
+    fi; \
+    pnpm exec nx run-many -t build -p parapente,karting --configuration=production
+
+FROM nginx:alpine
+ENV ACTIVITY=parapente
+COPY docker/nginx/activity.conf.template /etc/nginx/activity.conf.template
+COPY --from=builder /workspace/dist/apps/frontend/ /usr/share/nginx/html/parapente/
+COPY --from=builder /workspace/dist/apps/karting-frontend/ /usr/share/nginx/html/karting/
+EXPOSE 80
+CMD ["/bin/sh", "-c", "envsubst '$ACTIVITY' < /etc/nginx/activity.conf.template > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'"]

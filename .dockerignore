@@ -68,8 +68,9 @@ apps/backend/tests/
 
 # Environment
 .env
-.env.local
-.env.*.local
+.env.*
+env.portainer
+.local/
 
 # OS
 .DS_Store

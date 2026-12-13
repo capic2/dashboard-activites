@@ -19,7 +19,9 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml nx.json tsconfig.base.json 
 # lorsque seul le code frontend change.
 COPY libs/shared-types/package.json ./libs/shared-types/package.json
 COPY libs/design-system/package.json ./libs/design-system/package.json
+COPY libs/activity-ui/package.json ./libs/activity-ui/package.json
 COPY apps/frontend/package.json ./apps/frontend/package.json
+COPY apps/karting-frontend/package.json ./apps/karting-frontend/package.json
 
 # Installer toutes les dépendances (root + frontend)
 RUN pnpm install --frozen-lockfile --config.enable-global-virtual-store=false
@@ -27,11 +29,16 @@ RUN pnpm install --frozen-lockfile --config.enable-global-virtual-store=false
 # Copier les sources après l'installation pour préserver le cache pnpm.
 COPY libs/shared-types ./libs/shared-types
 COPY libs/design-system ./libs/design-system
+COPY libs/activity-ui ./libs/activity-ui
 COPY apps/frontend ./apps/frontend
+COPY apps/karting-frontend ./apps/karting-frontend
 
 # Build frontend avec Nx
-RUN --mount=type=secret,id=VITE_CESIUM_ION_TOKEN,env=VITE_CESIUM_ION_TOKEN,required=false \
-    pnpm exec nx build frontend --configuration=production
+RUN --mount=type=secret,id=VITE_CESIUM_ION_TOKEN,required=false \
+    if [ -f /run/secrets/VITE_CESIUM_ION_TOKEN ]; then \
+      export VITE_CESIUM_ION_TOKEN="$(cat /run/secrets/VITE_CESIUM_ION_TOKEN)"; \
+    fi; \
+    pnpm exec nx build parapente --configuration=production
 
 # ============================================
 # Stage 2: Backend Python avec Playwright
@@ -106,10 +113,11 @@ RUN npm install --global "@openai/codex@${CODEX_CLI_VERSION}" && codex --version
 
 # Copier requirements et installer packages Python
 COPY apps/backend/requirements.txt ./
+COPY apps/backend/karting/requirements.txt ./karting-requirements.txt
 
 # Upgrade pip et installer dépendances
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir -r requirements.txt -r karting-requirements.txt
 
 # Compile pinned overlay dependencies when wheels are unavailable for Python 3.15.
 # Keep compilers and development headers out of the final runtime image.
@@ -177,11 +185,11 @@ ARG BACKEND_RELEASE_NOTES_URL
 ENV BACKEND_RELEASE_NOTES_URL=${BACKEND_RELEASE_NOTES_URL}
 
 # Exposer port
-EXPOSE 8001
+EXPOSE 8000
 
 # Healthcheck
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-    CMD curl -f http://localhost:8001/health || exit 1
+    CMD curl -f http://localhost:8000/health || exit 1
 
 # Lancer application avec migration automatique
 CMD ["./entrypoint.sh"]

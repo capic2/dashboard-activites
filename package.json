@@ -1,11 +1,11 @@
 {
-  "name": "paragliding-dashboard",
+  "name": "dashboard-activites",
   "version": "1.0.0",
   "description": "Paragliding Dashboard - Weather, Flights, and Analytics - Nx Monorepo",
   "private": true,
   "packageManager": "pnpm@12.5.1",
   "scripts": {
-    "dev": "nx run-many -t serve -p frontend,backend --parallel",
+    "dev": "nx run-many -t serve -p parapente,karting,backend --parallel=3",
     "build": "nx run-many -t build --all",
     "build:prod": "nx run-many -t build --all --configuration=production",
     "test": "nx run-many -t test --all",
@@ -73,6 +73,7 @@
     "knip": "catalog:",
     "lint-staged": "catalog:",
     "msw": "catalog:",
+    "@dashboard-activites/activity-ui": "workspace:*",
     "msw-storybook-addon": "catalog:",
     "nx": "catalog:",
     "oxfmt": "catalog:",

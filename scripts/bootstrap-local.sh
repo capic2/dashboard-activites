@@ -1,72 +1,61 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
 
-workspace_root=$(git rev-parse --show-toplevel)
-cd "$workspace_root"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+env_file="$repo_root/.env"
+data_root="$repo_root/.local/dashboard-activites"
 
-pnpm_bin=${PNPM_BIN:-}
-if [[ -z "$pnpm_bin" ]]; then
-  if command -v pnpm >/dev/null 2>&1; then
-    pnpm_bin=$(command -v pnpm)
-  elif [[ -x /home/capic/.local/share/pnpm/pnpm ]]; then
-    pnpm_bin=/home/capic/.local/share/pnpm/pnpm
-  else
-    echo "pnpm is required to bootstrap the local workspace" >&2
-    exit 1
+if [[ ! -f "$env_file" ]]; then
+  admin_email="admin@localhost"
+  copied_db="$data_root/parapente/db/dashboard.db"
+  if [[ -f "$copied_db" ]]; then
+    admin_email="$(python3 - "$copied_db" <<'PY'
+import sqlite3
+import sys
+
+with sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True) as db:
+    row = db.execute("SELECT email FROM users WHERE is_active = 1 ORDER BY email LIMIT 1").fetchone()
+print(row[0] if row else "admin@localhost")
+PY
+)"
   fi
+  cat > "$env_file" <<ENV
+ENVIRONMENT=development
+ACTIVITES_DATA_ROOT=$data_root
+ACTIVITES_BIND_IP=127.0.0.1
+ACTIVITES_API_PORT=18000
+ACTIVITES_PARAPENTE_PORT=15173
+ACTIVITES_KARTING_PORT=15174
+ACTIVITES_ADMIN_EMAIL=$admin_email
+ACTIVITES_ADMIN_PASSWORD=$(openssl rand -base64 30)
+ACTIVITES_JWT_SECRET=$(openssl rand -hex 48)
+BACKEND_ADMIN_EMAIL=$admin_email
+BACKEND_ADMIN_PASSWORD=\${ACTIVITES_ADMIN_PASSWORD}
+BACKEND_JWT_SECRET=\${ACTIVITES_JWT_SECRET}
+BACKEND_METRICS_TOKEN=$(openssl rand -hex 32)
+BACKEND_WEATHERAPI_KEY=local-development-placeholder
+BACKEND_DATABASE_URL=sqlite:///$data_root/parapente/db/dashboard.db
+DATABASE_URL=sqlite:///$data_root/parapente/db/dashboard.db
+BACKEND_LOG_FILE=$data_root/logs/dashboard.log
+BACKEND_PARAGLIDING_DATA_ROOT=$data_root/parapente/media
+BACKEND_USE_FAKE_REDIS=true
+BACKEND_JOB_QUEUE_BACKEND=thread
+BACKEND_SCHEDULER_ENABLED=false
+KARTING_DATABASE_URL=sqlite:///$data_root/karting/data/karting.db
+KARTING_MEDIA_ROOT=$data_root/karting/media
+KARTING_IMPORT_ROOT=$data_root/karting/data/imports
+KARTING_OUTPUT_ROOT=$data_root/karting/videos
+KARTING_REDIS_URL=redis://localhost:6379/1
+KARTING_FRONTEND_ORIGIN=http://localhost:15174
+YOUTUBE_REDIRECT_URI=http://localhost:15174/api/youtube/callback
+ENV
+  chmod 600 "$env_file"
+  echo "Created a private local .env with fresh dashboard credentials."
 fi
 
-lock_hash=$(sha256sum pnpm-lock.yaml | awk '{print $1}')
-node_marker=node_modules/.dashboard-pnpm-lock.sha256
-installed_lock_hash=""
-if [[ -f "$node_marker" ]]; then
-  installed_lock_hash=$(<"$node_marker")
-fi
-
-if [[ ! -x node_modules/.bin/nx || ! -x node_modules/.bin/knip || ! -d node_modules/typescript || "$installed_lock_hash" != "$lock_hash" ]]; then
-  CI=true "$pnpm_bin" install --frozen-lockfile
-  printf '%s\n' "$lock_hash" >"$node_marker"
-fi
-
-python_bin=${PYTHON_BIN:-}
-if [[ -z "$python_bin" ]]; then
-  if command -v python3 >/dev/null 2>&1; then
-    python_bin=$(command -v python3)
-  elif command -v python >/dev/null 2>&1; then
-    python_bin=$(command -v python)
-  else
-    echo "Python 3.12 or newer is required to bootstrap the backend" >&2
-    exit 1
-  fi
-fi
-
-if ! "$python_bin" -c 'import sys; raise SystemExit(sys.version_info < (3, 12))'; then
-  echo "Python 3.12 or newer is required to bootstrap the backend" >&2
-  exit 1
-fi
-
-if [[ ! -x .venv/bin/python ]]; then
-  "$python_bin" -m venv .venv
-fi
-
-if ! .venv/bin/python -c 'import sys; raise SystemExit(sys.version_info < (3, 12))'; then
-  echo "The branch-local .venv must use Python 3.12 or newer" >&2
-  exit 1
-fi
-
-requirements_hash=$(sha256sum apps/backend/requirements.txt | awk '{print $1}')
-requirements_marker=.venv/.dashboard-requirements.sha256
-installed_requirements_hash=""
-if [[ -f "$requirements_marker" ]]; then
-  installed_requirements_hash=$(<"$requirements_marker")
-fi
-
-if [[ ! -x .venv/bin/pytest || ! -x .venv/bin/ruff || ! -x .venv/bin/black || ! -x .venv/bin/isort || ! -x .venv/bin/uvicorn || "$installed_requirements_hash" != "$requirements_hash" ]]; then
-  .venv/bin/python -m pip install -r apps/backend/requirements.txt
-  printf '%s\n' "$requirements_hash" >"$requirements_marker"
-fi
-
-NX_NO_CLOUD=true "$pnpm_bin" nx --version
-.venv/bin/python --version
-.venv/bin/pytest --version
+mkdir -p \
+  "$data_root/parapente/db" "$data_root/parapente/media" \
+  "$data_root/karting/data" "$data_root/karting/media" \
+  "$data_root/karting/videos" "$data_root/redis" "$data_root/logs"
+echo "Local data root: $data_root"
+echo "Start the isolated stack with: docker compose up -d --build"

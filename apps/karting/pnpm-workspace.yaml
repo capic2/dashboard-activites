@@ -1,0 +1,7 @@
+packages:
+  - 'apps/*'
+
+minimumReleaseAge: 0
+
+allowBuilds:
+  nx@24.1.1: true

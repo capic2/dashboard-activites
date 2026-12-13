@@ -1,0 +1,12 @@
+.env
+data/
+outputs/
+node_modules/
+apps/frontend/node_modules/
+apps/frontend/dist/
+.nx/
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.db
+.venv/

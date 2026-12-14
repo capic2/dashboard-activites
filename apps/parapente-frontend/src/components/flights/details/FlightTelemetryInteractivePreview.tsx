@@ -269,9 +269,7 @@ export function FlightTelemetryInteractivePreview({
     (item): item is FlightTelemetryPipLayout =>
       item.type === 'pip' && item.visible
   );
-  const youtubeUrlForRole = (
-    role: ReturnType<typeof getYoutubePipVideoRole>
-  ) =>
+  const youtubeUrlForRole = (role: ReturnType<typeof getYoutubePipVideoRole>) =>
     role
       ? (youtubeAssociations.data ?? []).find(
           (association) =>

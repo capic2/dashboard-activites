@@ -44,7 +44,7 @@ jobs:
           VITE_CESIUM_ION_TOKEN: ${{ secrets.VITE_CESIUM_ION_TOKEN }}
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
-          workingDir: apps/frontend
+          workingDir: apps/parapente-frontend
           buildScriptName: build-storybook
           onlyChanged: true
           exitZeroOnChanges: true

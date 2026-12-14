@@ -7,7 +7,11 @@ interface WindArrowProps {
   className?: string;
 }
 
-export default function WindArrow({ degrees, size = 16, className = '' }: WindArrowProps) {
+export default function WindArrow({
+  degrees,
+  size = 16,
+  className = '',
+}: WindArrowProps) {
   // Navigation2 points up (North) by default.
   // To show where the wind GOES, rotate by degrees + 180°.
   // Example: wind from North (0°) → rotate 180° → arrow points down (South)
@@ -17,7 +21,10 @@ export default function WindArrow({ degrees, size = 16, className = '' }: WindAr
     <Navigation2
       size={size}
       className={`inline-block ${className}`}
-      style={{ transform: `rotate(${rotation}deg)`, transition: 'transform 0.2s' }}
+      style={{
+        transform: `rotate(${rotation}deg)`,
+        transition: 'transform 0.2s',
+      }}
       aria-label={`Vent ${degrees}°`}
     />
   );

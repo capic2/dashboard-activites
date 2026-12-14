@@ -15,7 +15,7 @@ Use this skill for repository workflow decisions, GitHub operations, and fronten
 4. Do not modify unrelated dirty files.
 5. Load `local-machine-stack` before running pnpm, Nx, lint, test, build, or type-check commands.
 
-Projects: `frontend` in `apps/frontend`, `backend` in `apps/backend`, `design-system` in `libs/design-system`, `shared-types` in `libs/shared-types`.
+Projects: `parapente` in `apps/parapente-frontend`, `backend` in `apps/backend`, `design-system` in `libs/design-system`, `shared-types` in `libs/shared-types`.
 
 ## Tooling
 
@@ -46,13 +46,13 @@ Do not open a PR from a stale worktree. Fetch remote changes, update against `or
 
 ## Frontend
 
-Applies to `apps/frontend/**`; follow `apps/frontend/AGENTS.md`.
+Applies to `apps/parapente-frontend/**`; follow `apps/parapente-frontend/AGENTS.md`.
 
 - Prefer TanStack Router loaders for route data.
 - Use React Query for server state.
 - Avoid ad hoc component fetching when loader plus query fits.
 - Keep Storybook stories focused and use CSF Factory.
-- Update `apps/frontend/chromatic.config.json` when stories are added or restructured.
+- Update `apps/parapente-frontend/chromatic.config.json` when stories are added or restructured.
 
 Run frontend build when behavior, routing, bundling, or UI code changes. Use `local-machine-stack` for the exact validation command.
 

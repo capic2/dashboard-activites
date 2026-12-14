@@ -1,6 +1,6 @@
 /* Import once in the application entry point. Set data-activity-theme on <html>. */
 :root,
-:root[data-activity-theme='parapente'] {
+[data-activity-theme='parapente'] {
   color-scheme: light;
   --ds-surface: #ffffff;
   --ds-surface-muted: #f3f4f6;
@@ -19,7 +19,9 @@
   --ds-shadow: 0 1px 3px rgb(15 23 42 / 12%);
 }
 
-:root.dark[data-activity-theme='parapente'] {
+:root.dark[data-activity-theme='parapente'],
+:root.dark [data-activity-theme='parapente'],
+[data-activity-theme='parapente'].dark {
   color-scheme: dark;
   --ds-surface: #1f2937;
   --ds-surface-muted: #111827;
@@ -34,7 +36,7 @@
   --ds-shadow: 0 1px 3px rgb(0 0 0 / 28%);
 }
 
-:root[data-activity-theme='karting'] {
+[data-activity-theme='karting'] {
   color-scheme: dark;
   --ds-surface: #171a17;
   --ds-surface-muted: #101210;

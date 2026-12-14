@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TelemetryInstrument } from '../../../../karting-frontend/src/YoutubeOverlayPreview';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 // oxlint-disable-next-line import/no-unassigned-import
-import '@dashboard-activites/activity-ui/themes.css';
+import '@dashboard-activites/activity-ui/styles.css';
 // oxlint-disable-next-line import/no-unassigned-import
 import '@dashboard-parapente/design-system/themes.css';
 

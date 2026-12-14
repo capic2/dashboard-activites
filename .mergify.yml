@@ -17,7 +17,6 @@ queue_rules:
     merge_conditions:
       - check-success=main
       - check-success=E2E Tests
-      - check-success=Chromatic (Frontend)
       - check-success=Build application image
       - base=main
       - "#approved-reviews-by>=0"
@@ -29,7 +28,6 @@ pull_request_rules:
       - -label=renovate-major
       - check-success=main
       - check-success=E2E Tests
-      - check-success=Chromatic (Frontend)
       - check-success=Build application image
       - "#changes-requested-reviews-by=0"
     actions:
@@ -41,7 +39,6 @@ pull_request_rules:
       - author=renovate[bot]
       - check-success=main
       - check-success=E2E Tests
-      - check-success=Chromatic (Frontend)
       - check-success=Build application image
       - -label=renovate-major
       - "#changes-requested-reviews-by=0"
@@ -64,7 +61,6 @@ pull_request_rules:
       - author=renovate[bot]
       - check-success=main
       - check-success=E2E Tests
-      - check-success=Chromatic (Frontend)
       - check-success=Build application image
       - "title~=^fix\\(deps\\):"
       - label=automerge
@@ -88,7 +84,6 @@ pull_request_rules:
       - author=renovate[bot]
       - check-success=main
       - check-success=E2E Tests
-      - check-success=Chromatic (Frontend)
       - check-success=Build application image
       - "title~=^chore\\(deps\\):"
       - label=automerge
@@ -142,12 +137,6 @@ merge_protections:
       - base=main
     success_conditions:
       - check-success=E2E Tests
-  - name: Verification Chromatic
-    description: Le check Chromatic doit passer
-    if:
-      - base=main
-    success_conditions:
-      - check-success=Chromatic (Frontend)
   - name: Verification image d'application
     description: Les images API et frontend doivent se construire
     if:

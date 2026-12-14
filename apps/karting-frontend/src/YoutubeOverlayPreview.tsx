@@ -86,7 +86,7 @@ function interpolateValues(points: TelemetryPoint[], videoSeconds: number, offse
 function metricValue(values: Record<string, number | string>, metricId: string, showUnit = true): string {
   const metric = OVERLAY_METRICS.find(item => item.id === metricId);
   if (!metric) return '—';
-  const normalize = (name: string) => name.toLowerCase().replaceAll('_', ' ').replaceAll('-', ' ').replace(/\s+/g, ' ').trim();
+  const normalize = (name: string) => name.toLowerCase().replace(/[_-]/g, ' ').replace(/\s+/g, ' ').trim();
   const metricKeys = new Set<string>(metric.keys.map(normalize));
   const key = Object.keys(values).find(name => metricKeys.has(normalize(name)) && values[name] !== '');
   if (!key) return '—';

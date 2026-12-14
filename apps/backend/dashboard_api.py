@@ -1,4 +1,5 @@
 """Shared API entry point for Parapente and Karting."""
+
 from __future__ import annotations
 
 from contextlib import AsyncExitStack, asynccontextmanager

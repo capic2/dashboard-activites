@@ -23,13 +23,35 @@ from sqlalchemy import inspect, select
 from sqlalchemy.orm import Session
 
 from .config import settings
-from .database import Base, SessionLocal, engine, get_db
-from .media import VIDEO_SUFFIXES, mychron_metadata, relative_path, resolve_media_path, serialize_session
+from .database import Base, engine, get_db
+from .media import (
+    VIDEO_SUFFIXES,
+    mychron_metadata,
+    relative_path,
+    resolve_media_path,
+    serialize_session,
+)
 from .models import GlobalOverlayLayout, KartingSession, MediaYoutubeUpload
 from .queueing import redis_connection, render_queue, youtube_queue
-from .schemas import GlobalOverlayLayoutUpdate, LoginRequest, MediaVideoDeleteRequest, MediaYouTubeUploadRequest, RenderRequest, SessionDetailsUpdate, SourceUpdate, VideoOverlayUpdate, YouTubeUploadRequest
+from .schemas import (
+    GlobalOverlayLayoutUpdate,
+    LoginRequest,
+    MediaVideoDeleteRequest,
+    MediaYouTubeUploadRequest,
+    RenderRequest,
+    SessionDetailsUpdate,
+    SourceUpdate,
+    VideoOverlayUpdate,
+    YouTubeUploadRequest,
+)
 from .security import AuthUser, issue_token, verify_password
-from .youtube import delete_video as delete_youtube_video, finish_authorization, is_connected, save_download_cookies, start_authorization
+from .youtube import (
+    delete_video as delete_youtube_video,
+    finish_authorization,
+    is_connected,
+    save_download_cookies,
+    start_authorization,
+)
 from .timeutils import format_gpx_datetime, parse_gpx_datetime
 
 app = FastAPI(title="Dashboard Karting", version="0.1.0")
@@ -49,7 +71,9 @@ with engine.begin() as connection:
         ("publish_after_render", "BOOLEAN NOT NULL DEFAULT 0"),
     ):
         if column not in columns:
-            connection.exec_driver_sql(f"ALTER TABLE karting_sessions ADD COLUMN {column} {sql_type}")
+            connection.exec_driver_sql(
+                f"ALTER TABLE karting_sessions ADD COLUMN {column} {sql_type}"
+            )
 settings.output_root.mkdir(parents=True, exist_ok=True)
 settings.import_root.mkdir(parents=True, exist_ok=True)
 
@@ -98,9 +122,9 @@ def version_info():
 
 @app.post("/api/auth/login")
 def login(payload: LoginRequest, request: Request, response: Response):
-    if not secrets.compare_digest(payload.email.lower(), settings.admin_email.lower()) or not verify_password(
-        payload.password
-    ):
+    if not secrets.compare_digest(
+        payload.email.lower(), settings.admin_email.lower()
+    ) or not verify_password(payload.password):
         raise HTTPException(status_code=401, detail="Identifiants invalides")
     token = issue_token(payload.email)
     response.set_cookie(
@@ -126,7 +150,9 @@ def who_am_i(user: str = AuthUser):
 
 
 @app.post("/api/import/csv")
-async def import_csv(file: UploadFile = File(...), _user: str = AuthUser, db: Session = Depends(get_db)):
+async def import_csv(
+    file: UploadFile = File(...), _user: str = AuthUser, db: Session = Depends(get_db)
+):
     filename = Path(file.filename or "").name
     if not filename or Path(filename).suffix.lower() != ".csv":
         raise HTTPException(status_code=400, detail="Sélectionnez un fichier CSV MyChron")
@@ -155,7 +181,12 @@ async def import_csv(file: UploadFile = File(...), _user: str = AuthUser, db: Se
 
 
 @app.patch("/api/sessions/{session_id}/details")
-def update_session_details(session_id: str, payload: SessionDetailsUpdate, _user: str = AuthUser, db: Session = Depends(get_db)):
+def update_session_details(
+    session_id: str,
+    payload: SessionDetailsUpdate,
+    _user: str = AuthUser,
+    db: Session = Depends(get_db),
+):
     session = get_session(db, session_id)
     run_at = payload.run_at
     track = payload.track
@@ -179,8 +210,12 @@ def list_sessions(_user: str = AuthUser, db: Session = Depends(get_db)):
 @app.get("/api/media/videos")
 def list_media_videos(_user: str = AuthUser, db: Session = Depends(get_db)):
     root = settings.media_root.resolve()
-    uploads = db.scalars(select(MediaYoutubeUpload).order_by(MediaYoutubeUpload.created_at.desc())).all()
-    referenced_video_paths = set(db.scalars(select(KartingSession.video_path).where(KartingSession.video_path.is_not(None))))
+    uploads = db.scalars(
+        select(MediaYoutubeUpload).order_by(MediaYoutubeUpload.created_at.desc())
+    ).all()
+    referenced_video_paths = set(
+        db.scalars(select(KartingSession.video_path).where(KartingSession.video_path.is_not(None)))
+    )
     latest_upload = {}
     for upload in uploads:
         latest_upload.setdefault(upload.source_path, upload)
@@ -198,51 +233,69 @@ def list_media_videos(_user: str = AuthUser, db: Session = Depends(get_db)):
                 local_paths.add(relative)
                 stat = path.stat()
                 upload = latest_upload.get(relative)
-                videos.append({
-                    "path": relative,
-                    "name": relative,
-                    "size": stat.st_size,
-                    "modified_at": datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat(),
-                    "local_exists": True,
-                    "in_use": relative in referenced_video_paths,
-                    "upload": {
-                        "id": upload.id,
-                        "status": upload.status,
-                        "progress": upload.progress,
-                        "video_id": upload.youtube_video_id,
-                        "error": upload.error,
-                    } if upload else None,
-                })
+                videos.append(
+                    {
+                        "path": relative,
+                        "name": relative,
+                        "size": stat.st_size,
+                        "modified_at": datetime.fromtimestamp(
+                            stat.st_mtime, timezone.utc
+                        ).isoformat(),
+                        "local_exists": True,
+                        "in_use": relative in referenced_video_paths,
+                        "upload": (
+                            {
+                                "id": upload.id,
+                                "status": upload.status,
+                                "progress": upload.progress,
+                                "video_id": upload.youtube_video_id,
+                                "error": upload.error,
+                            }
+                            if upload
+                            else None
+                        ),
+                    }
+                )
     for upload in latest_upload.values():
-        if upload.source_path in local_paths or upload.status not in {"uploaded", "failed"} or not upload.youtube_video_id:
+        if (
+            upload.source_path in local_paths
+            or upload.status not in {"uploaded", "failed"}
+            or not upload.youtube_video_id
+        ):
             continue
         created_at = upload.created_at
         if created_at.tzinfo is None:
             created_at = created_at.replace(tzinfo=timezone.utc)
-        videos.append({
-            "path": upload.source_path,
-            "name": upload.source_path,
-            "size": None,
-            "modified_at": created_at.isoformat(),
-            "local_exists": False,
-            "in_use": False,
-            "upload": {
-                "id": upload.id,
-                "status": upload.status,
-                "progress": upload.progress,
-                "video_id": upload.youtube_video_id,
-                "error": upload.error,
-            },
-        })
+        videos.append(
+            {
+                "path": upload.source_path,
+                "name": upload.source_path,
+                "size": None,
+                "modified_at": created_at.isoformat(),
+                "local_exists": False,
+                "in_use": False,
+                "upload": {
+                    "id": upload.id,
+                    "status": upload.status,
+                    "progress": upload.progress,
+                    "video_id": upload.youtube_video_id,
+                    "error": upload.error,
+                },
+            }
+        )
     return sorted(videos, key=lambda video: video["modified_at"], reverse=True)
 
 
 @app.delete("/api/media/videos", status_code=204)
-def delete_uploaded_media_video(payload: MediaVideoDeleteRequest, _user: str = AuthUser, db: Session = Depends(get_db)):
+def delete_uploaded_media_video(
+    payload: MediaVideoDeleteRequest, _user: str = AuthUser, db: Session = Depends(get_db)
+):
     root = settings.media_root.resolve()
     candidate = root / payload.path
     if candidate.is_symlink():
-        raise HTTPException(status_code=400, detail="Les liens symboliques ne peuvent pas être supprimés ici")
+        raise HTTPException(
+            status_code=400, detail="Les liens symboliques ne peuvent pas être supprimés ici"
+        )
     try:
         source = resolve_media_path(payload.path)
     except ValueError as exc:
@@ -250,40 +303,62 @@ def delete_uploaded_media_video(payload: MediaVideoDeleteRequest, _user: str = A
     if not source or source.suffix.lower() != ".mp4":
         raise HTTPException(status_code=400, detail="Sélectionnez un fichier MP4 du serveur média")
 
-    active_upload = db.scalars(select(MediaYoutubeUpload).where(
-        MediaYoutubeUpload.source_path == payload.path,
-        MediaYoutubeUpload.status.in_(["queued", "uploading"]),
-    )).first()
+    active_upload = db.scalars(
+        select(MediaYoutubeUpload).where(
+            MediaYoutubeUpload.source_path == payload.path,
+            MediaYoutubeUpload.status.in_(["queued", "uploading"]),
+        )
+    ).first()
     if active_upload:
-        raise HTTPException(status_code=409, detail="Attendez la fin de l’envoi YouTube avant de supprimer cette vidéo")
+        raise HTTPException(
+            status_code=409,
+            detail="Attendez la fin de l’envoi YouTube avant de supprimer cette vidéo",
+        )
 
-    completed_upload = db.scalars(select(MediaYoutubeUpload).where(
-        MediaYoutubeUpload.source_path == payload.path,
-        MediaYoutubeUpload.status == "uploaded",
-        MediaYoutubeUpload.youtube_video_id.is_not(None),
-    ).order_by(MediaYoutubeUpload.created_at.desc())).first()
+    completed_upload = db.scalars(
+        select(MediaYoutubeUpload)
+        .where(
+            MediaYoutubeUpload.source_path == payload.path,
+            MediaYoutubeUpload.status == "uploaded",
+            MediaYoutubeUpload.youtube_video_id.is_not(None),
+        )
+        .order_by(MediaYoutubeUpload.created_at.desc())
+    ).first()
     if not completed_upload:
-        raise HTTPException(status_code=409, detail="Cette vidéo doit être publiée sur YouTube avant sa suppression")
+        raise HTTPException(
+            status_code=409, detail="Cette vidéo doit être publiée sur YouTube avant sa suppression"
+        )
 
-    session = db.scalars(select(KartingSession).where(KartingSession.video_path == payload.path).limit(1)).first()
+    session = db.scalars(
+        select(KartingSession).where(KartingSession.video_path == payload.path).limit(1)
+    ).first()
     if session:
-        raise HTTPException(status_code=409, detail="Cette vidéo est utilisée par une session. Remplacez sa source avant de la supprimer")
+        raise HTTPException(
+            status_code=409,
+            detail="Cette vidéo est utilisée par une session. Remplacez sa source avant de la supprimer",
+        )
 
     try:
         source.unlink()
     except OSError as exc:
         logger.exception("Could not delete uploaded media file %s", payload.path)
-        raise HTTPException(status_code=500, detail="Impossible de supprimer le fichier local") from exc
+        raise HTTPException(
+            status_code=500, detail="Impossible de supprimer le fichier local"
+        ) from exc
     return Response(status_code=204)
 
 
 @app.delete("/api/media/youtube-uploads/{upload_id}", status_code=204)
-def delete_media_youtube_upload(upload_id: str, _user: str = AuthUser, db: Session = Depends(get_db)):
+def delete_media_youtube_upload(
+    upload_id: str, _user: str = AuthUser, db: Session = Depends(get_db)
+):
     upload = db.get(MediaYoutubeUpload, upload_id)
     if not upload or upload.status not in {"uploaded", "failed"} or not upload.youtube_video_id:
         raise HTTPException(status_code=409, detail="Cette vidéo n’est pas publiée sur YouTube")
     if not is_connected():
-        raise HTTPException(status_code=409, detail="Connectez le compte YouTube avant de supprimer cette vidéo")
+        raise HTTPException(
+            status_code=409, detail="Connectez le compte YouTube avant de supprimer cette vidéo"
+        )
     try:
         delete_youtube_video(upload.youtube_video_id)
     except HttpError as exc:
@@ -292,11 +367,17 @@ def delete_media_youtube_upload(upload_id: str, _user: str = AuthUser, db: Sessi
         else:
             logger.exception("Could not delete YouTube video %s", upload.youtube_video_id)
             if exc.resp.status == 403:
-                raise HTTPException(status_code=403, detail="YouTube a refusé la suppression de cette vidéo") from exc
-            raise HTTPException(status_code=502, detail="Impossible de supprimer la vidéo sur YouTube") from exc
+                raise HTTPException(
+                    status_code=403, detail="YouTube a refusé la suppression de cette vidéo"
+                ) from exc
+            raise HTTPException(
+                status_code=502, detail="Impossible de supprimer la vidéo sur YouTube"
+            ) from exc
     except Exception as exc:
         logger.exception("Could not delete YouTube video %s", upload.youtube_video_id)
-        raise HTTPException(status_code=502, detail="Impossible de contacter YouTube pour supprimer la vidéo") from exc
+        raise HTTPException(
+            status_code=502, detail="Impossible de contacter YouTube pour supprimer la vidéo"
+        ) from exc
     upload.status = "deleted"
     upload.youtube_video_id = None
     upload.progress = 0
@@ -306,7 +387,9 @@ def delete_media_youtube_upload(upload_id: str, _user: str = AuthUser, db: Sessi
 
 
 @app.post("/api/media/youtube-uploads")
-def queue_media_youtube_upload(payload: MediaYouTubeUploadRequest, _user: str = AuthUser, db: Session = Depends(get_db)):
+def queue_media_youtube_upload(
+    payload: MediaYouTubeUploadRequest, _user: str = AuthUser, db: Session = Depends(get_db)
+):
     try:
         source = resolve_media_path(payload.path)
     except ValueError as exc:
@@ -315,17 +398,23 @@ def queue_media_youtube_upload(payload: MediaYouTubeUploadRequest, _user: str = 
         raise HTTPException(status_code=400, detail="Sélectionnez un fichier MP4 du serveur média")
     if not is_connected():
         raise HTTPException(status_code=409, detail="Connectez le compte YouTube avant l’envoi")
-    active = db.scalars(select(MediaYoutubeUpload).where(
-        MediaYoutubeUpload.source_path == payload.path,
-        MediaYoutubeUpload.status.in_(["queued", "uploading"]),
-    )).first()
+    active = db.scalars(
+        select(MediaYoutubeUpload).where(
+            MediaYoutubeUpload.source_path == payload.path,
+            MediaYoutubeUpload.status.in_(["queued", "uploading"]),
+        )
+    ).first()
     if active:
         raise HTTPException(status_code=409, detail="L’envoi de cette vidéo est déjà en cours")
-    upload = db.scalars(select(MediaYoutubeUpload).where(
-        MediaYoutubeUpload.source_path == payload.path,
-        MediaYoutubeUpload.status == "failed",
-        MediaYoutubeUpload.youtube_video_id.is_not(None),
-    ).order_by(MediaYoutubeUpload.created_at.desc())).first()
+    upload = db.scalars(
+        select(MediaYoutubeUpload)
+        .where(
+            MediaYoutubeUpload.source_path == payload.path,
+            MediaYoutubeUpload.status == "failed",
+            MediaYoutubeUpload.youtube_video_id.is_not(None),
+        )
+        .order_by(MediaYoutubeUpload.created_at.desc())
+    ).first()
     if upload:
         upload.title = payload.title
         upload.description = payload.description
@@ -335,13 +424,21 @@ def queue_media_youtube_upload(payload: MediaYouTubeUploadRequest, _user: str = 
         upload.error = None
     else:
         upload = MediaYoutubeUpload(
-            id=str(uuid4()), source_path=payload.path, title=payload.title,
-            description=payload.description, privacy=payload.privacy,
+            id=str(uuid4()),
+            source_path=payload.path,
+            title=payload.title,
+            description=payload.description,
+            privacy=payload.privacy,
         )
         db.add(upload)
     db.commit()
     try:
-        youtube_queue().enqueue("app.tasks.upload_media_video_to_youtube", upload.id, job_id=f"karting-media-youtube-{upload.id}", result_ttl=86400)
+        youtube_queue().enqueue(
+            "app.tasks.upload_media_video_to_youtube",
+            upload.id,
+            job_id=f"karting-media-youtube-{upload.id}",
+            result_ttl=86400,
+        )
     except RedisError as exc:
         upload.status = "failed"
         upload.error = "Redis indisponible"
@@ -358,8 +455,13 @@ def session_detail(session_id: str, _user: str = AuthUser, db: Session = Depends
 @app.delete("/api/sessions/{session_id}", status_code=204)
 def delete_session(session_id: str, _user: str = AuthUser, db: Session = Depends(get_db)):
     session = get_session(db, session_id)
-    if session.render_status in {"queued", "processing"} or session.youtube_status in {"queued", "uploading"}:
-        raise HTTPException(status_code=409, detail="Annule le rendu ou l’envoi YouTube avant de supprimer ce run")
+    if session.render_status in {"queued", "processing"} or session.youtube_status in {
+        "queued",
+        "uploading",
+    }:
+        raise HTTPException(
+            status_code=409, detail="Annule le rendu ou l’envoi YouTube avant de supprimer ce run"
+        )
 
     output_dir = (settings.output_root / session.id).resolve()
     output_root = settings.output_root.resolve()
@@ -397,7 +499,11 @@ def source_candidates(session_id: str, _user: str = AuthUser, db: Session = Depe
                 if filename.startswith(".") or path.is_symlink():
                     continue
                 suffix = path.suffix.lower()
-                kind = "videos" if suffix in VIDEO_SUFFIXES else "osvs" if suffix == ".osv" else "csvs" if suffix == ".csv" else None
+                kind = (
+                    "videos"
+                    if suffix in VIDEO_SUFFIXES
+                    else "osvs" if suffix == ".osv" else "csvs" if suffix == ".csv" else None
+                )
                 if kind:
                     display_name = path.relative_to(search_root).as_posix()
                     result[kind].append({"path": relative_path(path), "name": display_name})
@@ -409,10 +515,16 @@ def source_candidates(session_id: str, _user: str = AuthUser, db: Session = Depe
 
 
 @app.patch("/api/sessions/{session_id}/sources")
-def update_sources(session_id: str, payload: SourceUpdate, _user: str = AuthUser, db: Session = Depends(get_db)):
+def update_sources(
+    session_id: str, payload: SourceUpdate, _user: str = AuthUser, db: Session = Depends(get_db)
+):
     session = get_session(db, session_id)
-    session.video_path = _validate_relpath(payload.video_path, VIDEO_SUFFIXES) if payload.video_path else None
-    session.osv_paths = json.dumps([_validate_relpath(path, {".osv"}) for path in payload.osv_paths])
+    session.video_path = (
+        _validate_relpath(payload.video_path, VIDEO_SUFFIXES) if payload.video_path else None
+    )
+    session.osv_paths = json.dumps(
+        [_validate_relpath(path, {".osv"}) for path in payload.osv_paths]
+    )
     session.csv_path = _validate_relpath(payload.csv_path, {".csv"}) if payload.csv_path else None
     session.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -436,7 +548,9 @@ def update_video_overlay(
     if "main_video_source" in payload.model_fields_set:
         session.main_video_source = payload.main_video_source
     if payload.layout_id is not None:
-        if Path(payload.layout_id).name != payload.layout_id or not payload.layout_id.endswith(".xml"):
+        if Path(payload.layout_id).name != payload.layout_id or not payload.layout_id.endswith(
+            ".xml"
+        ):
             raise HTTPException(status_code=400, detail="Layout invalide")
         if not (Path(__file__).parent / "layouts" / payload.layout_id).is_file():
             raise HTTPException(status_code=400, detail="Layout introuvable")
@@ -445,7 +559,11 @@ def update_video_overlay(
 
     if payload.overlay_layout is not None:
         try:
-            session.overlay_layout_json = json.dumps(validate_overlay_layout(payload.overlay_layout)) if payload.overlay_layout else None
+            session.overlay_layout_json = (
+                json.dumps(validate_overlay_layout(payload.overlay_layout))
+                if payload.overlay_layout
+                else None
+            )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
     session.gpx_offset_seconds = payload.gpx_offset_seconds
@@ -465,7 +583,9 @@ def get_global_overlay_layout(_user: str = AuthUser, db: Session = Depends(get_d
 
 
 @app.put("/api/overlay/layout/default")
-def save_global_overlay_layout(payload: GlobalOverlayLayoutUpdate, _user: str = AuthUser, db: Session = Depends(get_db)):
+def save_global_overlay_layout(
+    payload: GlobalOverlayLayoutUpdate, _user: str = AuthUser, db: Session = Depends(get_db)
+):
     if Path(payload.layout_id).name != payload.layout_id or not payload.layout_id.endswith(".xml"):
         raise HTTPException(status_code=400, detail="Layout invalide")
     if not (Path(__file__).parent / "layouts" / payload.layout_id).is_file():
@@ -491,7 +611,12 @@ def save_global_overlay_layout(payload: GlobalOverlayLayoutUpdate, _user: str = 
 @app.get("/api/overlay/layouts")
 def overlay_layouts(_user: str = AuthUser):
     layouts = sorted((Path(__file__).parent / "layouts").glob("layout_*.xml"))
-    return {"layouts": [{"id": path.name, "name": path.stem.replace("layout_", "").replace("_", " ").title()} for path in layouts]}
+    return {
+        "layouts": [
+            {"id": path.name, "name": path.stem.replace("layout_", "").replace("_", " ").title()}
+            for path in layouts
+        ]
+    }
 
 
 @app.get("/api/sessions/{session_id}/telemetry")
@@ -503,7 +628,9 @@ def session_telemetry(session_id: str, _user: str = AuthUser, db: Session = Depe
     osv_paths = json.loads(session.osv_paths or "[]")
     osv_file = resolve_media_path(osv_paths[0] if osv_paths else None)
     if not osv_file:
-        raise HTTPException(status_code=409, detail="Associez un fichier OSV pour charger la télémétrie")
+        raise HTTPException(
+            status_code=409, detail="Associez un fichier OSV pour charger la télémétrie"
+        )
     converter_path = settings.overlay_root / "mychron_to_gpx.py"
     if not converter_path.is_file():
         raise HTTPException(status_code=503, detail="Convertisseur MyChron indisponible")
@@ -521,7 +648,9 @@ def session_telemetry(session_id: str, _user: str = AuthUser, db: Session = Depe
                 osv_file=str(osv_file),
             )
         except Exception as exc:
-            raise HTTPException(status_code=422, detail=f"Lecture télémétrie impossible: {exc}") from exc
+            raise HTTPException(
+                status_code=422, detail=f"Lecture télémétrie impossible: {exc}"
+            ) from exc
         if not count or not gpx_path.is_file():
             raise HTTPException(status_code=422, detail="Le CSV MyChron ne contient aucun point")
         root = ET.parse(gpx_path).getroot()
@@ -540,7 +669,9 @@ def session_telemetry(session_id: str, _user: str = AuthUser, db: Session = Depe
             if timestamp and start_time is None:
                 start_time = timestamp
             values = {}
-            extensions = next((child for child in list(point) if child.tag.endswith("extensions")), None)
+            extensions = next(
+                (child for child in list(point) if child.tag.endswith("extensions")), None
+            )
             if extensions is not None:
                 for child in extensions.iter():
                     if child is extensions or child.text is None:
@@ -550,28 +681,53 @@ def session_telemetry(session_id: str, _user: str = AuthUser, db: Session = Depe
                         values[key] = float(child.text)
                     except ValueError:
                         values[key] = child.text
-            points.append({
-                "timestamp": timestamp,
-                "latitude": float(point.attrib["lat"]) if point.attrib.get("lat") else None,
-                "longitude": float(point.attrib["lon"]) if point.attrib.get("lon") else None,
-                "elevation": float(data["ele"]) if data.get("ele") else None,
-                "values": values,
-            })
-        return {"start_time": start_time, "points": points, "gpx_offset_seconds": session.gpx_offset_seconds}
+            points.append(
+                {
+                    "timestamp": timestamp,
+                    "latitude": float(point.attrib["lat"]) if point.attrib.get("lat") else None,
+                    "longitude": float(point.attrib["lon"]) if point.attrib.get("lon") else None,
+                    "elevation": float(data["ele"]) if data.get("ele") else None,
+                    "values": values,
+                }
+            )
+        return {
+            "start_time": start_time,
+            "points": points,
+            "gpx_offset_seconds": session.gpx_offset_seconds,
+        }
 
 
 @app.post("/api/sessions/{session_id}/render")
-def queue_render(session_id: str, payload: RenderRequest = RenderRequest(), _user: str = AuthUser, db: Session = Depends(get_db)):
+def queue_render(
+    session_id: str,
+    payload: RenderRequest = RenderRequest(),
+    _user: str = AuthUser,
+    db: Session = Depends(get_db),
+):
     session = get_session(db, session_id)
     global_layout = db.get(GlobalOverlayLayout, "default")
-    main_video_source = session.main_video_source or (global_layout.main_video_source if global_layout else "auto")
-    has_video = session.video_path if main_video_source == "session" else session.youtube_source_url if main_video_source == "youtube" else session.video_path or session.youtube_source_url
+    main_video_source = session.main_video_source or (
+        global_layout.main_video_source if global_layout else "auto"
+    )
+    has_video = (
+        session.video_path
+        if main_video_source == "session"
+        else (
+            session.youtube_source_url
+            if main_video_source == "youtube"
+            else session.video_path or session.youtube_source_url
+        )
+    )
     if not (has_video and session.csv_path and json.loads(session.osv_paths or "[]")):
-        raise HTTPException(status_code=400, detail="Associez une vidéo YouTube ou locale, un CSV MyChron et un OSV")
+        raise HTTPException(
+            status_code=400, detail="Associez une vidéo YouTube ou locale, un CSV MyChron et un OSV"
+        )
     if session.render_status in {"queued", "processing"}:
         raise HTTPException(status_code=409, detail="Un rendu est déjà en cours")
     if payload.publish_to_youtube and not is_connected():
-        raise HTTPException(status_code=409, detail="Connectez le compte YouTube avant l’export publication")
+        raise HTTPException(
+            status_code=409, detail="Connectez le compte YouTube avant l’export publication"
+        )
     session.publish_after_render = payload.publish_to_youtube
     if payload.publish_to_youtube:
         session.youtube_title = (payload.title or session.title)[:100]
@@ -592,7 +748,9 @@ def queue_render(session_id: str, payload: RenderRequest = RenderRequest(), _use
     session.output_path = None
     db.commit()
     try:
-        render_queue().enqueue("app.tasks.render_overlay", session.id, job_id=job_id, result_ttl=86400)
+        render_queue().enqueue(
+            "app.tasks.render_overlay", session.id, job_id=job_id, result_ttl=86400
+        )
     except RedisError as exc:
         session.render_status = "failed"
         session.render_message = "Redis indisponible"
@@ -662,12 +820,16 @@ def _stream_file(path: Path, request: Request) -> Response:
                 remaining -= len(chunk)
                 yield chunk
 
-    headers.update({"Content-Range": f"bytes {start}-{end}/{size}", "Content-Length": str(end - start + 1)})
+    headers.update(
+        {"Content-Range": f"bytes {start}-{end}/{size}", "Content-Length": str(end - start + 1)}
+    )
     return StreamingResponse(chunks(), status_code=206, headers=headers)
 
 
 @app.get("/api/sessions/{session_id}/video")
-def stream_video(session_id: str, request: Request, _user: str = AuthUser, db: Session = Depends(get_db)):
+def stream_video(
+    session_id: str, request: Request, _user: str = AuthUser, db: Session = Depends(get_db)
+):
     session = get_session(db, session_id)
     try:
         path = resolve_media_path(session.video_path)
@@ -679,7 +841,9 @@ def stream_video(session_id: str, request: Request, _user: str = AuthUser, db: S
 
 
 @app.get("/api/sessions/{session_id}/output")
-def download_output(session_id: str, request: Request, _user: str = AuthUser, db: Session = Depends(get_db)):
+def download_output(
+    session_id: str, request: Request, _user: str = AuthUser, db: Session = Depends(get_db)
+):
     session = get_session(db, session_id)
     if not session.output_path:
         raise HTTPException(status_code=404, detail="Aucun rendu disponible")
@@ -691,7 +855,10 @@ def download_output(session_id: str, request: Request, _user: str = AuthUser, db
 
 @app.get("/api/youtube/status")
 def youtube_status(_user: str = AuthUser):
-    return {"connected": is_connected(), "channel": "Compte YouTube autorisé" if is_connected() else None}
+    return {
+        "connected": is_connected(),
+        "channel": "Compte YouTube autorisé" if is_connected() else None,
+    }
 
 
 @app.get("/api/youtube/authorize")
@@ -705,7 +872,9 @@ async def upload_youtube_download_cookies(file: UploadFile = File(...), _user: s
     if len(content) > 2 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Le fichier de cookies dépasse 2 Mo")
     if not content or b"# Netscape HTTP Cookie File" not in content[:4096]:
-        raise HTTPException(status_code=400, detail="Sélectionnez un export de cookies YouTube au format Netscape")
+        raise HTTPException(
+            status_code=400, detail="Sélectionnez un export de cookies YouTube au format Netscape"
+        )
     save_download_cookies(content)
     return {"saved": True}
 
@@ -752,7 +921,9 @@ def queue_youtube_upload(
         raise HTTPException(status_code=503, detail="Redis indisponible") from exc
     db.commit()
     try:
-        youtube_queue().enqueue("app.tasks.upload_to_youtube", session.id, job_id=job_id, result_ttl=86400)
+        youtube_queue().enqueue(
+            "app.tasks.upload_to_youtube", session.id, job_id=job_id, result_ttl=86400
+        )
     except RedisError as exc:
         session.youtube_status = "failed"
         session.youtube_error = "Redis indisponible"
@@ -796,6 +967,7 @@ def cancel_youtube_upload(session_id: str, _user: str = AuthUser, db: Session = 
 static_dir = Path(__file__).parent / "static"
 if static_dir.is_dir():
     app.mount("/assets", StaticFiles(directory=static_dir / "assets"), name="assets")
+
     @app.get("/{full_path:path}")
     def frontend(full_path: str):
         if full_path.startswith("api/"):

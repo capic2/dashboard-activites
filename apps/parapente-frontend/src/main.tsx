@@ -1,8 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 // oxlint-disable-next-line import/no-unassigned-import
-import '@dashboard-activites/activity-ui/themes.css';
-// oxlint-disable-next-line import/no-unassigned-import
 import './i18n';
 import App from './App';
 // oxlint-disable-next-line import/no-unassigned-import

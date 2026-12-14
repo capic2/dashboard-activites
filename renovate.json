@@ -34,6 +34,28 @@
         "@playwright/test"
       ],
       "groupName": "playwright"
+    },
+    {
+      "description": "Keep any PR containing a major dependency update out of automatic merging",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "addLabels": [
+        "renovate-major"
+      ]
+    },
+    {
+      "description": "Mark safe dependency update types for Mergify's automatic merge queue",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "pinDigest",
+        "digest"
+      ],
+      "addLabels": [
+        "automerge"
+      ]
     }
   ]
 }

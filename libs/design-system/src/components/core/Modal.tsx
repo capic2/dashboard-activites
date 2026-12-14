@@ -10,7 +10,7 @@ import { tv } from 'tailwind-variants';
 import type { ReactNode } from 'react';
 
 const modal = tv({
-  base: 'w-full max-h-[90vh] overflow-y-auto rounded-xl bg-white text-gray-900 shadow-2xl dark:bg-gray-800 dark:text-gray-100',
+  base: 'w-full max-h-[90vh] overflow-y-auto rounded-xl bg-surface text-fg shadow-2xl',
   variants: {
     size: {
       sm: 'max-w-md',
@@ -51,16 +51,13 @@ export function Modal({
       <AriaModal className={modal({ size })}>
         <Dialog role={role} className="outline-none p-6">
           <div className="flex justify-between items-start mb-4">
-            <Heading
-              slot="title"
-              className="text-xl font-bold text-gray-900 dark:text-white"
-            >
+            <Heading slot="title" className="text-xl font-bold text-fg">
               {title}
             </Heading>
             <Button
               aria-label={t('common.close', 'Close')}
               onPress={onClose}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <svg
                 aria-hidden="true"

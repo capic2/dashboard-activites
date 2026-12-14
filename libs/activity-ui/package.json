@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "exports": {
-    "./themes.css": "./themes.css",
-    "./ActivityButton": "./src/ActivityButton.tsx"
+    "./themes.css": "./themes.css"
   }
 }

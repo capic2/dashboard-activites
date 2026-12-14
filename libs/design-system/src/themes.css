@@ -1,0 +1,54 @@
+/* Import once in the application entry point. Set data-activity-theme on <html>. */
+:root,
+:root[data-activity-theme='parapente'] {
+  color-scheme: light;
+  --ds-surface: #ffffff;
+  --ds-surface-muted: #f3f4f6;
+  --ds-surface-raised: #ffffff;
+  --ds-surface-hover: #f9fafb;
+  --ds-text: #111827;
+  --ds-text-muted: #4b5563;
+  --ds-text-subtle: #6b7280;
+  --ds-border: #d1d5db;
+  --ds-border-strong: #9ca3af;
+  --ds-accent: #0284c7;
+  --ds-accent-hover: #0369a1;
+  --ds-accent-contrast: #ffffff;
+  --ds-accent-soft: #e0f2fe;
+  --ds-focus: #0ea5e9;
+  --ds-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+}
+
+:root.dark[data-activity-theme='parapente'] {
+  color-scheme: dark;
+  --ds-surface: #1f2937;
+  --ds-surface-muted: #111827;
+  --ds-surface-raised: #374151;
+  --ds-surface-hover: #374151;
+  --ds-text: #f9fafb;
+  --ds-text-muted: #d1d5db;
+  --ds-text-subtle: #9ca3af;
+  --ds-border: #4b5563;
+  --ds-border-strong: #6b7280;
+  --ds-accent-soft: #082f49;
+  --ds-shadow: 0 1px 3px rgb(0 0 0 / 28%);
+}
+
+:root[data-activity-theme='karting'] {
+  color-scheme: dark;
+  --ds-surface: #171a17;
+  --ds-surface-muted: #101210;
+  --ds-surface-raised: #222620;
+  --ds-surface-hover: #292e27;
+  --ds-text: #f1f3ed;
+  --ds-text-muted: #c9cdc3;
+  --ds-text-subtle: #92988c;
+  --ds-border: #343a32;
+  --ds-border-strong: #596055;
+  --ds-accent: #c8f05a;
+  --ds-accent-hover: #d7ff70;
+  --ds-accent-contrast: #18210e;
+  --ds-accent-soft: #28321b;
+  --ds-focus: #c8f05a;
+  --ds-shadow: 0 3px 16px rgb(181 232 72 / 9%);
+}

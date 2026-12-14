@@ -8,6 +8,7 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts"
     },
+    "./themes.css": "./src/themes.css",
     "./form": {
       "types": "./src/components/form/index.ts",
       "import": "./src/components/form/index.ts"

@@ -6,13 +6,13 @@ import { tv } from 'tailwind-variants';
 import { twMerge } from 'tailwind-merge';
 
 const buttonStyles = tv({
-  base: 'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-900 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
+  base: 'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus,#0ea5e9)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ds-surface,#fff)] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
   variants: {
     tone: {
       primary:
-        'bg-sky-600 text-white hover:bg-sky-700 [&[data-pressed]]:bg-sky-800 shadow-sm',
+        'bg-[var(--ds-accent,#0284c7)] text-[var(--ds-accent-contrast,#fff)] hover:bg-[var(--ds-accent-hover,#0369a1)] [&[data-pressed]]:bg-[var(--ds-accent-hover,#0369a1)] shadow-sm',
       secondary:
-        'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600',
+        'bg-[var(--ds-surface-muted,#f3f4f6)] text-[var(--ds-text,#111827)] hover:bg-[var(--ds-surface-hover,#f9fafb)]',
       success:
         'bg-green-600 text-white hover:bg-green-700 [&[data-pressed]]:bg-green-800 shadow-sm',
       warning:
@@ -23,9 +23,9 @@ const buttonStyles = tv({
         'bg-purple-600 text-white hover:bg-purple-700 [&[data-pressed]]:bg-purple-800 shadow-sm',
       cyan: 'bg-cyan-500 text-white hover:bg-cyan-600 [&[data-pressed]]:bg-cyan-700 shadow-sm',
       ghost:
-        'bg-transparent text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700',
+        'bg-transparent text-[var(--ds-text-muted,#4b5563)] hover:bg-[var(--ds-surface-muted,#f3f4f6)]',
       outline:
-        'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700',
+        'border border-[var(--ds-border,#d1d5db)] bg-[var(--ds-surface,#fff)] text-[var(--ds-text,#111827)] hover:bg-[var(--ds-surface-hover,#f9fafb)]',
     },
     size: {
       sm: 'min-h-10 px-3 py-2 text-xs sm:min-h-0 sm:py-1.5',

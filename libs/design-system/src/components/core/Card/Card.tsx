@@ -3,15 +3,15 @@ import { tv, type VariantProps } from 'tailwind-variants';
 import { twMerge } from 'tailwind-merge';
 
 const cardStyles = tv({
-  base: 'relative overflow-hidden rounded-lg border bg-white shadow-sm transition-all duration-200 dark:bg-gray-800',
+  base: 'relative overflow-hidden rounded-lg border bg-[var(--ds-surface,#fff)] text-[var(--ds-text,#111827)] shadow-[var(--ds-shadow,0_1px_3px_rgb(15_23_42_/_12%))] transition-all duration-200',
   variants: {
     tone: {
-      neutral: 'border-gray-200 dark:border-gray-700',
+      neutral: 'border-[var(--ds-border,#d1d5db)]',
       selected:
-        'border-sky-700 bg-sky-100 shadow-lg ring-2 ring-sky-500/40 dark:border-sky-300 dark:bg-sky-950/70 dark:ring-sky-300/35',
+        'border-[var(--ds-accent,#0284c7)] bg-[var(--ds-accent-soft,#e0f2fe)] ring-2 ring-[var(--ds-focus,#0ea5e9)]/40',
     },
     interactive: {
-      true: 'cursor-pointer hover:border-sky-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-900',
+      true: 'cursor-pointer hover:border-[var(--ds-accent,#0284c7)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus,#0ea5e9)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ds-surface,#fff)]',
       false: '',
     },
     padding: {

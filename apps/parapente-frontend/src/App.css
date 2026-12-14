@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@dashboard-parapente/design-system/themes.css';
 @source "../../../libs/design-system/src";
 @custom-variant dark (&:where(.dark, .dark *));
 

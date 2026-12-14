@@ -10,7 +10,7 @@ import { tv } from 'tailwind-variants';
 import type { ReactNode } from 'react';
 
 const modal = tv({
-  base: 'w-full max-h-[90vh] overflow-y-auto rounded-xl bg-[var(--ds-surface,#fff)] text-[var(--ds-text,#111827)] shadow-2xl',
+  base: 'w-full max-h-[90vh] overflow-y-auto rounded-xl bg-surface text-fg shadow-2xl',
   variants: {
     size: {
       sm: 'max-w-md',
@@ -51,16 +51,13 @@ export function Modal({
       <AriaModal className={modal({ size })}>
         <Dialog role={role} className="outline-none p-6">
           <div className="flex justify-between items-start mb-4">
-            <Heading
-              slot="title"
-              className="text-xl font-bold text-[var(--ds-text,#111827)]"
-            >
+            <Heading slot="title" className="text-xl font-bold text-fg">
               {title}
             </Heading>
             <Button
               aria-label={t('common.close', 'Close')}
               onPress={onClose}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[var(--ds-text-subtle,#6b7280)] transition-colors hover:bg-[var(--ds-surface-hover,#f9fafb)] hover:text-[var(--ds-text,#111827)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus,#0ea5e9)]"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <svg
                 aria-hidden="true"

@@ -6,13 +6,12 @@ import { tv } from 'tailwind-variants';
 import { twMerge } from 'tailwind-merge';
 
 const buttonStyles = tv({
-  base: 'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus,#0ea5e9)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ds-surface,#fff)] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
+  base: 'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
   variants: {
     tone: {
       primary:
-        'bg-[var(--ds-accent,#0284c7)] text-[var(--ds-accent-contrast,#fff)] hover:bg-[var(--ds-accent-hover,#0369a1)] [&[data-pressed]]:bg-[var(--ds-accent-hover,#0369a1)] shadow-sm',
-      secondary:
-        'bg-[var(--ds-surface-muted,#f3f4f6)] text-[var(--ds-text,#111827)] hover:bg-[var(--ds-surface-hover,#f9fafb)]',
+        'bg-accent text-accent-contrast hover:bg-accent-hover [&[data-pressed]]:bg-accent-hover shadow-sm',
+      secondary: 'bg-surface-muted text-fg hover:bg-surface-hover',
       success:
         'bg-green-600 text-white hover:bg-green-700 [&[data-pressed]]:bg-green-800 shadow-sm',
       warning:
@@ -22,10 +21,8 @@ const buttonStyles = tv({
       accent:
         'bg-purple-600 text-white hover:bg-purple-700 [&[data-pressed]]:bg-purple-800 shadow-sm',
       cyan: 'bg-cyan-500 text-white hover:bg-cyan-600 [&[data-pressed]]:bg-cyan-700 shadow-sm',
-      ghost:
-        'bg-transparent text-[var(--ds-text-muted,#4b5563)] hover:bg-[var(--ds-surface-muted,#f3f4f6)]',
-      outline:
-        'border border-[var(--ds-border,#d1d5db)] bg-[var(--ds-surface,#fff)] text-[var(--ds-text,#111827)] hover:bg-[var(--ds-surface-hover,#f9fafb)]',
+      ghost: 'bg-transparent text-fg-muted hover:bg-surface-muted',
+      outline: 'border border-border bg-surface text-fg hover:bg-surface-hover',
     },
     size: {
       sm: 'min-h-10 px-3 py-2 text-xs sm:min-h-0 sm:py-1.5',

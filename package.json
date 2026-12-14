@@ -73,6 +73,7 @@
     "knip": "catalog:",
     "lint-staged": "catalog:",
     "msw": "catalog:",
+    "@dashboard-activites/activity-ui": "workspace:*",
     "msw-storybook-addon": "catalog:",
     "nx": "catalog:",
     "oxfmt": "catalog:",

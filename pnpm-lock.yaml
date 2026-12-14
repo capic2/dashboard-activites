@@ -411,6 +411,9 @@ importers:
       '@chromatic-com/storybook':
         specifier: 'catalog:'
         version: 5.6.1(storybook@11.0.5(@types/react@19.3.3)(prettier@3.9.6)(react@19.3.1))
+      '@dashboard-activites/activity-ui':
+        specifier: workspace:*
+        version: link:libs/activity-ui
       '@nx/playwright':
         specifier: 'catalog:'
         version: 24.1.1(@babel/traverse@7.29.8(supports-color@7.2.0))(@playwright/test@1.66.0)(@zkochan/js-yaml@0.0.7)(eslint@10.7.0(jiti@2.7.0)(supports-color@7.2.0))(nx@24.1.1(typescript@6.0.3))(supports-color@7.2.0)(typescript@6.0.3)

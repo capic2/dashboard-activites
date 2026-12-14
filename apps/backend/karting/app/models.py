@@ -23,7 +23,9 @@ class KartingSession(Base):
     video_path: Mapped[str | None] = mapped_column(String(2048))
     youtube_source_url: Mapped[str | None] = mapped_column(String(512))
     main_video_source: Mapped[str | None] = mapped_column(String(16))
-    layout_id: Mapped[str] = mapped_column(String(255), nullable=False, default="layout_karting_1080.xml")
+    layout_id: Mapped[str] = mapped_column(
+        String(255), nullable=False, default="layout_karting_1080.xml"
+    )
     overlay_layout_json: Mapped[str | None] = mapped_column(Text)
     gpx_offset_seconds: Mapped[float] = mapped_column(default=0.0, nullable=False)
     publish_after_render: Mapped[bool] = mapped_column(default=False, nullable=False)
@@ -42,7 +44,9 @@ class KartingSession(Base):
     youtube_title: Mapped[str | None] = mapped_column(String(255))
     youtube_description: Mapped[str | None] = mapped_column(Text)
     youtube_privacy: Mapped[str] = mapped_column(String(16), nullable=False, default="unlisted")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, nullable=False
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now_utc, onupdate=now_utc, nullable=False
     )
@@ -59,10 +63,14 @@ class GlobalOverlayLayout(Base):
     __tablename__ = "global_overlay_layouts"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default="default")
-    layout_id: Mapped[str] = mapped_column(String(255), nullable=False, default="layout_karting_1080.xml")
+    layout_id: Mapped[str] = mapped_column(
+        String(255), nullable=False, default="layout_karting_1080.xml"
+    )
     overlay_layout_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     main_video_source: Mapped[str] = mapped_column(String(16), nullable=False, default="auto")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc, nullable=False
+    )
 
 
 class MediaYoutubeUpload(Base):
@@ -77,4 +85,6 @@ class MediaYoutubeUpload(Base):
     progress: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     youtube_video_id: Mapped[str | None] = mapped_column(String(64))
     error: Mapped[str | None] = mapped_column(String(1000))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, nullable=False
+    )

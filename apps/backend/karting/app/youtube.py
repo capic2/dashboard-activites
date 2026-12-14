@@ -15,8 +15,6 @@ from google_auth_oauthlib.flow import Flow
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 from redis import Redis
-from sqlalchemy import select
-
 from .config import settings
 from .database import SessionLocal
 from .models import AppSetting, KartingSession
@@ -42,10 +40,18 @@ def youtube_video_id(value: str | None) -> str | None:
         candidate = parse_qs(parsed.query).get("v", [None])[0]
         if candidate is None:
             path = parsed.path.strip("/").split("/")
-            candidate = path[1] if len(path) > 1 and path[0] in {"shorts", "live", "embed"} else None
+            candidate = (
+                path[1] if len(path) > 1 and path[0] in {"shorts", "live", "embed"} else None
+            )
     else:
         return None
-    return candidate if candidate and len(candidate) == 11 and all(char.isalnum() or char in "_-" for char in candidate) else None
+    return (
+        candidate
+        if candidate
+        and len(candidate) == 11
+        and all(char.isalnum() or char in "_-" for char in candidate)
+        else None
+    )
 
 
 def _cipher() -> Fernet:
@@ -55,7 +61,9 @@ def _cipher() -> Fernet:
 
 def _flow(state: str | None = None, code_verifier: str | None = None) -> Flow:
     if not settings.youtube_client_id or not settings.youtube_client_secret:
-        raise HTTPException(status_code=503, detail="Configure YOUTUBE_CLIENT_ID et YOUTUBE_CLIENT_SECRET")
+        raise HTTPException(
+            status_code=503, detail="Configure YOUTUBE_CLIENT_ID et YOUTUBE_CLIENT_SECRET"
+        )
     flow = Flow.from_client_config(
         {
             "web": {
@@ -132,7 +140,11 @@ def is_connected() -> bool:
     try:
         info = json.loads(_cipher().decrypt(encrypted.encode()))
         raw_scopes = info.get("scopes", [])
-        granted_scopes = set(raw_scopes.split() if isinstance(raw_scopes, str) else raw_scopes if isinstance(raw_scopes, list) else [])
+        granted_scopes = set(
+            raw_scopes.split()
+            if isinstance(raw_scopes, str)
+            else raw_scopes if isinstance(raw_scopes, list) else []
+        )
         return SCOPES[0] in granted_scopes
     except Exception:
         return False
@@ -211,31 +223,64 @@ def _add_to_karting_playlist(service, video_id: str) -> None:
     playlists = service.playlists()
     page_token = None
     while True:
-        result = playlists.list(part="snippet", mine=True, maxResults=50, pageToken=page_token).execute()
-        playlist_id = next((item["id"] for item in result.get("items", []) if item.get("snippet", {}).get("title") == "Karting"), None)
+        result = playlists.list(
+            part="snippet", mine=True, maxResults=50, pageToken=page_token
+        ).execute()
+        playlist_id = next(
+            (
+                item["id"]
+                for item in result.get("items", [])
+                if item.get("snippet", {}).get("title") == "Karting"
+            ),
+            None,
+        )
         if playlist_id or not result.get("nextPageToken"):
             break
         page_token = result["nextPageToken"]
     if not playlist_id:
-        playlist = playlists.insert(part="snippet,status", body={
-            "snippet": {"title": "Karting", "description": "Vidéos karting"},
-            "status": {"privacyStatus": "private"},
-        }).execute()
+        playlist = playlists.insert(
+            part="snippet,status",
+            body={
+                "snippet": {"title": "Karting", "description": "Vidéos karting"},
+                "status": {"privacyStatus": "private"},
+            },
+        ).execute()
         playlist_id = playlist["id"]
     page_token = None
     while True:
-        result = service.playlistItems().list(part="snippet", playlistId=playlist_id, maxResults=50, pageToken=page_token).execute()
-        if any(item.get("snippet", {}).get("resourceId", {}).get("videoId") == video_id for item in result.get("items", [])):
+        result = (
+            service.playlistItems()
+            .list(part="snippet", playlistId=playlist_id, maxResults=50, pageToken=page_token)
+            .execute()
+        )
+        if any(
+            item.get("snippet", {}).get("resourceId", {}).get("videoId") == video_id
+            for item in result.get("items", [])
+        ):
             return
         page_token = result.get("nextPageToken")
         if not page_token:
-            service.playlistItems().insert(part="snippet", body={
-                "snippet": {"playlistId": playlist_id, "resourceId": {"kind": "youtube#video", "videoId": video_id}},
-            }).execute()
+            service.playlistItems().insert(
+                part="snippet",
+                body={
+                    "snippet": {
+                        "playlistId": playlist_id,
+                        "resourceId": {"kind": "youtube#video", "videoId": video_id},
+                    },
+                },
+            ).execute()
             return
 
 
-def upload_media_video(source: Path, title: str, description: str, privacy: str, progress, on_uploaded, existing_video_id: str | None = None) -> str:
+def upload_media_video(
+    source: Path,
+    title: str,
+    description: str,
+    privacy: str,
+    progress,
+    on_uploaded,
+    existing_video_id: str | None = None,
+) -> str:
     """Upload a source MP4 and organize it in the shared Karting playlist."""
     service = build("youtube", "v3", credentials=get_credentials(), cache_discovery=False)
     video_id = existing_video_id

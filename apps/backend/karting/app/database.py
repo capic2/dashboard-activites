@@ -21,12 +21,15 @@ engine = create_engine(settings.database_url, connect_args=connect_args, pool_pr
 
 
 if settings.database_url.startswith("sqlite"):
+
     @event.listens_for(engine, "connect")
     def _enable_sqlite_wal(dbapi_connection, _connection_record):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA journal_mode=WAL")
         cursor.execute("PRAGMA busy_timeout=30000")
         cursor.close()
+
+
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

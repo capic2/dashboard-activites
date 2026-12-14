@@ -239,7 +239,7 @@ export const SelectionUpdatesActiveStyle = meta.story({
 
     await userEvent.click(flightRow);
 
-    await expect(flightRow).toHaveClass('border-sky-700');
+    await expect(flightRow).toHaveClass('border-accent');
   },
 });
 

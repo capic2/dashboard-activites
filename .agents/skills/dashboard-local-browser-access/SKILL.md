@@ -13,10 +13,10 @@ Use the user's Chromium/Chrome extension browser on the same remote host as the 
 2. Check whether `http://localhost:5173/` is already serving the frontend before starting another server. If needed, start it from the repository root with:
 
    ```bash
-   NX_NO_CLOUD=true /home/capic/.local/share/pnpm/pnpm nx serve frontend
+   NX_NO_CLOUD=true /home/capic/.local/share/pnpm/pnpm nx serve parapente
    ```
 
-   If Nx fails to process the project graph, start Vite directly from `apps/frontend`:
+   If Nx fails to process the project graph, start Vite directly from `apps/parapente-frontend`:
 
    ```bash
    /home/capic/.local/share/pnpm/pnpm exec vite --host 0.0.0.0 --port 5173

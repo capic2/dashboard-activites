@@ -3,15 +3,14 @@ import { tv, type VariantProps } from 'tailwind-variants';
 import { twMerge } from 'tailwind-merge';
 
 const cardStyles = tv({
-  base: 'relative overflow-hidden rounded-lg border bg-white shadow-sm transition-all duration-200 dark:bg-gray-800',
+  base: 'relative overflow-hidden rounded-lg border bg-surface text-fg shadow-surface transition-all duration-200',
   variants: {
     tone: {
-      neutral: 'border-gray-200 dark:border-gray-700',
-      selected:
-        'border-sky-700 bg-sky-100 shadow-lg ring-2 ring-sky-500/40 dark:border-sky-300 dark:bg-sky-950/70 dark:ring-sky-300/35',
+      neutral: 'border-border',
+      selected: 'border-accent bg-accent-soft ring-2 ring-focus/40',
     },
     interactive: {
-      true: 'cursor-pointer hover:border-sky-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-900',
+      true: 'cursor-pointer hover:border-accent hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
       false: '',
     },
     padding: {

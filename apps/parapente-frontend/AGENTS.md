@@ -1,10 +1,10 @@
 # AGENTS - Frontend
 
-This file defines frontend rules for `apps/frontend`.
+This file defines frontend rules for `apps/parapente-frontend`.
 
 ## Scope
 
-- Applies to all files under `apps/frontend/**`.
+- Applies to all files under `apps/parapente-frontend/**`.
 - Inherits from root `AGENTS.md`. If there is a conflict, this file has priority.
 
 ## Data Fetching and Routing
@@ -20,13 +20,13 @@ This file defines frontend rules for `apps/frontend`.
 
 ## Chromatic
 
-- Keep `apps/frontend/chromatic.config.json` updated when stories are added or restructured.
+- Keep `apps/parapente-frontend/chromatic.config.json` updated when stories are added or restructured.
 - Verify that new stories are included in the Chromatic workflow.
 
 ## Minimum Quality
 
 - Enforce strict TypeScript and repo `oxlint`/`oxfmt` rules.
 - Recommended commands:
-  - `pnpm nx lint frontend`
-  - `pnpm nx test frontend`
+  - `pnpm nx lint parapente`
+  - `pnpm nx test parapente`
   - `pnpm nx build parapente`

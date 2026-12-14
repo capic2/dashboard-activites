@@ -38,8 +38,8 @@ The product combines aggregated site weather and a paragliding-specific Para-Ind
 
 ## Evidence on Hand
 
-- Existing frontend routes and workflows are the product evidence: `apps/frontend/src/routes/` and `apps/frontend/src/pages/`.
-- The privacy page documents account data, flight information, GPS files, and user-imported or generated videos: `apps/frontend/src/routes/privacy.tsx`.
+- Existing frontend routes and workflows are the product evidence: `apps/parapente-frontend/src/routes/` and `apps/parapente-frontend/src/pages/`.
+- The privacy page documents account data, flight information, GPS files, and user-imported or generated videos: `apps/parapente-frontend/src/routes/privacy.tsx`.
 - Do not fabricate testimonials, customer counts, forecast accuracy figures, or performance claims.
 
 ## Product Principles

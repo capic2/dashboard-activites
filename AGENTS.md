@@ -92,4 +92,4 @@ This file defines global rules for the entire monorepo.
 ## Local Rules
 
 - Backend: see `apps/backend/AGENTS.md`.
-- Frontend: see `apps/frontend/AGENTS.md`.
+- Frontend: see `apps/parapente-frontend/AGENTS.md`.

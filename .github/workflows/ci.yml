@@ -224,7 +224,7 @@ jobs:
         if: always() && env.CODECOV_TOKEN != ''
         uses: codecov/codecov-action@v7
         with:
-          files: ./coverage/apps/frontend/lcov.info
+          files: ./coverage/apps/parapente-frontend/lcov.info
           flags: frontend
           name: frontend-coverage
         continue-on-error: true

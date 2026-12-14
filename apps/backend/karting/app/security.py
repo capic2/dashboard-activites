@@ -33,7 +33,9 @@ def require_auth(request: Request) -> str:
         payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
         return str(payload["sub"])
     except (jwt.PyJWTError, KeyError):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expirée") from None
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expirée"
+        ) from None
 
 
 AuthUser = Depends(require_auth)

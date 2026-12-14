@@ -40,7 +40,13 @@ def _apply_gpx_offset(path: Path, offset_seconds: float) -> None:
     tree.write(path, encoding="utf-8", xml_declaration=True)
 
 
-def _set_render(session_id: str, status: str, progress: int, message: str | None = None, output: str | None = None):
+def _set_render(
+    session_id: str,
+    status: str,
+    progress: int,
+    message: str | None = None,
+    output: str | None = None,
+):
     with SessionLocal() as db:
         session = db.get(KartingSession, session_id)
         if session:
@@ -99,13 +105,27 @@ def _render_overlay(session_id: str) -> str:
         if not session:
             raise RuntimeError("Session introuvable")
         global_layout = db.get(GlobalOverlayLayout, "default")
-        main_video_source = session.main_video_source or (global_layout.main_video_source if global_layout else "auto")
+        main_video_source = session.main_video_source or (
+            global_layout.main_video_source if global_layout else "auto"
+        )
         local_video = resolve_media_path(session.video_path) if session.video_path else None
         video = local_video if main_video_source in {"auto", "session"} else None
-        youtube_source_url = session.youtube_source_url if main_video_source == "youtube" or (main_video_source == "auto" and not video) else None
+        youtube_source_url = (
+            session.youtube_source_url
+            if main_video_source == "youtube" or (main_video_source == "auto" and not video)
+            else None
+        )
         has_session_layout = bool(session.overlay_layout_json)
-        layout_name = session.layout_id if has_session_layout else (global_layout.layout_id if global_layout else session.layout_id)
-        overlay_layout = json.loads(session.overlay_layout_json) if has_session_layout else (json.loads(global_layout.overlay_layout_json) if global_layout else [])
+        layout_name = (
+            session.layout_id
+            if has_session_layout
+            else (global_layout.layout_id if global_layout else session.layout_id)
+        )
+        overlay_layout = (
+            json.loads(session.overlay_layout_json)
+            if has_session_layout
+            else (json.loads(global_layout.overlay_layout_json) if global_layout else [])
+        )
         gpx_offset_seconds = session.gpx_offset_seconds
         csv_file = resolve_media_path(session.csv_path)
         osv_paths = json.loads(session.osv_paths or "[]")
@@ -126,19 +146,32 @@ def _render_overlay(session_id: str) -> str:
         download_pattern = output_dir / "youtube-source.%(ext)s"
         _set_render(session_id, "processing", 3, "Téléchargement de la vidéo YouTube")
         cookies = download_cookies()
-        cookie_fd, cookie_path_value = tempfile.mkstemp(prefix="karting-youtube-cookies-", suffix=".txt")
+        cookie_fd, cookie_path_value = tempfile.mkstemp(
+            prefix="karting-youtube-cookies-", suffix=".txt"
+        )
         os.close(cookie_fd)
         cookie_path = Path(cookie_path_value)
         if cookies:
             cookie_path.write_bytes(cookies)
-        command = ["yt-dlp", "--no-playlist", "--format", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best", "--merge-output-format", "mp4", "--output", download_pattern]
+        command = [
+            "yt-dlp",
+            "--no-playlist",
+            "--format",
+            "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+            "--merge-output-format",
+            "mp4",
+            "--output",
+            download_pattern,
+        ]
         if cookies:
             command.extend(["--cookies", str(cookie_path)])
         command.append(f"https://www.youtube.com/watch?v={video_id}")
         download_log = output_dir / "youtube-download.log"
         try:
             with download_log.open("w", encoding="utf-8") as log:
-                download_process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+                download_process = subprocess.Popen(
+                    command, stdout=log, stderr=subprocess.STDOUT, start_new_session=True
+                )
                 while download_process.poll() is None:
                     if redis.exists(cancel_key):
                         os.killpg(download_process.pid, signal.SIGTERM)
@@ -188,7 +221,9 @@ def _render_overlay(session_id: str) -> str:
 
         _set_render(session_id, "processing", 12, "Incrustation des données karting")
         output_file = output_dir / f"{video.stem}-karting.mp4"
-        executable = shutil.which("gopro-dashboard.py") or "/opt/gopro-overlay/venv/bin/gopro-dashboard.py"
+        executable = (
+            shutil.which("gopro-dashboard.py") or "/opt/gopro-overlay/venv/bin/gopro-dashboard.py"
+        )
         command = [
             executable,
             "--use-gpx-only",
@@ -244,13 +279,20 @@ def _render_overlay(session_id: str) -> str:
                     if session:
                         session.youtube_job_id = upload_job_id
                         db.commit()
-                youtube_queue().enqueue("app.tasks.upload_to_youtube", session_id, job_id=upload_job_id, result_ttl=86400)
+                youtube_queue().enqueue(
+                    "app.tasks.upload_to_youtube",
+                    session_id,
+                    job_id=upload_job_id,
+                    result_ttl=86400,
+                )
             except Exception as exc:
                 with SessionLocal() as db:
                     session = db.get(KartingSession, session_id)
                     if session:
                         session.youtube_status = "failed"
-                        session.youtube_error = f"Impossible de mettre l’envoi YouTube en file: {exc}"[:1000]
+                        session.youtube_error = (
+                            f"Impossible de mettre l’envoi YouTube en file: {exc}"[:1000]
+                        )
                         session.publish_after_render = False
                         db.commit()
         if downloaded_video:
@@ -278,7 +320,9 @@ def upload_to_youtube(session_id: str) -> str:
                     session.youtube_status = "cancelled"
                 else:
                     session.youtube_status = "failed"
-                session.youtube_error = None if session.youtube_status == "cancelled" else str(exc)[:1000]
+                session.youtube_error = (
+                    None if session.youtube_status == "cancelled" else str(exc)[:1000]
+                )
                 db.commit()
         redis_connection().delete(f"karting:cancel-upload:{session_id}")
         raise
@@ -316,7 +360,15 @@ def upload_media_video_to_youtube(upload_id: str) -> str:
                     row.youtube_video_id = video_id
                     db.commit()
 
-        video_id = upload_media_video(source, title, description, privacy, update_progress, save_uploaded_video, existing_video_id)
+        video_id = upload_media_video(
+            source,
+            title,
+            description,
+            privacy,
+            update_progress,
+            save_uploaded_video,
+            existing_video_id,
+        )
         with SessionLocal() as db:
             row = db.get(MediaYoutubeUpload, upload_id)
             if row:

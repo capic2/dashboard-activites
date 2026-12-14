@@ -73,7 +73,6 @@
     "knip": "catalog:",
     "lint-staged": "catalog:",
     "msw": "catalog:",
-    "@dashboard-activites/activity-ui": "workspace:*",
     "msw-storybook-addon": "catalog:",
     "nx": "catalog:",
     "oxfmt": "catalog:",
@@ -88,7 +87,7 @@
     "vitest": "catalog:"
   },
   "lint-staged": {
-    "apps/frontend/src/**/!(routeTree.gen).{ts,tsx}": [
+    "apps/parapente-frontend/src/**/!(routeTree.gen).{ts,tsx}": [
       "oxlint -c .oxlintrc.json",
       "oxfmt -c .oxfmtrc.json"
     ],
@@ -107,7 +106,7 @@
   },
   "msw": {
     "workerDirectory": [
-      "apps/frontend/public"
+      "apps/parapente-frontend/public"
     ]
   }
 }

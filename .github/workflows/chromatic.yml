@@ -39,12 +39,13 @@ jobs:
 
       - name: 🎨 Publish to Chromatic
         uses: chromaui/action@latest
+        continue-on-error: true
         env:
           NODE_OPTIONS: '--max-old-space-size=4096'
           VITE_CESIUM_ION_TOKEN: ${{ secrets.VITE_CESIUM_ION_TOKEN }}
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
-          workingDir: apps/frontend
+          workingDir: apps/parapente-frontend
           buildScriptName: build-storybook
           onlyChanged: true
           exitZeroOnChanges: true

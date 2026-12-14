@@ -68,7 +68,7 @@ Specialized skills may define their own project-specific Nx targets, such as Sto
 For direct Oxlint checks on frontend/design-system:
 
 ```bash
-/home/capic/.local/share/pnpm/pnpm exec oxlint -c .oxlintrc.json apps/frontend/src
+/home/capic/.local/share/pnpm/pnpm exec oxlint -c .oxlintrc.json apps/parapente-frontend/src
 /home/capic/.local/share/pnpm/pnpm exec oxlint -c .oxlintrc.json libs/design-system/src
 ```
 

@@ -10,10 +10,10 @@ describe('Tabs', () => {
   });
 
   it('uses a quiet segmented surface with an elevated selected tab', () => {
-    expect(TAB_LIST_BASE_CLASS).toContain('bg-gray-100/80');
-    expect(TAB_LIST_BASE_CLASS).toContain('border-gray-200/80');
-    expect(TAB_BASE_CLASS).toContain('data-[selected]:bg-white');
-    expect(TAB_BASE_CLASS).toContain('data-[selected]:text-sky-700');
+    expect(TAB_LIST_BASE_CLASS).toContain('bg-surface-muted');
+    expect(TAB_LIST_BASE_CLASS).toContain('border-border');
+    expect(TAB_BASE_CLASS).toContain('data-[selected]:bg-surface');
+    expect(TAB_BASE_CLASS).toContain('data-[selected]:text-accent');
     expect(TAB_BASE_CLASS).toContain('data-[selected]:shadow-sm');
   });
 });

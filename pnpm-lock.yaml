@@ -531,9 +531,6 @@ importers:
 
   apps/frontend:
     dependencies:
-      '@dashboard-activites/activity-ui':
-        specifier: workspace:*
-        version: link:../../libs/activity-ui
       '@dashboard-parapente/design-system':
         specifier: workspace:*
         version: link:../../libs/design-system
@@ -590,8 +587,6 @@ importers:
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
-
-  libs/activity-ui: {}
 
   libs/design-system:
     dependencies:

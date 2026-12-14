@@ -4,7 +4,6 @@
   "description": "Personal paragliding weather dashboard",
   "type": "module",
   "dependencies": {
-    "@dashboard-activites/activity-ui": "workspace:*",
     "@dashboard-parapente/design-system": "workspace:*",
     "@dashboard-parapente/shared-types": "workspace:*",
     "leaflet": "^1.9.4",

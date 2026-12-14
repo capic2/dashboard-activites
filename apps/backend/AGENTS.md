@@ -35,4 +35,4 @@ This file defines backend rules for `apps/backend`.
 ## Out of Scope
 
 - Do not add frontend rules here.
-- For frontend UI/data-fetching conventions, see `apps/frontend/AGENTS.md`.
+- For frontend UI/data-fetching conventions, see `apps/parapente-frontend/AGENTS.md`.

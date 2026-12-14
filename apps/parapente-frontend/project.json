@@ -1,7 +1,7 @@
 {
   "name": "parapente",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "apps/frontend/src",
+  "sourceRoot": "apps/parapente-frontend/src",
   "projectType": "application",
   "tags": [
     "type:app",
@@ -14,12 +14,12 @@
     "build": {
       "outputs": [
         "{projectRoot}/{options.outDir}",
-        "{workspaceRoot}/dist/apps/frontend"
+        "{workspaceRoot}/dist/apps/parapente-frontend"
       ],
       "defaultConfiguration": "production",
       "options": {
         "config": "./vite.config.ts",
-        "outDir": "../../dist/apps/frontend"
+        "outDir": "../../dist/apps/parapente-frontend"
       },
       "configurations": {
         "development": {
@@ -44,23 +44,23 @@
       "executor": "nx:run-commands",
       "options": {
         "command": "vitest run --config vitest.config.ts",
-        "cwd": "apps/frontend"
+        "cwd": "apps/parapente-frontend"
       }
     },
     "test:storybook": {
       "executor": "nx:run-commands",
       "options": {
         "command": "vitest run --config vitest.config.ts --project storybook",
-        "cwd": "apps/frontend"
+        "cwd": "apps/parapente-frontend"
       }
     },
     "test:unit": {
       "executor": "@nx/vitest:test",
       "outputs": [
-        "{workspaceRoot}/coverage/apps/frontend"
+        "{workspaceRoot}/coverage/apps/parapente-frontend"
       ],
       "options": {
-        "config": "apps/frontend/vitest.config.ts",
+        "config": "apps/parapente-frontend/vitest.config.ts",
         "coverage": true,
         "project": "unit"
       }
@@ -68,19 +68,19 @@
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "oxlint -c .oxlintrc.json apps/frontend/src"
+        "command": "oxlint -c .oxlintrc.json apps/parapente-frontend/src"
       }
     },
     "format": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "oxfmt -c .oxfmtrc.json apps/frontend/src"
+        "command": "oxfmt -c .oxfmtrc.json apps/parapente-frontend/src"
       }
     },
     "format:check": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "oxfmt -c .oxfmtrc.json --check apps/frontend/src"
+        "command": "oxfmt -c .oxfmtrc.json --check apps/parapente-frontend/src"
       }
     },
     "type-check": {
@@ -90,24 +90,24 @@
       ],
       "options": {
         "command": "tsc --noEmit",
-        "cwd": "apps/frontend"
+        "cwd": "apps/parapente-frontend"
       }
     },
     "storybook": {
       "executor": "nx:run-commands",
       "options": {
         "command": "storybook dev -p 6006",
-        "cwd": "apps/frontend"
+        "cwd": "apps/parapente-frontend"
       }
     },
     "build-storybook": {
       "executor": "nx:run-commands",
       "outputs": [
-        "{workspaceRoot}/dist/storybook/frontend"
+        "{workspaceRoot}/dist/storybook/parapente-frontend"
       ],
       "options": {
         "command": "pnpm exec storybook build",
-        "cwd": "apps/frontend"
+        "cwd": "apps/parapente-frontend"
       }
     }
   }

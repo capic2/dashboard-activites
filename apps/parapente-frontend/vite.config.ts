@@ -73,7 +73,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: '../../dist/apps/frontend',
+    outDir: '../../dist/apps/parapente-frontend',
     emptyOutDir: true,
     sourcemap: false,
     rolldownOptions: {

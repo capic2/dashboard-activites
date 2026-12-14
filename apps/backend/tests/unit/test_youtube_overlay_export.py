@@ -59,10 +59,10 @@ def test_youtube_overlay_pipeline_services_share_parapente_storage():
     compose_path = Path(__file__).resolve().parents[4] / "docker-compose.yml"
     services = yaml.safe_load(compose_path.read_text())["services"]
     pipeline_services = (
-        "backend",
-        "backend-worker",
-        "gopro-overlay-worker",
-        "youtube-upload-worker",
+        "api",
+        "parapente-worker",
+        "parapente-gopro-overlay-worker",
+        "parapente-youtube-worker",
     )
     shared_sources = set()
 

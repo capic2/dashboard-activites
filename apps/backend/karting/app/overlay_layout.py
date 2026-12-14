@@ -4,7 +4,6 @@ import re
 import xml.etree.ElementTree as ET
 from typing import Any
 
-
 METRIC_XML_NAMES = {
     "speed": ("speed", "kph"),
     "rpm": ("cadence", None),
@@ -16,7 +15,18 @@ METRIC_XML_NAMES = {
     "heart_rate": ("hr", None),
 }
 _COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
-_WIDGET_VARIANTS = {"value", "gauge", "speedometer", "arc", "radial", "digital", "compass", "bar", "chart", "asi"}
+_WIDGET_VARIANTS = {
+    "value",
+    "gauge",
+    "speedometer",
+    "arc",
+    "radial",
+    "digital",
+    "compass",
+    "bar",
+    "chart",
+    "asi",
+}
 METRIC_LABELS = {
     "speed": "VITESSE",
     "rpm": "RÉGIME MOTEUR",
@@ -70,24 +80,28 @@ def validate_overlay_layout(layout: list[dict[str, Any]]) -> list[dict[str, Any]
         text_align = item.get("text_align", "left")
         if text_align not in {"left", "center", "right"}:
             raise ValueError("Alignement du texte invalide")
-        normalized.append({
-            "id": widget_id,
-            "metric": metric,
-            "x": x,
-            "y": y,
-            "size": size,
-            "width": width,
-            "height": height,
-            "color": color.upper(),
-            "visible": item.get("visible", True) is not False,
-            "show_label": item.get("show_label", True) is not False,
-            "show_unit": item.get("show_unit", True) is not False,
-            "background": item.get("background", True) is not False,
-            "variant": item.get("variant") if item.get("variant") in _WIDGET_VARIANTS else "value",
-            "text_align": text_align,
-            "name": name or None,
-            "group_name": group_name or None,
-        })
+        normalized.append(
+            {
+                "id": widget_id,
+                "metric": metric,
+                "x": x,
+                "y": y,
+                "size": size,
+                "width": width,
+                "height": height,
+                "color": color.upper(),
+                "visible": item.get("visible", True) is not False,
+                "show_label": item.get("show_label", True) is not False,
+                "show_unit": item.get("show_unit", True) is not False,
+                "background": item.get("background", True) is not False,
+                "variant": (
+                    item.get("variant") if item.get("variant") in _WIDGET_VARIANTS else "value"
+                ),
+                "text_align": text_align,
+                "name": name or None,
+                "group_name": group_name or None,
+            }
+        )
     if normalized and not any(item["visible"] for item in normalized):
         raise ValueError("Le layout doit garder au moins un widget visible")
     return normalized
@@ -119,61 +133,79 @@ def overlay_layout_xml(layout: list[dict[str, Any]]) -> bytes:
         x = min(item["x"], 1920 - widget_width)
         y = min(item["y"], 1080 - item["height"])
         if item["background"]:
-            parent = ET.SubElement(root, "frame", {
-                "x": str(x),
-                "y": str(y),
-                "width": str(widget_width),
-                "height": str(item["height"]),
-                "cr": "12",
-                "bg": "7,9,8,205",
-                "outline": "200,240,100,170",
-                "name": f"frame_{item['id']}",
-            })
+            parent = ET.SubElement(
+                root,
+                "frame",
+                {
+                    "x": str(x),
+                    "y": str(y),
+                    "width": str(widget_width),
+                    "height": str(item["height"]),
+                    "cr": "12",
+                    "bg": "7,9,8,205",
+                    "outline": "200,240,100,170",
+                    "name": f"frame_{item['id']}",
+                },
+            )
             x = 10
             y = 5
         if item["variant"] in {"gauge", "speedometer", "asi"} and item["metric"] == "speed":
             gauge_size = min(item["width"], item["height"])
-            ET.SubElement(parent, "component", {
-                "type": "msi",
-                "metric": "speed",
-                "textsize": str(max(10, round(item["size"] * 0.3))),
-                "needle": "1",
-                "units": "kph",
-                "size": str(gauge_size),
-                "end": "240",
-                "yellow": "200",
-                "green": "150",
-                "x": str(x),
-                "y": str(y),
-                "name": f"gauge_{item['id']}",
-            })
+            ET.SubElement(
+                parent,
+                "component",
+                {
+                    "type": "msi",
+                    "metric": "speed",
+                    "textsize": str(max(10, round(item["size"] * 0.3))),
+                    "needle": "1",
+                    "units": "kph",
+                    "size": str(gauge_size),
+                    "end": "240",
+                    "yellow": "200",
+                    "green": "150",
+                    "x": str(x),
+                    "y": str(y),
+                    "name": f"gauge_{item['id']}",
+                },
+            )
             continue
         if item["variant"] in {"gauge", "bar"} and item["metric"] == "rpm":
-            ET.SubElement(parent, "component", {
-                "type": "rpm_bar",
-                "x": str(x),
-                "y": str(y),
-                "width": str(item["width"]),
-                "height": str(min(item["height"], 80)),
-                "segments": "17",
-                "segment_width": "8",
-                "segment_spacing": "2",
-                "max_rpm": "16000",
-                "size": str(max(10, round(item["size"] * 0.35))),
-                "show_label": "true" if item["show_label"] else "false",
-                "name": f"gauge_{item['id']}",
-            })
+            ET.SubElement(
+                parent,
+                "component",
+                {
+                    "type": "rpm_bar",
+                    "x": str(x),
+                    "y": str(y),
+                    "width": str(item["width"]),
+                    "height": str(min(item["height"], 80)),
+                    "segments": "17",
+                    "segment_width": "8",
+                    "segment_spacing": "2",
+                    "max_rpm": "16000",
+                    "size": str(max(10, round(item["size"] * 0.35))),
+                    "show_label": "true" if item["show_label"] else "false",
+                    "name": f"gauge_{item['id']}",
+                },
+            )
             continue
         if item["show_label"]:
-            ET.SubElement(parent, "component", {
-                "type": "text",
-                "x": str(x),
-                "y": str(y),
-                "size": str(max(10, round(item["size"] * 0.28))),
-                "rgb": "212,223,202",
-                "align": item["text_align"],
-                "name": f"label_{item['id']}",
-            }).text = item.get("name") or METRIC_LABELS[item["metric"]]
+            ET.SubElement(
+                parent,
+                "component",
+                {
+                    "type": "text",
+                    "x": str(x),
+                    "y": str(y),
+                    "size": str(max(10, round(item["size"] * 0.28))),
+                    "rgb": "212,223,202",
+                    "align": item["text_align"],
+                    "name": f"label_{item['id']}",
+                },
+            ).text = (
+                item.get("name") or METRIC_LABELS[item["metric"]]
+            )
         attributes = {
             "type": "metric",
             "metric": metric,
@@ -190,13 +222,19 @@ def overlay_layout_xml(layout: list[dict[str, Any]]) -> bytes:
         ET.SubElement(parent, "component", attributes)
         unit = METRIC_UNITS.get(item["metric"])
         if unit and item["show_unit"]:
-            ET.SubElement(parent, "component", {
-                "type": "text",
-                "x": str(x + max(58, round(item["size"] * 2.8))),
-                "y": str(y + max(8, round(item["size"] * (0.55 if item["show_label"] else 0.1)))),
-                "size": str(max(10, round(item["size"] * 0.38))),
-                "rgb": rgb,
-                "align": item["text_align"],
-                "name": f"unit_{item['id']}",
-            }).text = unit
+            ET.SubElement(
+                parent,
+                "component",
+                {
+                    "type": "text",
+                    "x": str(x + max(58, round(item["size"] * 2.8))),
+                    "y": str(
+                        y + max(8, round(item["size"] * (0.55 if item["show_label"] else 0.1)))
+                    ),
+                    "size": str(max(10, round(item["size"] * 0.38))),
+                    "rgb": rgb,
+                    "align": item["text_align"],
+                    "name": f"unit_{item['id']}",
+                },
+            ).text = unit
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)

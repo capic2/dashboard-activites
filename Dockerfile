@@ -19,8 +19,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml nx.json tsconfig.base.json 
 # lorsque seul le code frontend change.
 COPY libs/shared-types/package.json ./libs/shared-types/package.json
 COPY libs/design-system/package.json ./libs/design-system/package.json
-COPY libs/activity-ui/package.json ./libs/activity-ui/package.json
-COPY apps/frontend/package.json ./apps/frontend/package.json
+COPY apps/parapente-frontend/package.json ./apps/parapente-frontend/package.json
 COPY apps/karting-frontend/package.json ./apps/karting-frontend/package.json
 
 # Installer toutes les dépendances (root + frontend)
@@ -29,8 +28,7 @@ RUN pnpm install --frozen-lockfile --config.enable-global-virtual-store=false
 # Copier les sources après l'installation pour préserver le cache pnpm.
 COPY libs/shared-types ./libs/shared-types
 COPY libs/design-system ./libs/design-system
-COPY libs/activity-ui ./libs/activity-ui
-COPY apps/frontend ./apps/frontend
+COPY apps/parapente-frontend ./apps/parapente-frontend
 COPY apps/karting-frontend ./apps/karting-frontend
 
 # Build frontend avec Nx
@@ -166,7 +164,7 @@ RUN playwright install chromium
 COPY apps/backend/ ./
 
 # Copier frontend build depuis stage 1 (Nx output)
-COPY --from=frontend-builder /workspace/dist/apps/frontend ./static
+COPY --from=frontend-builder /workspace/dist/apps/parapente-frontend ./static
 
 # Créer répertoires pour la base de données et les exports vidéo
 RUN mkdir -p /app/db && chmod 755 /app/db && \

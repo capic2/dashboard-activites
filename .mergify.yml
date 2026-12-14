@@ -26,6 +26,11 @@ pull_request_rules:
     conditions:
       - base=main
       - label=automerge
+      - -label=renovate-major
+      - check-success=main
+      - check-success=E2E Tests
+      - check-success=Chromatic (Frontend)
+      - check-success=Build application image
       - "#changes-requested-reviews-by=0"
     actions:
       queue:
@@ -38,6 +43,8 @@ pull_request_rules:
       - check-success=E2E Tests
       - check-success=Chromatic (Frontend)
       - check-success=Build application image
+      - -label=renovate-major
+      - "#changes-requested-reviews-by=0"
       - title~=^(fix|chore)\(deps\):.*\[SECURITY\]
     actions:
       queue:
@@ -60,7 +67,9 @@ pull_request_rules:
       - check-success=Chromatic (Frontend)
       - check-success=Build application image
       - "title~=^fix\\(deps\\):"
-      - -title~=major
+      - label=automerge
+      - -label=renovate-major
+      - "#changes-requested-reviews-by=0"
     actions:
       queue:
         name: default
@@ -82,7 +91,9 @@ pull_request_rules:
       - check-success=Chromatic (Frontend)
       - check-success=Build application image
       - "title~=^chore\\(deps\\):"
-      - -title~=major
+      - label=automerge
+      - -label=renovate-major
+      - "#changes-requested-reviews-by=0"
     actions:
       queue:
         name: default
@@ -99,7 +110,7 @@ pull_request_rules:
     conditions:
       - base=main
       - author=renovate[bot]
-      - title~=major
+      - label=renovate-major
     actions:
       label:
         add:
@@ -116,8 +127,8 @@ pull_request_rules:
           Veuillez verifier les breaking changes avant de merger.
 
 
-          Une fois valide, ajoutez le label automerge pour declencher le merge
-          automatique.
+          Une fois valide, retirez le label renovate-major puis ajoutez le label
+          automerge pour declencher le merge automatique.
 merge_protections:
   - name: Verification des checks CI
     description: Les checks main doivent passer

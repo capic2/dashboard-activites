@@ -94,7 +94,9 @@ describe('themeStore', () => {
 
       const stored = localStorage.getItem('parapente-theme');
       expect(stored).not.toBeNull();
-      const parsed = JSON.parse(stored ?? '{}') as { state: { preference: string } };
+      const parsed = JSON.parse(stored ?? '{}') as {
+        state: { preference: string };
+      };
       expect(parsed.state.preference).toBe('dark');
     });
 
@@ -125,7 +127,9 @@ describe('themeStore', () => {
       // Zustand persist is async, but setState triggers synchronously in tests
       const stored = localStorage.getItem('parapente-theme');
       expect(stored).not.toBeNull();
-      const parsed = JSON.parse(stored ?? '{}') as { state: { preference: string } };
+      const parsed = JSON.parse(stored ?? '{}') as {
+        state: { preference: string };
+      };
       expect(parsed.state.preference).toBe('dark');
     });
   });

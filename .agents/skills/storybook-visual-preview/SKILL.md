@@ -21,7 +21,7 @@ The workflow is:
 6. If no meaningful before state exists (for example, a wholly new surface), capture the after state and briefly explain why there is no before image. If the client cannot display the images, provide a short visual diagnosis and explain that an attachment-capable client or upload target is needed.
 ## Project Defaults
 
-- Frontend Storybook target: `nx storybook frontend`, port `6006`.
+- Parapente Storybook target: `nx storybook parapente`, port `6006`.
 - Design system Storybook target: `nx storybook design-system`, port `6007`.
 - Screenshot script: `.agents/skills/storybook-visual-preview/scripts/capture-storybook.mjs`.
 - Default output directory: `.codenomad/storybook-previews` when the user should open the file, or `/tmp/codex/storybook-visual-preview` for disposable captures.
@@ -34,7 +34,7 @@ Use `local-machine-stack` for the pnpm path, `NX_NO_CLOUD` prefix, dependency re
 Start Storybook as a background process:
 
 ```bash
-NX_NO_CLOUD=true <pnpm-from-local-machine-stack> nx storybook frontend
+NX_NO_CLOUD=true <pnpm-from-local-machine-stack> nx storybook parapente
 ```
 
 Capture a story by id:
@@ -66,7 +66,7 @@ Read both PNGs and show them as a labeled pair:
 
 ## Workflow
 
-- Determine the project from the changed files or user request: `frontend` or `design-system`.
+- Determine the project from the changed files or user request: `parapente` or `design-system`.
 - If the user did not provide a story id, find relevant `*.stories.tsx` files and infer likely story ids from the title/name.
 - Start Storybook with `run_background_process`; do not block the main turn with a long-lived Bash command.
 - Wait until the server prints its local URL or the capture script can load the page.

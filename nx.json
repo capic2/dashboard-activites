@@ -90,7 +90,7 @@
         "previewTargetName": "preview",
         "serveStaticTargetName": "serve-static"
       },
-      "include": ["apps/frontend/**/*", "apps/karting-frontend/**/*"]
+      "include": ["apps/parapente-frontend/**/*", "apps/karting-frontend/**/*"]
     }
   ]
 }

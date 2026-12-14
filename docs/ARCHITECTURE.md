@@ -69,7 +69,7 @@ Dashboard Parapente is a full-stack web application that aggregates weather data
 **File Structure:**
 
 ```
-frontend/src/
+parapente-frontend/src/
 ├── components/          # Reusable UI components
 │   ├── SiteSelector.tsx
 │   ├── MultiOrientationSelector.tsx

@@ -5,7 +5,7 @@ Use each section as a standalone rule card.
 
 ## Rule 1 - Prefer Router Loaders + React Query
 
-**Scope**: Frontend (`apps/frontend/**`)
+**Scope**: Frontend (`apps/parapente-frontend/**`)
 
 **When**
 - A route needs server data.
@@ -28,7 +28,7 @@ Use each section as a standalone rule card.
 
 ## Rule 2 - Write Stories with CSF Factory
 
-**Scope**: Frontend Storybook (`apps/frontend/**`)
+**Scope**: Frontend Storybook (`apps/parapente-frontend/**`)
 
 **When**
 - Creating or updating component stories.
@@ -49,7 +49,7 @@ Use each section as a standalone rule card.
 
 ## Rule 3 - Add Behavior Tests for Non-Trivial UI Logic
 
-**Scope**: Frontend (`apps/frontend/**`)
+**Scope**: Frontend (`apps/parapente-frontend/**`)
 
 **When**
 - A UI change introduces non-trivial behavior (state transitions, branching, async side effects).
@@ -69,13 +69,13 @@ Use each section as a standalone rule card.
 
 ## Rule 4 - Keep Chromatic Configuration in Sync
 
-**Scope**: Frontend Storybook (`apps/frontend/**`)
+**Scope**: Frontend Storybook (`apps/parapente-frontend/**`)
 
 **When**
 - Stories are added, renamed, moved, or restructured.
 
 **Do**
-- Update `apps/frontend/chromatic.config.json` when needed.
+- Update `apps/parapente-frontend/chromatic.config.json` when needed.
 - Ensure new stories are included in Chromatic workflow and CI execution.
 
 **Why**

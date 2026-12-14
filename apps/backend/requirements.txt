@@ -11,7 +11,7 @@ uvicorn[standard]==0.56.0
 # ============================================
 # Database ORM
 # ============================================
-sqlalchemy==2.1.9
+sqlalchemy==2.1.10
 
 # ============================================
 # Data Validation & Settings
@@ -34,7 +34,7 @@ aiofiles==25.1.0
 # Web Scraping & Browser Automation
 # ============================================
 playwright==1.66.0
-scrapling==0.5.3
+scrapling==0.5.4
 beautifulsoup4==4.15.0
 
 # ============================================

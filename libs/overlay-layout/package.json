@@ -11,6 +11,11 @@
   },
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "dependencies": {
+    "@dashboard-parapente/design-system": "workspace:*",
+    "lucide-react": "catalog:",
+    "react-aria-components": "catalog:"
+  },
   "peerDependencies": {
     "react": "catalog:"
   },

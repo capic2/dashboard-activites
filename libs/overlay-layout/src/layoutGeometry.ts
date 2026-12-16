@@ -30,14 +30,16 @@ export type OverlayLayoutAlignmentStrategy =
 
 export function clampOverlayLayoutElement<T extends OverlayLayoutElement>(
   element: T,
-  size: OverlayLayoutSize = DEFAULT_OVERLAY_CANVAS
+  size: OverlayLayoutSize = DEFAULT_OVERLAY_CANVAS,
+  elementSize: OverlayLayoutSize = {
+    width: element.width ?? 0,
+    height: element.height ?? 0,
+  }
 ): T {
-  const width = element.width ?? 0;
-  const height = element.height ?? 0;
   return {
     ...element,
-    x: Math.max(0, Math.min(size.width - width, element.x)),
-    y: Math.max(0, Math.min(size.height - height, element.y)),
+    x: Math.max(0, Math.min(size.width - elementSize.width, element.x)),
+    y: Math.max(0, Math.min(size.height - elementSize.height, element.y)),
   };
 }
 
@@ -130,7 +132,7 @@ export function alignOverlayLayoutElements<T extends OverlayLayoutElement>(
     if (alignment === 'bottom') y = anchor.bottom - itemSize.height;
     const aligned = { ...element, x, y };
     return options.clamp
-      ? clampOverlayLayoutElement(aligned, options.size)
+      ? clampOverlayLayoutElement(aligned, options.size, itemSize)
       : aligned;
   });
 }

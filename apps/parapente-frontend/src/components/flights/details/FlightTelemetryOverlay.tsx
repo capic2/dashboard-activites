@@ -265,6 +265,14 @@ export function FlightTelemetryOverlay({
                 accelerationZ={point?.acceleration_z_g}
               />
             ) : null}
+            {slot.variant === 'value' && slot.showLabel !== false && (
+              <span
+                className="block truncate font-semibold uppercase tracking-wide text-slate-300"
+                style={{ fontSize: '0.35em' }}
+              >
+                {t(`flights.${METRIC_LABELS[metric]}`)}
+              </span>
+            )}
             {slot.variant !== 'force_rose' ? (
               <span
                 className="mt-0.5 block font-mono font-bold leading-none"

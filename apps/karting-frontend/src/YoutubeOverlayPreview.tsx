@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout';
 import type { OverlayWidget, TelemetryPoint } from './api';
 
 type Player = { destroy: () => void; getCurrentTime: () => number; getDuration: () => number; getPlayerState: () => number; playVideo: () => void; pauseVideo: () => void; seekTo: (seconds: number, allowSeekAhead: boolean) => void };
@@ -206,14 +207,18 @@ export function YoutubeOverlayPreview({ url, videoSrc, points, offsetSeconds, la
   return <div ref={preview} className={`youtube-overlay-preview ${editable ? 'layout-editing' : ''}`} style={isFullscreen ? { position: 'fixed', zIndex: 10000, inset: 0, width: '100vw', height: '100dvh', maxWidth: 'none', maxHeight: 'none', aspectRatio: 'auto', display: 'grid', placeItems: 'center', overflow: 'visible', background: '#050606' } : { maxWidth: 'min(100%, 764.44px)', maxHeight: 'none', marginInline: 'auto' }}>
     <div className="youtube-overlay-stage absolute inset-0" style={{ ...(isFullscreen ? { position: 'relative', inset: 'auto', width: 'min(100vw, 177.7778dvh)', height: 'min(100dvh, 56.25vw)' } : {}), containerType: 'inline-size' }}>
     {id ? <div ref={host} className="youtube-iframe-host pointer-events-none" /> : <video ref={localVideo} className="youtube-local-video absolute inset-0 h-full w-full object-contain" controls controlsList="nofullscreen" preload="metadata" src={videoSrc} onTimeUpdate={event => setVideoSeconds(event.currentTarget.currentTime)} onSeeked={event => setVideoSeconds(event.currentTarget.currentTime)} />}
-    {(showOverlay || editable) && layout.filter(widget => widget.visible).map(widget => {
+    {(showOverlay || editable) && <OverlayLayoutReader layout={layout.filter(widget => widget.visible).map(widget => ({
+      ...widget,
+      width: widget.width ?? Math.max(180, widget.size * 3.2),
+      height: widget.height ?? widget.size + 42,
+      x: Math.max(0, Math.min(1920 - (widget.width ?? Math.max(180, widget.size * 3.2)), widget.x)),
+      y: Math.max(0, Math.min(1080 - (widget.height ?? widget.size + 42), widget.y)),
+    }))} renderItem={widget => {
       const metric = OVERLAY_METRICS.find(item => item.id === widget.metric);
       const rawValue = metricValue(values, widget.metric, widget.show_unit !== false);
       const boxWidth = widget.width ?? Math.max(180, widget.size * 3.2);
       const boxHeight = widget.height ?? widget.size + 42;
-      const x = Math.max(0, Math.min(1920 - boxWidth, widget.x));
-      const y = Math.max(0, Math.min(1080 - boxHeight, widget.y));
-      return <div key={widget.id} className={`dynamic-karting-widget ${widget.background === false ? 'transparent-widget' : ''}`} onClick={editable ? () => onWidgetSelect?.(widget.id) : undefined} style={{ left: `${x / 19.2}%`, top: `${y / 10.8}%`, width: `${boxWidth / 19.2}%`, height: `${boxHeight / 10.8}%`, fontSize: `clamp(11px, ${widget.size / 19.2}cqw, ${widget.size}px)`, color: widget.color, textAlign: widget.text_align ?? 'left', borderColor: widget.background === false ? 'transparent' : `${widget.color}66`, pointerEvents: editable ? 'auto' : 'none', outline: editable ? selectedWidgetId === widget.id ? '2px solid #38bdf8' : '1px dashed #d8ff69a8' : undefined }}>
+      return <div className={`dynamic-karting-widget ${widget.background === false ? 'transparent-widget' : ''}`} onClick={editable ? () => onWidgetSelect?.(widget.id) : undefined} style={{ inset: 0, width: '100%', height: '100%', fontSize: `clamp(11px, ${widget.size / 19.2}cqw, ${widget.size}px)`, color: widget.color, textAlign: widget.text_align ?? 'left', borderColor: widget.background === false ? 'transparent' : `${widget.color}66`, pointerEvents: editable ? 'auto' : 'none', outline: editable ? selectedWidgetId === widget.id ? '2px solid #38bdf8' : '1px dashed #d8ff69a8' : undefined }}>
         {widget.show_label !== false && <span>{widget.name || metric?.label || widget.metric}</span>}
         <TelemetryInstrument metricId={widget.metric} variant={widget.variant} value={rawValue} color={widget.color} />
         {editable && <>
@@ -231,7 +236,7 @@ export function YoutubeOverlayPreview({ url, videoSrc, points, offsetSeconds, la
           }} onPointerMove={updatePosition} onPointerUp={stopDrag} onPointerCancel={stopDrag}>↘</button>
         </>}
       </div>;
-    })}
+    }} />}
     </div>
     {id && <div className="absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-5rem)] items-center gap-3 rounded-lg border border-white/20 bg-black/75 px-3 py-2 text-xs text-white shadow-lg" onPointerDown={event => event.stopPropagation()}>
       <button type="button" className="min-w-12 rounded px-1 py-1 font-semibold hover:bg-white/15" onClick={togglePlayback} aria-label={isPlaying ? 'Mettre en pause' : 'Lire la vidéo'}>{isPlaying ? 'Ⅱ Pause' : '▶ Lecture'}</button>

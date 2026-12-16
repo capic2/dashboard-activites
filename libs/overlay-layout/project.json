@@ -26,7 +26,22 @@
     "type-check": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsc --noEmit -p libs/overlay-layout/tsconfig.json"
+        "command": "tsc --noEmit -p libs/overlay-layout/tsconfig.json && tsc --noEmit -p libs/overlay-layout/tsconfig.storybook.json"
+      }
+    },
+    "storybook": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec storybook dev -p 6008",
+        "cwd": "libs/overlay-layout"
+      }
+    },
+    "build-storybook": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/storybook/overlay-layout"],
+      "options": {
+        "command": "pnpm exec storybook build -o ../../dist/storybook/overlay-layout",
+        "cwd": "libs/overlay-layout"
       }
     }
   }

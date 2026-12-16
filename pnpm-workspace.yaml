@@ -68,13 +68,13 @@ catalog:
   react-i18next: ^18.0.0
   react-is: ^19.2.4
   recharts: ^3.8.0
-  storybook: 11.0.5
+  storybook: 11.0.6
   storybook-react-i18next: ^11.0.0
   tailwind-merge: ^3.5.0
   tailwind-variants: ^4.0.0
   tailwindcss: ^4.2.1
   typescript: ^6.0.2
-  vite: 8.4.3
+  vite: 8.4.4
   vite-plugin-cesium: 1.2.23
   vitest: 5.1.2
   zod: ^4.3.6

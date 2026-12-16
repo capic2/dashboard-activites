@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { alignOverlayLayoutElements, getOverlayLayoutBounds } from '@dashboard-activites/overlay-layout';
 import {
   AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical,
   AlignHorizontalJustifyCenter, AlignHorizontalJustifyStart, AlignStartHorizontal,
@@ -45,11 +46,8 @@ export function GlobalOverlayLayoutEditor({ layout, onLayoutChange, mainVideoSou
   const groups = [...new Set(layout.map(widget => widget.group_name).filter((name): name is string => Boolean(name)))];
   const groupFrames = groups.map(name => {
     const members = layout.filter(widget => widget.group_name === name);
-    const left = Math.min(...members.map(widget => widget.x));
-    const top = Math.min(...members.map(widget => widget.y));
-    const right = Math.max(...members.map(widget => widget.x + (widget.width ?? 280)));
-    const bottom = Math.max(...members.map(widget => widget.y + (widget.height ?? 110)));
-    return { name, left, top, width: right - left, height: bottom - top, selected: selectedIds.length === members.length && members.every(widget => selectedIds.includes(widget.id)) };
+    const bounds = getOverlayLayoutBounds(members, widget => ({ width: widget.width ?? 280, height: widget.height ?? 110 }));
+    return { name, left: bounds?.x ?? 0, top: bounds?.y ?? 0, width: bounds?.width ?? 0, height: bounds?.height ?? 0, selected: selectedIds.length === members.length && members.every(widget => selectedIds.includes(widget.id)) };
   });
   const selectedGroupName = groups.find(name => {
     const members = layout.filter(widget => widget.group_name === name).map(widget => widget.id);
@@ -111,22 +109,8 @@ export function GlobalOverlayLayoutEditor({ layout, onLayoutChange, mainVideoSou
   };
   const ungroupSelected = () => changeLayout(layout.map(widget => selectedIds.includes(widget.id) ? { ...widget, group_name: undefined } : widget));
   const align = (mode: 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom' | 'row' | 'column') => {
-    const targets = layout.filter(widget => selectedIds.includes(widget.id)); if (targets.length < 2) return;
-    const xs = targets.map(widget => widget.x); const ys = targets.map(widget => widget.y);
-    const minX = Math.min(...xs), maxX = Math.max(...xs.map((x, i) => x + (targets[i].width ?? 280)));
-    const minY = Math.min(...ys), maxY = Math.max(...ys.map((y, i) => y + (targets[i].height ?? 110)));
-    const next = layout.map(widget => {
-      if (!selectedIds.includes(widget.id)) return widget;
-      const w = widget.width ?? 280, h = widget.height ?? 110;
-      if (mode === 'left') return { ...widget, x: minX };
-      if (mode === 'centerX') return { ...widget, x: (minX + maxX - w) / 2 };
-      if (mode === 'right') return { ...widget, x: maxX - w };
-      if (mode === 'top') return { ...widget, y: minY };
-      if (mode === 'centerY') return { ...widget, y: (minY + maxY - h) / 2 };
-      if (mode === 'row') return { ...widget, y: minY };
-      if (mode === 'column') return { ...widget, x: minX };
-      return { ...widget, y: maxY - h };
-    }); changeLayout(next);
+    const next = alignOverlayLayoutElements(layout, selectedIds, mode, { strategy: 'selection-bounds', sizeFor: widget => ({ width: widget.width ?? 280, height: widget.height ?? 110 }) });
+    changeLayout(next);
   };
   const exportLayout = () => {
     const escape = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');

@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@dashboard-parapente/design-system": "workspace:*",
+    "@dashboard-activites/overlay-layout": "workspace:*",
     "@dashboard-parapente/shared-types": "workspace:*",
     "leaflet": "^1.9.4",
     "lucide-react": "catalog:",

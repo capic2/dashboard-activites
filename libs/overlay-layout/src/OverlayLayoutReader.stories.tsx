@@ -88,6 +88,7 @@ function OverlayLayoutReaderStory({
         />
         <OverlayLayoutReader
           layout={cards}
+          className="overlay-layout-reader"
           groupBackgrounds={groupBackgrounds}
           renderItem={(item) => (
             <div

@@ -1,4 +1,9 @@
 import { METRIC_KEYS, type MetricKey } from './telemetryMetrics';
+import {
+  alignOverlayLayoutElements,
+  DEFAULT_OVERLAY_CANVAS,
+  getOverlayLayoutBounds,
+} from '@dashboard-activites/overlay-layout';
 
 export type TelemetryInteractionAction = 'none' | 'cycle_metric';
 export type TelemetryPipAction = 'switch_video';
@@ -49,8 +54,8 @@ export type TelemetryLayout = FlightTelemetryLayoutItem[] & {
   mainVideoSource?: TelemetryMainVideoSource;
 };
 
-export const TELEMETRY_CANVAS_WIDTH = 1920;
-export const TELEMETRY_CANVAS_HEIGHT = 1080;
+export const TELEMETRY_CANVAS_WIDTH = DEFAULT_OVERLAY_CANVAS.width;
+export const TELEMETRY_CANVAS_HEIGHT = DEFAULT_OVERLAY_CANVAS.height;
 
 export function getTelemetryLayoutInsertionPosition(
   index: number,
@@ -321,66 +326,20 @@ export type TelemetryAlignmentDirection =
   | 'row'
   | 'column';
 
-function clampLayoutPosition(value: number, size: number) {
-  return Math.max(0, Math.min(TELEMETRY_CANVAS_WIDTH - size, value));
-}
-
-function clampLayoutVerticalPosition(value: number, size: number) {
-  return Math.max(0, Math.min(TELEMETRY_CANVAS_HEIGHT - size, value));
-}
-
 export function alignTelemetryLayoutItems(
   layout: readonly FlightTelemetryLayoutItem[],
   selectedIds: readonly string[],
   direction: TelemetryAlignmentDirection
 ): FlightTelemetryLayoutItem[] {
-  const selectedItems = selectedIds
-    .map((id) => layout.find((item) => item.id === id))
-    .filter((item): item is FlightTelemetryLayoutItem => Boolean(item));
-  if (!selectedItems.length) return [...layout];
-
-  if (selectedItems.length < 2) return [...layout];
-
-  const reference = selectedItems[0];
-  const referenceRight = reference.x + reference.width;
-  const referenceBottom = reference.y + reference.height;
-  const referenceCenterX = reference.x + reference.width / 2;
-  const referenceCenterY = reference.y + reference.height / 2;
-
-  return layout.map((item) => {
-    if (!selectedIds.includes(item.id)) return item;
-    if (direction === 'row') return { ...item, y: reference.y };
-    if (direction === 'column') return { ...item, x: reference.x };
-    if (direction === 'left') return { ...item, x: reference.x };
-    if (direction === 'center') {
-      return {
-        ...item,
-        x: clampLayoutPosition(referenceCenterX - item.width / 2, item.width),
-      };
-    }
-    if (direction === 'right') {
-      return {
-        ...item,
-        x: clampLayoutPosition(referenceRight - item.width, item.width),
-      };
-    }
-    if (direction === 'top') return { ...item, y: reference.y };
-    if (direction === 'middle') {
-      return {
-        ...item,
-        y: clampLayoutVerticalPosition(
-          referenceCenterY - item.height / 2,
-          item.height
-        ),
-      };
-    }
-    return {
-      ...item,
-      y: clampLayoutVerticalPosition(
-        referenceBottom - item.height,
-        item.height
-      ),
-    };
+  const alignment =
+    direction === 'center'
+      ? 'centerX'
+      : direction === 'middle'
+        ? 'centerY'
+        : direction;
+  return alignOverlayLayoutElements(layout, selectedIds, alignment, {
+    clamp: true,
+    size: { width: TELEMETRY_CANVAS_WIDTH, height: TELEMETRY_CANVAS_HEIGHT },
   });
 }
 
@@ -391,12 +350,7 @@ export function getTelemetryLayoutGroupBounds(
   const items = layout.filter(
     (item) => item.groupId === groupId || item.parentGroupId === groupId
   );
-  if (!items.length) return null;
-  const left = Math.min(...items.map((item) => item.x));
-  const top = Math.min(...items.map((item) => item.y));
-  const right = Math.max(...items.map((item) => item.x + item.width));
-  const bottom = Math.max(...items.map((item) => item.y + item.height));
-  return { x: left, y: top, width: right - left, height: bottom - top };
+  return getOverlayLayoutBounds(items);
 }
 
 export const DEFAULT_FLIGHT_TELEMETRY_LAYOUT = [

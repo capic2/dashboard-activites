@@ -534,6 +534,9 @@ importers:
       '@dashboard-parapente/design-system':
         specifier: workspace:*
         version: link:../../libs/design-system
+      '@dashboard-activites/overlay-layout':
+        specifier: workspace:*
+        version: link:../../libs/overlay-layout
       '@vitejs/plugin-react':
         specifier: 6.3.1
         version: 6.3.1(vite@8.4.4(@types/node@26.6.12)(esbuild@0.27.7)(jiti@2.7.0)(yaml@2.9.0))
@@ -571,6 +574,9 @@ importers:
       '@dashboard-parapente/design-system':
         specifier: workspace:*
         version: link:../../libs/design-system
+      '@dashboard-activites/overlay-layout':
+        specifier: workspace:*
+        version: link:../../libs/overlay-layout
       '@dashboard-parapente/shared-types':
         specifier: workspace:*
         version: link:../../libs/shared-types
@@ -621,6 +627,12 @@ importers:
       storybook:
         specifier: 'catalog:'
         version: 11.0.6(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1)
+
+  libs/overlay-layout:
+    dependencies:
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
 
   libs/shared-types:
     dependencies:

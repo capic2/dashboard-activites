@@ -15,6 +15,7 @@ METRIC_XML_NAMES = {
     "heart_rate": ("hr", None),
 }
 _COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+_XML_10_INVALID_CHARS = re.compile(r"[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\U00010000-\U0010FFFF]")
 _WIDGET_VARIANTS = {
     "value",
     "gauge",
@@ -51,17 +52,60 @@ def validate_overlay_layout(layout: list[dict[str, Any]]) -> list[dict[str, Any]
         raise ValueError("Le layout accepte au maximum 16 widgets")
     if not layout:
         raise ValueError("Le layout doit contenir au moins un widget")
+    visible_pip_count = sum(
+        1
+        for item in layout
+        if isinstance(item, dict) and item.get("type") == "pip" and item.get("visible") is not False
+    )
+    if visible_pip_count > 1:
+        raise ValueError("Karting accepte un seul widget PiP visible")
     normalized = []
     seen: set[str] = set()
     for item in layout:
         if not isinstance(item, dict):
             raise ValueError("Widget de layout invalide")
         widget_id = str(item.get("id", ""))
+        item_type = item.get("type", "widget")
         metric = str(item.get("metric", ""))
         if not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}", widget_id) or widget_id in seen:
             raise ValueError("Identifiant de widget invalide")
-        if metric not in METRIC_XML_NAMES:
+        if not isinstance(item_type, str) or item_type not in {"widget", "text", "icon", "pip"}:
+            raise ValueError("Type d’élément de layout invalide")
+        if item_type == "widget" and metric not in METRIC_XML_NAMES:
             raise ValueError("Mesure de télémétrie invalide")
+        if item_type == "text" and not isinstance(item.get("content", ""), str):
+            raise ValueError("Texte de layout invalide")
+        if item_type == "icon" and not isinstance(item.get("icon", ""), str):
+            raise ValueError("Icône de layout invalide")
+        if item_type == "text" and _XML_10_INVALID_CHARS.search(item.get("content", "")[:500]):
+            raise ValueError("Le texte contient un caractère interdit par XML 1.0")
+        if item_type == "icon" and _XML_10_INVALID_CHARS.search(item.get("icon", "")[:48]):
+            raise ValueError("L’icône contient un caractère interdit par XML 1.0")
+        pip_action = item.get("action")
+        if (
+            item_type == "pip"
+            and pip_action is not None
+            and (not isinstance(pip_action, str) or pip_action != "switch_video")
+        ):
+            raise ValueError("Action vidéo intégrée invalide")
+        pip_source = item.get("source")
+        if (
+            item_type == "pip"
+            and pip_source is not None
+            and (
+                not isinstance(pip_source, str)
+                or pip_source
+                not in {
+                    "file:face",
+                    "file:pilote",
+                    "file:vol",
+                    "youtube:face",
+                    "youtube:pilote",
+                    "youtube:vol",
+                }
+            )
+        ):
+            raise ValueError("Source vidéo intégrée invalide pour Karting")
         seen.add(widget_id)
         x = _bounded_number(item.get("x"), 0, 1920, "position horizontale")
         y = _bounded_number(item.get("y"), 0, 1080, "position verticale")
@@ -74,34 +118,89 @@ def validate_overlay_layout(layout: list[dict[str, Any]]) -> list[dict[str, Any]
         group_name = str(item.get("group_name", "")).strip()
         if len(group_name) > 64:
             raise ValueError("Nom de groupe trop long")
+        parent_group_name = str(item.get("parent_group_name", "")).strip()
+        if len(parent_group_name) > 64:
+            raise ValueError("Nom de groupe parent trop long")
         name = str(item.get("name", "")).strip()
         if len(name) > 100:
             raise ValueError("Nom de widget trop long")
         text_align = item.get("text_align", "left")
-        if text_align not in {"left", "center", "right"}:
+        if not isinstance(text_align, str) or text_align not in {"left", "center", "right"}:
             raise ValueError("Alignement du texte invalide")
-        normalized.append(
-            {
-                "id": widget_id,
-                "metric": metric,
-                "x": x,
-                "y": y,
-                "size": size,
-                "width": width,
-                "height": height,
-                "color": color.upper(),
-                "visible": item.get("visible", True) is not False,
-                "show_label": item.get("show_label", True) is not False,
-                "show_unit": item.get("show_unit", True) is not False,
-                "background": item.get("background", True) is not False,
-                "variant": (
-                    item.get("variant") if item.get("variant") in _WIDGET_VARIANTS else "value"
-                ),
-                "text_align": text_align,
-                "name": name or None,
-                "group_name": group_name or None,
-            }
-        )
+        common = {
+            "type": item_type,
+            "id": widget_id,
+            "x": x,
+            "y": y,
+            "size": size,
+            "width": width,
+            "height": height,
+            "color": color.upper(),
+            "visible": item.get("visible", True) is not False,
+            "background": item.get("background", True) is not False,
+            "text_align": text_align,
+            "name": name or None,
+            "group_name": group_name or None,
+            "parent_group_name": parent_group_name or None,
+        }
+        if item_type == "widget":
+            common.update(
+                {
+                    "metric": metric,
+                    "show_label": item.get("show_label", True) is not False,
+                    "show_unit": item.get("show_unit", True) is not False,
+                    "variant": (
+                        item.get("variant")
+                        if isinstance(item.get("variant"), str)
+                        and item["variant"] in _WIDGET_VARIANTS
+                        else "value"
+                    ),
+                    "value_prefix": str(item.get("value_prefix", ""))[:64],
+                    "value_align": (
+                        item.get("value_align")
+                        if isinstance(item.get("value_align"), str)
+                        and item["value_align"] in {"left", "center", "right"}
+                        else text_align
+                    ),
+                    "click_action": (
+                        item.get("click_action")
+                        if item.get("click_action") is None
+                        or isinstance(item.get("click_action"), str)
+                        and item["click_action"] in {"none", "cycle_metric"}
+                        else None
+                    ),
+                    "long_press_action": (
+                        item.get("long_press_action")
+                        if item.get("long_press_action") is None
+                        or isinstance(item.get("long_press_action"), str)
+                        and item["long_press_action"] in {"none", "cycle_metric"}
+                        else None
+                    ),
+                }
+            )
+        elif item_type == "text":
+            common.update(
+                {
+                    "content": item.get("content", "")[:500],
+                    "text_align": item.get("text_align", "left"),
+                }
+            )
+        elif item_type == "icon":
+            common["icon"] = item.get("icon", "mountain")[:48]
+        else:
+            source_kind = (
+                "youtube"
+                if isinstance(pip_source, str) and pip_source.startswith("youtube:")
+                else "file"
+            )
+            common.update(
+                {
+                    "action": "switch_video",
+                    "source": f"{source_kind}:vol",
+                    "apply_offset": item.get("apply_offset", True) is not False,
+                }
+            )
+        normalized.append(common)
     if normalized and not any(item["visible"] for item in normalized):
         raise ValueError("Le layout doit garder au moins un widget visible")
     return normalized
@@ -123,6 +222,36 @@ def overlay_layout_xml(layout: list[dict[str, Any]]) -> bytes:
     root = ET.Element("layout")
     for item in validate_overlay_layout(layout):
         if not item["visible"]:
+            continue
+        if item["type"] != "widget":
+            if item["type"] == "text":
+                ET.SubElement(
+                    root,
+                    "component",
+                    {
+                        "type": "text",
+                        "x": str(item["x"]),
+                        "y": str(item["y"]),
+                        "size": str(item["size"]),
+                        "rgb": ",".join(
+                            str(int(item["color"][index : index + 2], 16)) for index in (1, 3, 5)
+                        ),
+                        "align": item["text_align"],
+                        "name": f"text_{item['id']}",
+                    },
+                ).text = item["content"]
+            elif item["type"] == "icon":
+                ET.SubElement(
+                    root,
+                    "component",
+                    {
+                        "type": "text",
+                        "x": str(item["x"]),
+                        "y": str(item["y"]),
+                        "size": str(item["size"]),
+                        "name": f"icon_{item['id']}",
+                    },
+                ).text = item["icon"]
             continue
         metric, units = METRIC_XML_NAMES[item["metric"]]
         if item["metric"] == "lap_time":

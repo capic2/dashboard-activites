@@ -133,7 +133,14 @@ function OverlayLayoutReaderStory({
 
 const meta = preview.meta({
   title: 'Overlay Layout/Reader',
-  component: OverlayLayoutReaderStory,
+  component: OverlayLayoutReader,
+  args: {
+    layout: cards,
+    renderItem: () => null,
+  },
+  render: ({ groupBackgrounds }) => (
+    <OverlayLayoutReaderStory groupBackgrounds={groupBackgrounds} />
+  ),
   parameters: {
     layout: 'fullscreen',
     docs: {

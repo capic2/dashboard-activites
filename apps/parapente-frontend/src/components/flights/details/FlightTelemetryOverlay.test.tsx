@@ -126,9 +126,7 @@ describe('FlightTelemetryOverlay', () => {
     fireEvent.click(screen.getAllByRole('button')[0]);
 
     expect(screen.getAllByText('43')).toHaveLength(2);
-    expect(
-      screen.queryByText('flights.telemetrySpeed')
-    ).not.toBeInTheDocument();
+    expect(screen.getAllByText('flights.telemetrySpeed')).toHaveLength(2);
   });
 
   it('keeps transparent widgets free of visual layers', () => {
@@ -162,7 +160,7 @@ describe('FlightTelemetryOverlay', () => {
     expect(widget).not.toHaveClass('shadow-lg');
   });
 
-  it('does not make a widget interactive when no action is configured', () => {
+  it('uses the editor default cycle action when none is configured', () => {
     render(
       <FlightTelemetryOverlay
         data={telemetry}
@@ -186,10 +184,10 @@ describe('FlightTelemetryOverlay', () => {
     const widget = screen.getByRole('button');
     fireEvent.click(widget);
 
-    expect(widget).toHaveClass('cursor-default');
-    expect(widget).toHaveAttribute('tabindex', '-1');
-    expect(screen.getByText('1234')).toBeInTheDocument();
-    expect(screen.queryByText('42.5')).not.toBeInTheDocument();
+    expect(widget).toHaveClass('cursor-pointer');
+    expect(widget).toHaveAttribute('tabindex', '0');
+    expect(screen.queryByText('1234')).not.toBeInTheDocument();
+    expect(screen.getByText('43')).toBeInTheDocument();
   });
 
   it('keeps omitted transparency transparent by default', () => {
@@ -242,7 +240,7 @@ describe('FlightTelemetryOverlay', () => {
 
     expect(screen.getByRole('button')).toHaveClass('backdrop-blur-sm');
   });
-  it('does not render metric labels in the final overlay', () => {
+  it('renders metric labels by default in the final overlay', () => {
     render(
       <FlightTelemetryOverlay
         data={telemetry}
@@ -251,9 +249,7 @@ describe('FlightTelemetryOverlay', () => {
       />
     );
 
-    expect(
-      screen.queryByText('flights.telemetryAltitude')
-    ).not.toBeInTheDocument();
+    expect(screen.getByText('flights.telemetryAltitude')).toBeInTheDocument();
   });
 
   it('keeps aggregate metrics available before a point is interpolated', () => {

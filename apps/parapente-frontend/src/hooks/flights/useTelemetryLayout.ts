@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import {
-  DEFAULT_FLIGHT_TELEMETRY_LAYOUT,
   parseTelemetryLayoutXml,
   serializeTelemetryLayoutXml,
   type TelemetryLayout,
@@ -94,10 +93,4 @@ export function useResetTelemetryLayout(flightId: string) {
       });
     },
   });
-}
-
-export function defaultTelemetryLayout() {
-  return DEFAULT_FLIGHT_TELEMETRY_LAYOUT.map((widget) =>
-    Object.assign({}, widget)
-  );
 }

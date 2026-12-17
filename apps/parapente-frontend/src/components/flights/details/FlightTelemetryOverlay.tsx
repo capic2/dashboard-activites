@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout';
+import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout/reader';
 import {
   interpolateTelemetryAtVideoTime,
   type FlightTelemetryData,

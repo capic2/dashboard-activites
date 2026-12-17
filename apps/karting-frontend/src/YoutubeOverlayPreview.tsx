@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout';
-import type { OverlayWidget, TelemetryPoint } from './api';
+import { OverlayLayoutReader, TelemetryLayoutIcon } from '@dashboard-activites/overlay-layout';
+import type { OverlayMetricWidget, OverlayWidget, TelemetryPoint } from './api';
 
 type Player = { destroy: () => void; getCurrentTime: () => number; getDuration: () => number; getPlayerState: () => number; playVideo: () => void; pauseVideo: () => void; seekTo: (seconds: number, allowSeekAhead: boolean) => void };
 type YoutubeApi = { Player: new (element: HTMLElement, options: Record<string, unknown>) => Player };
@@ -103,7 +103,7 @@ function gaugePoint(angle: number, radius: number) {
   return { x: 50 + Math.cos(radians) * radius, y: 50 + Math.sin(radians) * radius };
 }
 
-export function TelemetryInstrument({ metricId, variant = 'value', value, color }: { metricId: string; variant?: OverlayWidget['variant']; value: string; color: string }) {
+export function TelemetryInstrument({ metricId, variant = 'value', value, color }: { metricId: string; variant?: OverlayMetricWidget['variant']; value: string; color: string }) {
   const legacyGauge = variant === 'gauge';
   const model = legacyGauge ? (metricId === 'speed' ? 'speedometer' : 'bar') : (variant ?? 'value');
   const number = Number(value.replace(/[^\d,.-]/g, '').replace(',', '.')) || 0;
@@ -214,6 +214,10 @@ export function YoutubeOverlayPreview({ url, videoSrc, points, offsetSeconds, la
       x: Math.max(0, Math.min(1920 - (widget.width ?? Math.max(180, widget.size * 3.2)), widget.x)),
       y: Math.max(0, Math.min(1080 - (widget.height ?? widget.size + 42), widget.y)),
     }))} renderItem={widget => {
+      const commonStyle = { inset: 0, width: '100%', height: '100%', fontSize: `clamp(11px, ${widget.size / 19.2}cqw, ${widget.size}px)`, color: widget.color, pointerEvents: editable ? 'auto' as const : 'none' as const, outline: editable ? selectedWidgetId === widget.id ? '2px solid #38bdf8' : '1px dashed #d8ff69a8' : undefined };
+      if (widget.type === 'text') return <div onClick={editable ? () => onWidgetSelect?.(widget.id) : undefined} style={{ ...commonStyle, display: 'grid', alignItems: 'center', textAlign: widget.text_align ?? 'left', background: widget.background === false ? 'transparent' : 'rgba(7,9,8,.8)' }}>{widget.content}</div>;
+      if (widget.type === 'icon') return <div onClick={editable ? () => onWidgetSelect?.(widget.id) : undefined} style={{ ...commonStyle, display: 'grid', placeItems: 'center', background: widget.background === false ? 'transparent' : 'rgba(7,9,8,.8)' }}><TelemetryLayoutIcon name={(widget.icon || 'mountain') as 'mountain'} className="h-3/4 w-3/4" /></div>;
+      if (widget.type === 'pip') return <div onClick={editable ? () => onWidgetSelect?.(widget.id) : undefined} style={{ ...commonStyle, display: 'grid', placeItems: 'center', border: '1px solid currentColor', background: 'rgba(7,9,8,.8)' }}>{widget.source || 'Vidéo intégrée'}</div>;
       const metric = OVERLAY_METRICS.find(item => item.id === widget.metric);
       const rawValue = metricValue(values, widget.metric, widget.show_unit !== false);
       const boxWidth = widget.width ?? Math.max(180, widget.size * 3.2);

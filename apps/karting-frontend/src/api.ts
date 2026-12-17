@@ -27,9 +27,8 @@ export interface KartingSession {
   ready_to_render: boolean;
 }
 
-export interface OverlayWidget {
+interface OverlayLayoutItemBase {
   id: string;
-  metric: string;
   x: number;
   y: number;
   size: number;
@@ -40,11 +39,40 @@ export interface OverlayWidget {
   show_label?: boolean;
   show_unit?: boolean;
   background?: boolean;
-  variant?: 'value' | 'gauge' | 'speedometer' | 'arc' | 'radial' | 'digital' | 'compass' | 'bar' | 'chart' | 'asi';
   text_align?: 'left' | 'center' | 'right';
   name?: string;
   group_name?: string;
+  parent_group_name?: string;
 }
+
+export interface OverlayMetricWidget extends OverlayLayoutItemBase {
+  type?: 'widget';
+  metric: string;
+  variant?: 'value' | 'gauge' | 'speedometer' | 'arc' | 'radial' | 'digital' | 'compass' | 'bar' | 'chart' | 'asi';
+  value_prefix?: string;
+  value_align?: 'left' | 'center' | 'right';
+  click_action?: 'none' | 'cycle_metric' | null;
+  long_press_action?: 'none' | 'cycle_metric' | null;
+}
+
+export interface OverlayTextItem extends OverlayLayoutItemBase {
+  type: 'text';
+  content: string;
+}
+
+export interface OverlayIconItem extends OverlayLayoutItemBase {
+  type: 'icon';
+  icon: string;
+}
+
+export interface OverlayPipItem extends OverlayLayoutItemBase {
+  type: 'pip';
+  action: 'switch_video' | null;
+  source: string | null;
+  apply_offset?: boolean;
+}
+
+export type OverlayWidget = OverlayMetricWidget | OverlayTextItem | OverlayIconItem | OverlayPipItem;
 
 export interface Candidates {
   videos: { path: string; name: string }[];

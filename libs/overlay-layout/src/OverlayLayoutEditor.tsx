@@ -56,7 +56,6 @@ import {
   type FlightTelemetryIconLayout,
   type FlightTelemetryLayoutItem,
   type FlightTelemetryPipLayout,
-  type TelemetryLayout,
   type TelemetryPipVideoSource,
   type TelemetryMainVideoSource,
   type FlightTelemetryTextLayout,
@@ -76,172 +75,30 @@ import {
   type MetricKey as Metric,
 } from './telemetryMetrics';
 
-type DragMode = 'move' | 'resize';
-
-export interface OverlayLayoutEditorTelemetryPoint {
-  timestamp: number;
-  lat: number;
-  lon: number;
-  elevation: number;
-  segment: number;
-  speed_kmh?: number | null;
-  vario_ms?: number | null;
-  heading_deg?: number | null;
-  distance_km?: number | null;
-  altitude_relative_m?: number | null;
-  heart_rate?: number | null;
-  power?: number | null;
-  acceleration_x_g?: number | null;
-  acceleration_y_g?: number | null;
-  acceleration_z_g?: number | null;
-  g_force?: number | null;
-  values?: Record<string, number | string>;
-}
-
-export interface OverlayLayoutEditorTelemetryData {
-  points: OverlayLayoutEditorTelemetryPoint[];
-  source: 'gpx' | 'gpx+osv';
-  has_osv: boolean;
-  enrichment_status: 'missing' | 'ready' | 'pending' | 'failed';
-  enrichment_progress?: number | null;
-  enrichment_error?: string | null;
-}
-
-export interface OverlayLayoutEditorServices {
-  layoutQuery: {
-    data?: { layout: TelemetryLayout; is_override?: boolean };
-    isPending: boolean;
-    isLoading: boolean;
-    isError?: boolean;
-    refetch?: () => Promise<unknown>;
-  };
-  telemetryData?: OverlayLayoutEditorTelemetryData;
-  saveLayout: {
-    isPending: boolean;
-    mutateAsync: (document: {
-      layout: readonly FlightTelemetryLayoutItem[];
-      backgroundImage?: string;
-      mainVideoSource?: TelemetryMainVideoSource;
-    }) => Promise<unknown>;
-  };
-  resetLayout?: { mutateAsync: () => Promise<unknown> };
-  toast: { success: (message: string) => void; error: (message: string) => void };
-  parseGpxFile: (file: File) => Promise<OverlayLayoutEditorTelemetryData>;
-  getApiErrorMessage: (error: unknown, fallback: string) => Promise<string>;
-  translate: (key: string) => string;
-  language?: string;
-  showBackgroundImageControls?: boolean;
-  showFieldAppearanceControls?: boolean;
-  showGroupAppearanceControls?: boolean;
-  showMainVideoSourceSelector?: boolean;
-  pipVideoSources?: readonly TelemetryPipVideoSource[];
-  maxVisiblePips?: number;
-  metricOptions?: readonly { id: string; label: string }[];
-  getMetricValue?: (
-    point: OverlayLayoutEditorTelemetryPoint | null,
-    data: OverlayLayoutEditorTelemetryData | undefined,
-    metric: string
-  ) => [number | string | null | undefined, string] | null;
-  onToast?: (message: string) => void;
-  renderMetricPreview?: (args: {
-    metric: string;
-    value: number | string | null | undefined;
-    unit: string;
-    showUnit: boolean;
-    variant: TelemetryWidgetVariant;
-    color: string;
-  }) => ReactNode;
-}
-
-const MAX_LAYOUT_XML_LENGTH = 500_000;
-const MAX_BACKGROUND_IMAGE_LENGTH = 480_000;
-const SNAP_THRESHOLD = 24;
-const KEYBOARD_PIXEL_STEP_X = 1;
-const KEYBOARD_PIXEL_STEP_Y = 1;
-const MIN_ITEM_WIDTH = 48;
-const MIN_ITEM_HEIGHT = 24;
-
-function displayWidgetName(name: string) {
-  return name.replace(/_/gu, ' ');
-}
-
-function getHierarchyLabel(item: FlightTelemetryLayoutItem): string {
-  let label: string;
-  if (item.name) label = item.name;
-  else if (item.type === 'widget') label = item.metric;
-  else if (item.type === 'icon') label = item.icon;
-  else if (item.type === 'text') label = item.content;
-  else label = 'PiP vidéo';
-  return displayWidgetName(label);
-}
-
-function getHierarchySymbol(item: FlightTelemetryLayoutItem): string {
-  if (item.type === 'widget') return '◈';
-  if (item.type === 'icon') return '◆';
-  if (item.type === 'text') return 'T';
-  return '▣';
-}
-
-function clamp(value: number, minimum: number, maximum: number) {
-  return Math.max(minimum, Math.min(maximum, value));
-}
-
-async function compressBackgroundImage(file: File, maxLength: number) {
-  const original = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () =>
-      typeof reader.result === 'string'
-        ? resolve(reader.result)
-        : reject(new Error('Unable to read background image'));
-    reader.onerror = () =>
-      reject(reader.error ?? new Error('Unable to read background image'));
-    reader.readAsDataURL(file);
-  });
-  if (original.length <= maxLength) return original;
-
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const loadedImage = new Image();
-      loadedImage.onload = () => resolve(loadedImage);
-      loadedImage.onerror = () => reject(new Error('Invalid background image'));
-      loadedImage.src = objectUrl;
-    });
-    const sourceWidth = image.naturalWidth || image.width;
-    const sourceHeight = image.naturalHeight || image.height;
-    if (!sourceWidth || !sourceHeight)
-      throw new Error('Invalid background image');
-
-    const qualityLevels = [0.82, 0.68, 0.54, 0.4];
-    const scaleLevels = [1, 0.8, 0.6, 0.4];
-    for (const scaleLevel of scaleLevels) {
-      const scale = Math.min(
-        scaleLevel,
-        1920 / sourceWidth,
-        1080 / sourceHeight
-      );
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(sourceWidth * scale));
-      canvas.height = Math.max(1, Math.round(sourceHeight * scale));
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('Canvas is unavailable');
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-      for (const quality of qualityLevels) {
-        const webp = canvas.toDataURL('image/webp', quality);
-        const compressed = webp.startsWith('data:image/webp')
-          ? webp
-          : canvas.toDataURL('image/jpeg', quality);
-        if (compressed.length <= maxLength) {
-          return compressed;
-        }
-      }
-    }
-    throw new Error('Background image is too large after compression');
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
-}
+import type {
+  OverlayLayoutEditorServices,
+  OverlayLayoutEditorTelemetryData,
+} from './editor/types';
+export type {
+  OverlayLayoutEditorServices,
+  OverlayLayoutEditorTelemetryData,
+  OverlayLayoutEditorTelemetryPoint,
+} from './editor/types';
+import {
+  clamp,
+  compressBackgroundImage,
+  displayWidgetName,
+  getHierarchyLabel,
+  getHierarchySymbol,
+  KEYBOARD_PIXEL_STEP_X,
+  KEYBOARD_PIXEL_STEP_Y,
+  MAX_BACKGROUND_IMAGE_LENGTH,
+  MAX_LAYOUT_XML_LENGTH,
+  MIN_ITEM_HEIGHT,
+  MIN_ITEM_WIDTH,
+  SNAP_THRESHOLD,
+  type DragMode,
+} from './editor/helpers';
 
 export function OverlayLayoutEditor({
   flightId,

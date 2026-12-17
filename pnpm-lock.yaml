@@ -630,9 +630,18 @@ importers:
 
   libs/overlay-layout:
     dependencies:
+      '@dashboard-parapente/design-system':
+        specifier: workspace:*
+        version: link:../design-system
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.93.0(@types/react@19.3.4)(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
+      react-aria-components:
+        specifier: 'catalog:'
+        version: 1.23.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@storybook/addon-a11y':
         specifier: 'catalog:'

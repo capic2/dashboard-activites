@@ -1,430 +1,218 @@
+import { Gauge, ArrowLeft } from 'lucide-react';
 import preview from '../.storybook/preview';
-import { OverlayLayoutReader } from './OverlayLayoutReader';
-import type { OverlayLayoutElement } from './layoutGeometry';
+import fr from '../../../apps/parapente-frontend/src/locales/fr/translation.json';
+import {
+  DEFAULT_FLIGHT_TELEMETRY_LAYOUT,
+  type TelemetryLayout,
+} from './telemetryLayout';
+import { METRIC_LABELS, type MetricKey } from './telemetryMetrics';
+import {
+  OverlayLayoutEditor,
+  type OverlayLayoutEditorServices,
+  type OverlayLayoutEditorTelemetryData,
+} from './OverlayLayoutEditor';
 
-interface EditorMetric extends OverlayLayoutElement {
-  label: string;
-  value: string;
-  unit?: string;
-  color: string;
+const labels = fr as unknown as Record<string, unknown>;
+
+function translate(key: string) {
+  const value = key.split('.').reduce<unknown>((current, part) => {
+    if (!current || typeof current !== 'object') return undefined;
+    return (current as Record<string, unknown>)[part];
+  }, labels);
+
+  return typeof value === 'string' ? value : key;
 }
 
-interface OverlayEditorStoryProps {
-  activity: 'parapente' | 'karting';
-  title: string;
-  subtitle: string;
-  accent: string;
-  metrics: readonly EditorMetric[];
-  scenery: string;
-}
+const telemetryData: OverlayLayoutEditorTelemetryData = {
+  source: 'gpx+osv',
+  has_osv: true,
+  enrichment_status: 'ready',
+  points: Array.from({ length: 48 }, (_, index) => {
+    const progress = index / 47;
+    return {
+      timestamp: 1_700_000_000 + index * 5,
+      lat: 45.1 + progress * 0.02,
+      lon: 6.1 + progress * 0.025,
+      elevation: 1_420 + Math.round(Math.sin(progress * Math.PI * 2) * 380),
+      segment: 0,
+      speed_kmh: 28 + Math.round(Math.sin(progress * Math.PI * 4) * 14),
+      vario_ms: Number((Math.sin(progress * Math.PI * 6) * 2.4).toFixed(1)),
+      heading_deg: Math.round(210 + progress * 90) % 360,
+      distance_km: Number((progress * 18.6).toFixed(1)),
+      heart_rate: 118 + Math.round(progress * 36),
+      power: 180 + Math.round(Math.sin(progress * Math.PI * 2) * 80),
+      g_force: Number(
+        (1 + Math.abs(Math.sin(progress * Math.PI * 3)) * 0.7).toFixed(1)
+      ),
+    };
+  }),
+};
 
-const parapenteMetrics: EditorMetric[] = [
-  {
-    id: 'altitude',
-    label: 'Altitude',
-    value: '1 842',
-    unit: 'm',
-    color: '#b7ef72',
-    x: 54,
-    y: 58,
-    width: 310,
-    height: 132,
-  },
-  {
-    id: 'speed',
-    label: 'Vitesse',
-    value: '38',
-    unit: 'km/h',
-    color: '#6ed9f4',
-    x: 54,
-    y: 210,
-    width: 310,
-    height: 132,
-  },
-  {
-    id: 'flight-time',
-    label: 'Temps de vol',
-    value: '00:42:18',
-    color: '#ffd36e',
-    x: 1556,
-    y: 58,
-    width: 310,
-    height: 132,
-  },
+const metricValues: Record<string, [number | string, string]> = {
+  altitude: [1_842, 'm'],
+  speed: [38, 'km/h'],
+  vario: [1.4, 'm/s'],
+  distance: [18.6, 'km'],
+  heading: [248, '°'],
+  heart_rate: [146, 'bpm'],
+  power: [236, 'W'],
+  g_force: [1.4, 'G'],
+  rpm: [12_450, 'tr/min'],
+  lap: [8, ''],
+  lap_time: ['00:48.327', ''],
+};
+
+const parapenteMetrics = Object.keys(METRIC_LABELS).map((id) => ({
+  id,
+  label: translate(METRIC_LABELS[id as MetricKey]),
+}));
+
+const kartingMetrics = [
+  { id: 'speed', label: 'Vitesse' },
+  { id: 'rpm', label: 'Régime moteur' },
+  { id: 'lap', label: 'Tour' },
+  { id: 'lap_time', label: 'Temps au tour' },
 ];
 
-const kartingMetrics: EditorMetric[] = [
+const kartingLayout: TelemetryLayout = [
   {
     id: 'speed',
-    label: 'Vitesse',
-    value: '124',
-    unit: 'km/h',
-    color: '#d8ff69',
-    x: 54,
-    y: 806,
-    width: 350,
-    height: 220,
+    type: 'widget',
+    metric: 'speed',
+    x: 38.4,
+    y: 21.6,
+    width: 307.2,
+    height: 151.2,
+    visible: true,
   },
   {
     id: 'rpm',
-    label: 'Régime moteur',
-    value: '12 450',
-    unit: 'tr/min',
-    color: '#d8ff69',
-    x: 426,
-    y: 850,
-    width: 390,
-    height: 176,
+    type: 'widget',
+    metric: 'rpm',
+    x: 38.4,
+    y: 194.4,
+    width: 307.2,
+    height: 151.2,
+    visible: true,
   },
   {
     id: 'lap',
-    label: 'Tour',
-    value: '08',
-    color: '#f5f7ef',
-    x: 1566,
-    y: 58,
-    width: 300,
-    height: 110,
+    type: 'widget',
+    metric: 'lap',
+    x: 1440,
+    y: 21.6,
+    width: 230.4,
+    height: 108,
+    visible: true,
   },
   {
     id: 'lap-time',
-    label: 'Temps au tour',
-    value: '00:48.327',
-    color: '#d8ff69',
-    x: 1512,
-    y: 184,
-    width: 354,
-    height: 110,
+    type: 'widget',
+    metric: 'lap_time',
+    x: 1440,
+    y: 151.2,
+    width: 384,
+    height: 108,
+    visible: true,
   },
 ];
 
-function OverlayEditorStory({
-  activity,
-  title,
-  subtitle,
-  accent,
-  metrics,
-  scenery,
-}: OverlayEditorStoryProps) {
-  const selectedMetric = metrics[0];
+function makeServices(
+  layout: TelemetryLayout,
+  metricOptions: readonly { id: string; label: string }[]
+) {
+  const services: OverlayLayoutEditorServices = {
+    layoutQuery: {
+      data: { layout, is_override: false },
+      isPending: false,
+      isLoading: false,
+    },
+    telemetryData,
+    saveLayout: {
+      isPending: false,
+      mutateAsync: () => Promise.resolve(undefined),
+    },
+    resetLayout: { mutateAsync: () => Promise.resolve(undefined) },
+    toast: { success: () => undefined, error: () => undefined },
+    parseGpxFile: () => Promise.resolve(telemetryData),
+    getApiErrorMessage: (_error, fallback) => Promise.resolve(fallback),
+    translate,
+    language: 'fr-FR',
+    metricOptions,
+    getMetricValue: (_point, _data, metric) => metricValues[metric] ?? null,
+  };
+  return services;
+}
+
+function EditorPage({
+  flightId,
+  karting = false,
+}: {
+  flightId?: string;
+  karting?: boolean;
+}) {
+  const layout = karting
+    ? kartingLayout
+    : (DEFAULT_FLIGHT_TELEMETRY_LAYOUT.map((item) =>
+        Object.assign({}, item)
+      ) as TelemetryLayout);
+  const metrics = karting ? kartingMetrics : parapenteMetrics;
+  const services = makeServices(layout, metrics);
 
   return (
-    <main
-      data-activity-theme={activity}
-      style={{
-        minHeight: '100vh',
-        padding: 'clamp(16px, 3vw, 36px)',
-        boxSizing: 'border-box',
-        color: '#edf2f2',
-        background: '#10151b',
-        fontFamily: 'ui-sans-serif, system-ui, sans-serif',
-      }}
-    >
-      <header
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 20,
-          margin: '0 auto 20px',
-          maxWidth: 1480,
-        }}
-      >
+    <main className="mx-auto max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div
-            style={{
-              color: accent,
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: '0.14em',
-              textTransform: 'uppercase',
-            }}
-          >
-            {activity === 'parapente' ? 'Vol libre' : 'Piste'} · Éditeur
+          <div className="mb-3 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+            <button type="button" className="inline-flex items-center gap-1">
+              <ArrowLeft className="h-4 w-4" />
+              {translate('telemetryLayout.back')}
+            </button>
           </div>
-          <h1 style={{ margin: '6px 0 0', fontSize: 'clamp(22px, 3vw, 32px)' }}>
-            {title}
-          </h1>
-          <p style={{ margin: '6px 0 0', color: '#9da9b0', fontSize: 14 }}>
-            {subtitle}
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" style={buttonStyle}>
-            Annuler
-          </button>
-          <button
-            type="button"
-            style={{ ...buttonStyle, borderColor: accent, color: accent }}
-          >
-            Enregistrer
-          </button>
-        </div>
-      </header>
-
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) minmax(230px, 280px)',
-          gap: 16,
-          maxWidth: 1480,
-          margin: '0 auto',
-        }}
-      >
-        <section
-          aria-label={`Canevas vidéo ${activity}`}
-          style={{
-            minWidth: 0,
-            padding: 14,
-            border: '1px solid #29343c',
-            borderRadius: 16,
-            background: '#171e25',
-          }}
-        >
-          <div
-            style={{
-              position: 'relative',
-              width: '100%',
-              aspectRatio: '16 / 9',
-              overflow: 'hidden',
-              borderRadius: 10,
-              background: scenery,
-              boxShadow: '0 16px 48px #0008',
-            }}
-          >
-            <div
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                backgroundImage:
-                  'linear-gradient(#ffffff12 1px, transparent 1px), linear-gradient(90deg, #ffffff12 1px, transparent 1px)',
-                backgroundSize: '10% 10%',
-              }}
-            />
-            <OverlayLayoutReader
-              layout={metrics}
-              className="overlay-layout-reader"
-              renderItem={(item) => (
-                <div
-                  style={{
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                    boxSizing: 'border-box',
-                    padding: '1.2cqw 1.5cqw',
-                    border:
-                      item.id === selectedMetric.id
-                        ? `2px solid ${accent}`
-                        : `1px solid ${item.color}66`,
-                    borderRadius: 12,
-                    background: '#071018d9',
-                    color: '#f6f8f6',
-                    fontFamily: 'ui-sans-serif, system-ui, sans-serif',
-                    boxShadow:
-                      item.id === selectedMetric.id
-                        ? `0 0 0 3px ${accent}44`
-                        : '0 8px 20px #0005',
-                  }}
-                >
-                  <span
-                    style={{
-                      color: item.color,
-                      fontSize: 'clamp(9px, 1.15cqw, 15px)',
-                      fontWeight: 700,
-                      letterSpacing: '0.12em',
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    {item.label}
-                  </span>
-                  <strong
-                    style={{
-                      marginTop: 6,
-                      fontSize: 'clamp(18px, 2.8cqw, 36px)',
-                    }}
-                  >
-                    {item.value}{' '}
-                    {item.unit && (
-                      <small style={{ fontSize: '0.55em', fontWeight: 500 }}>
-                        {item.unit}
-                      </small>
-                    )}
-                  </strong>
-                  {activity === 'karting' && item.id === 'rpm' && (
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        height: 5,
-                        marginTop: 8,
-                        borderRadius: 5,
-                        background:
-                          'linear-gradient(90deg, #d8ff69 78%, #d8ff6940 78%)',
-                      }}
-                    />
-                  )}
-                </div>
-              )}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                left: '50%',
-                top: '50%',
-                width: 10,
-                height: 10,
-                border: `1px solid ${accent}`,
-                borderRadius: '50%',
-                transform: 'translate(-50%, -50%)',
-                boxShadow: `0 0 0 1px #0008, 0 0 14px ${accent}99`,
-              }}
-            />
-          </div>
-          <footer
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: 12,
-              marginTop: 12,
-              color: '#9da9b0',
-              fontSize: 12,
-            }}
-          >
-            <span>1920 × 1080 · aperçu 16:9</span>
-            <span>Zoom 60%</span>
-          </footer>
-        </section>
-
-        <aside
-          style={{
-            display: 'grid',
-            alignContent: 'start',
-            gap: 16,
-            padding: 18,
-            border: '1px solid #29343c',
-            borderRadius: 16,
-            background: '#171e25',
-            color: '#dfe6e8',
-          }}
-        >
-          <section>
-            <h2 style={panelHeadingStyle}>Éléments du layout</h2>
-            <ul
-              style={{
-                display: 'grid',
-                gap: 6,
-                margin: 0,
-                padding: 0,
-                listStyle: 'none',
-              }}
-            >
-              {metrics.map((metric) => (
-                <li
-                  key={metric.id}
-                  style={{
-                    padding: '9px 10px',
-                    borderRadius: 8,
-                    border:
-                      metric.id === selectedMetric.id
-                        ? `1px solid ${accent}88`
-                        : '1px solid transparent',
-                    background:
-                      metric.id === selectedMetric.id
-                        ? `${accent}18`
-                        : '#11171d',
-                    color: metric.id === selectedMetric.id ? accent : '#c2cbd0',
-                    fontSize: 13,
-                  }}
-                >
-                  {metric.label}
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section>
-            <h2 style={panelHeadingStyle}>Propriétés</h2>
-            <div style={{ display: 'grid', gap: 10, fontSize: 12 }}>
-              <Property label="Élément" value={selectedMetric.label} />
-              <Property
-                label="Position"
-                value={`X ${selectedMetric.x} · Y ${selectedMetric.y}`}
-              />
-              <Property
-                label="Dimensions"
-                value={`${selectedMetric.width} × ${selectedMetric.height}`}
-              />
-              <Property label="Couleur" value={selectedMetric.color} />
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
+              <Gauge className="h-5 w-5" />
+            </span>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+                {flightId
+                  ? translate('telemetryLayout.flightTitle')
+                  : translate('telemetryLayout.title')}
+              </h1>
+              <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
+                {flightId
+                  ? translate('telemetryLayout.flightDescription')
+                  : translate('telemetryLayout.description')}
+              </p>
             </div>
-          </section>
-        </aside>
+          </div>
+        </div>
       </div>
+      <OverlayLayoutEditor flightId={flightId} services={services} />
     </main>
   );
 }
 
-function Property({ label, value }: { label: string; value: string }) {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-      <span style={{ color: '#89969d' }}>{label}</span>
-      <strong style={{ fontWeight: 600, textAlign: 'right' }}>{value}</strong>
-    </div>
-  );
-}
-
-const buttonStyle = {
-  padding: '9px 13px',
-  border: '1px solid #3b4851',
-  borderRadius: 8,
-  background: '#202a32',
-  color: '#eaf0f2',
-  font: 'inherit',
-  fontSize: 13,
-};
-
-const panelHeadingStyle = {
-  margin: '0 0 10px',
-  color: '#eef3f4',
-  fontSize: 13,
-  fontWeight: 700,
-};
-
 const meta = preview.meta({
-  title: 'Overlay Layout/Editors',
-  component: OverlayEditorStory,
+  title: 'Overlay Layout/Editor',
+  component: EditorPage,
   parameters: {
     layout: 'fullscreen',
     docs: {
       description: {
         component:
-          'Editor previews that demonstrate shared overlay placement for both activity themes.',
+          'Démonstrations du composant OverlayLayoutEditor réellement utilisé par la page de layout télémétrique de Parapente. Les services réseau sont remplacés par des données locales.',
       },
     },
   },
 });
 
-export const ParapenteEditor = meta.story({
-  name: 'Parapente editor',
-  args: {
-    activity: 'parapente',
-    title: 'Éditeur de télémétrie',
-    subtitle: 'Composez les instruments affichés sur la vidéo de vol.',
-    accent: '#b7ef72',
-    metrics: parapenteMetrics,
-    scenery:
-      'linear-gradient(160deg, #5e9db5 0%, #b8d5c8 44%, #587a64 45%, #203c36 100%)',
-  },
+export const Parapente = meta.story({
+  name: 'Parapente · éditeur réel',
+  args: { karting: false },
 });
 
-export const KartingEditor = meta.story({
-  name: 'Karting editor',
-  args: {
-    activity: 'karting',
-    title: 'Overlay dynamique',
-    subtitle: 'Placez les données MyChron sur la vidéo embarquée.',
-    accent: '#d8ff69',
-    metrics: kartingMetrics,
-    scenery:
-      'linear-gradient(165deg, #738079 0%, #303b37 34%, #171a17 35%, #090b09 100%)',
-  },
+export const Karting = meta.story({
+  name: 'Karting · même éditeur partagé',
+  args: { karting: true },
 });

@@ -1,6 +1,4 @@
-import {
-  formatTelemetryValue,
-} from './telemetryMetrics';
+import { formatTelemetryValue } from './telemetryMetrics';
 import type { TelemetryWidgetVariant } from './telemetryLayout';
 
 function polarPoint(angle: number, radius: number) {
@@ -57,6 +55,7 @@ export function TelemetrySpeedometer({
   showUnit = true,
   valuePrefix = '',
   variant = 'speedometer',
+  maximum: maximumOverride,
   accelerationX,
   accelerationY,
   accelerationZ,
@@ -67,13 +66,23 @@ export function TelemetrySpeedometer({
   showUnit?: boolean;
   valuePrefix?: string;
   variant?: TelemetryWidgetVariant;
+  maximum?: number;
   accelerationX?: number | null;
   accelerationY?: number | null;
   accelerationZ?: number | null;
 }) {
-  const maximum = maximumForMetric(metric);
+  const defaultMaximum = maximumForMetric(metric);
+  const maximum =
+    typeof maximumOverride === 'number' &&
+    Number.isFinite(maximumOverride) &&
+    maximumOverride > 0
+      ? maximumOverride
+      : defaultMaximum;
+  const parsedValue = typeof value === 'string' ? Number(value.trim()) : value;
   const numericValue =
-    typeof value === 'number' && Number.isFinite(value) ? value : 0;
+    typeof parsedValue === 'number' && Number.isFinite(parsedValue)
+      ? parsedValue
+      : 0;
   const ratio = Math.max(0, Math.min(1, numericValue / maximum));
   const signedRatio = Math.max(
     0,
@@ -84,8 +93,11 @@ export function TelemetrySpeedometer({
   const valueLabel = `${valuePrefix}${formatTelemetryValue(value, '')}`;
   const dialLabels = Array.from({ length: 6 }, (_, index) => {
     const point = polarPoint(-225 + index * 54, 28);
+    const rawValue = (maximum * index) / 5;
     return {
-      value: Math.round((maximum * index) / 5),
+      value: Number.isInteger(rawValue)
+        ? Math.round(rawValue)
+        : Number(rawValue.toPrecision(3)),
       x: point.x,
       y: point.y,
     };

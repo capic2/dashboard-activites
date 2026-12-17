@@ -1,4 +1,4 @@
-import { Gauge, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Flag, Gauge } from 'lucide-react';
 import preview from '../.storybook/preview';
 import fr from '../../../apps/parapente-frontend/src/locales/fr/translation.json';
 import {
@@ -158,37 +158,51 @@ function EditorPage({
       ) as TelemetryLayout);
   const metrics = karting ? kartingMetrics : parapenteMetrics;
   const services = makeServices(layout, metrics);
+  const ThemeIcon = karting ? Flag : Gauge;
 
   return (
-    <main className="mx-auto max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="mb-3 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-            <button type="button" className="inline-flex items-center gap-1">
-              <ArrowLeft className="h-4 w-4" />
-              {translate('telemetryLayout.back')}
-            </button>
-          </div>
-          <div className="flex items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
-              <Gauge className="h-5 w-5" />
-            </span>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
-                {flightId
-                  ? translate('telemetryLayout.flightTitle')
-                  : translate('telemetryLayout.title')}
-              </h1>
-              <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
-                {flightId
-                  ? translate('telemetryLayout.flightDescription')
-                  : translate('telemetryLayout.description')}
-              </p>
+    <main
+      data-activity-theme={karting ? 'karting' : 'parapente'}
+      className={
+        karting
+          ? 'dark min-h-screen bg-slate-950 text-slate-100'
+          : 'min-h-screen bg-white text-slate-900'
+      }
+    >
+      <div className="mx-auto max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="mb-3 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+              <button type="button" className="inline-flex items-center gap-1">
+                <ArrowLeft className="h-4 w-4" />
+                {translate('telemetryLayout.back')}
+              </button>
+            </div>
+            <div className="flex items-start gap-3">
+              <span
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${karting ? 'bg-accent text-accent-contrast' : 'bg-accent-soft text-accent'}`}
+              >
+                <ThemeIcon className="h-5 w-5" />
+              </span>
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+                  {flightId
+                    ? translate('telemetryLayout.flightTitle')
+                    : karting
+                      ? 'Éditeur karting'
+                      : translate('telemetryLayout.title')}
+                </h1>
+                <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
+                  {flightId
+                    ? translate('telemetryLayout.flightDescription')
+                    : translate('telemetryLayout.description')}
+                </p>
+              </div>
             </div>
           </div>
         </div>
+        <OverlayLayoutEditor flightId={flightId} services={services} />
       </div>
-      <OverlayLayoutEditor flightId={flightId} services={services} />
     </main>
   );
 }
@@ -213,6 +227,6 @@ export const Parapente = meta.story({
 });
 
 export const Karting = meta.story({
-  name: 'Karting · même éditeur partagé',
+  name: 'Karting · thème course',
   args: { karting: true },
 });

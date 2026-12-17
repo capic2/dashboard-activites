@@ -1299,7 +1299,7 @@ export function OverlayLayoutEditor({
             {t('telemetryLayout.canvasHint')}
           </p>
           {flightId && !layoutQuery.data?.is_override && (
-            <p className="mt-1 text-xs font-medium text-violet-600 dark:text-violet-300">
+            <p className="mt-1 text-xs font-medium text-accent">
               {t('telemetryLayout.usingDefault')}
             </p>
           )}
@@ -1372,7 +1372,7 @@ export function OverlayLayoutEditor({
                 <RotateCcw className="h-4 w-4" />
               </Button>
               <input
-                className="min-w-0 flex-1 accent-sky-500"
+                className="min-w-0 flex-1 accent-accent"
                 type="range"
                 min="0"
                 max={Math.max(localTelemetry.points.length - 1, 0)}
@@ -1503,7 +1503,7 @@ export function OverlayLayoutEditor({
               : t('telemetryLayout.fullscreen')}
           </Button>
           <MenuTrigger>
-            <AriaButton className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-800">
+            <AriaButton className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-800">
               <Plus className="h-4 w-4" />
               {t('telemetryLayout.addElement')}
             </AriaButton>
@@ -1635,7 +1635,7 @@ export function OverlayLayoutEditor({
           {t('telemetryLayout.mainVideoSource')}
         </span>
         <select
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:border-slate-600 dark:bg-slate-900 dark:text-white"
           value={mainVideoSource}
           onChange={(event) => {
             markLayoutDirty();
@@ -1737,7 +1737,7 @@ export function OverlayLayoutEditor({
                   return (
                     <div
                       key={groupId}
-                      className="pointer-events-none absolute rounded-xl border border-dashed border-sky-400/70"
+                      className="pointer-events-none absolute rounded-xl border border-dashed border-accent/70"
                       style={{
                         left: `${bounds.x}px`,
                         top: `${bounds.y}px`,
@@ -1748,7 +1748,7 @@ export function OverlayLayoutEditor({
                           groupBackground ?? 'rgb(56 189 248 / 5%)',
                       }}
                     >
-                      <span className="absolute -top-5 left-2 rounded-t bg-sky-500/80 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      <span className="absolute -top-5 left-2 rounded-t bg-accent/80 px-2 py-0.5 text-[10px] font-semibold text-accent-contrast">
                         {groupName}
                       </span>
                     </div>
@@ -1798,7 +1798,7 @@ export function OverlayLayoutEditor({
                   const visibilityClass = item.visible ? '' : 'opacity-35';
                   let borderClass = 'border-transparent';
                   if (isSelected)
-                    borderClass = 'border-sky-400 ring-2 ring-sky-400/40';
+                    borderClass = 'border-accent ring-2 ring-accent/40';
                   else if (item.border === true)
                     borderClass = 'border-white/20';
 
@@ -1935,7 +1935,7 @@ export function OverlayLayoutEditor({
                       {itemPreview}
                       {isSelected && (
                         <span
-                          className="absolute -bottom-1.5 -right-1.5 h-3 w-3 cursor-se-resize rounded-sm border border-white bg-sky-400"
+                          className="absolute -bottom-1.5 -right-1.5 h-3 w-3 cursor-se-resize rounded-sm border border-white bg-accent"
                           onPointerDown={(event) =>
                             beginDrag(event, item, 'resize')
                           }
@@ -1956,7 +1956,7 @@ export function OverlayLayoutEditor({
             open
             className="group mb-5 rounded-xl border border-slate-200 p-3 dark:border-slate-700"
           >
-            <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-white [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-focus dark:text-white [&::-webkit-details-marker]:hidden">
               {t('telemetryLayout.hierarchy')}
               <ChevronDown className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" />
             </summary>
@@ -1965,7 +1965,7 @@ export function OverlayLayoutEditor({
                 <button
                   key={item.id}
                   type="button"
-                  className={`flex w-full items-center truncate rounded-md px-2 py-1.5 text-left text-xs transition ${selectedIds.includes(item.id) ? 'bg-sky-100 font-semibold text-sky-800 dark:bg-sky-950/50 dark:text-sky-200' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700'}`}
+                  className={`flex w-full items-center truncate rounded-md px-2 py-1.5 text-left text-xs transition ${selectedIds.includes(item.id) ? 'bg-accent-soft font-semibold text-accent' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700'}`}
                   aria-pressed={selectedIds.includes(item.id)}
                   onClick={(event) =>
                     selectFromHierarchy(
@@ -1996,7 +1996,7 @@ export function OverlayLayoutEditor({
                       <div className="flex items-center">
                         <button
                           type="button"
-                          className={`flex min-w-0 flex-1 items-center truncate rounded-md px-2 py-1.5 text-left text-xs font-semibold transition ${isGroupSelected ? 'bg-violet-100 text-violet-800 dark:bg-violet-950/50 dark:text-violet-200' : 'text-slate-800 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-700'}`}
+                          className={`flex min-w-0 flex-1 items-center truncate rounded-md px-2 py-1.5 text-left text-xs font-semibold transition ${isGroupSelected ? 'bg-accent-soft text-accent' : 'text-slate-800 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-700'}`}
                           aria-pressed={isGroupSelected}
                           onClick={(event) =>
                             selectFromHierarchy(
@@ -2009,7 +2009,7 @@ export function OverlayLayoutEditor({
                         </button>
                         <button
                           type="button"
-                          className="rounded p-1 text-violet-500 hover:bg-slate-100 dark:hover:bg-slate-700"
+                          className="rounded p-1 text-accent hover:bg-slate-100 dark:hover:bg-slate-700"
                           aria-label={t(
                             isCollapsed
                               ? 'telemetryLayout.expandGroup'
@@ -2035,7 +2035,7 @@ export function OverlayLayoutEditor({
                             <button
                               key={item.id}
                               type="button"
-                              className={`flex w-full items-center truncate rounded-md px-2 py-1.5 text-left text-xs transition ${selectedIds.includes(item.id) ? 'bg-sky-100 font-semibold text-sky-800 dark:bg-sky-950/50 dark:text-sky-200' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'}`}
+                              className={`flex w-full items-center truncate rounded-md px-2 py-1.5 text-left text-xs transition ${selectedIds.includes(item.id) ? 'bg-accent-soft font-semibold text-accent' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'}`}
                               aria-pressed={selectedIds.includes(item.id)}
                               onClick={(event) =>
                                 selectFromHierarchy(
@@ -2059,12 +2059,12 @@ export function OverlayLayoutEditor({
                             return (
                               <div
                                 key={nestedId}
-                                className="ml-2 border-l border-violet-300 pl-2 dark:border-violet-800"
+                                className="ml-2 border-l border-accent/40 pl-2"
                               >
                                 <div className="flex items-center">
                                   <button
                                     type="button"
-                                    className={`min-w-0 flex-1 truncate rounded-md px-2 py-1.5 text-left text-xs font-semibold transition ${nestedItems.length > 0 && nestedItems.every((item) => selectedIds.includes(item.id)) ? 'bg-violet-100 text-violet-800 dark:bg-violet-950/50 dark:text-violet-200' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700'}`}
+                                    className={`min-w-0 flex-1 truncate rounded-md px-2 py-1.5 text-left text-xs font-semibold transition ${nestedItems.length > 0 && nestedItems.every((item) => selectedIds.includes(item.id)) ? 'bg-accent-soft text-accent' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700'}`}
                                     aria-pressed={
                                       nestedItems.length > 0 &&
                                       nestedItems.every((item) =>
@@ -2082,7 +2082,7 @@ export function OverlayLayoutEditor({
                                   </button>
                                   <button
                                     type="button"
-                                    className="rounded p-1 text-violet-500 hover:bg-slate-100 dark:hover:bg-slate-700"
+                                    className="rounded p-1 text-accent hover:bg-slate-100 dark:hover:bg-slate-700"
                                     aria-label={t(
                                       nestedCollapsed
                                         ? 'telemetryLayout.expandGroup'
@@ -2108,7 +2108,7 @@ export function OverlayLayoutEditor({
                                     <button
                                       key={item.id}
                                       type="button"
-                                      className={`flex w-full items-center truncate rounded-md px-2 py-1.5 text-left text-xs transition ${selectedIds.includes(item.id) ? 'bg-sky-100 font-semibold text-sky-800 dark:bg-sky-950/50 dark:text-sky-200' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'}`}
+                                      className={`flex w-full items-center truncate rounded-md px-2 py-1.5 text-left text-xs transition ${selectedIds.includes(item.id) ? 'bg-accent-soft font-semibold text-accent' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'}`}
                                       aria-pressed={selectedIds.includes(
                                         item.id
                                       )}
@@ -2138,7 +2138,7 @@ export function OverlayLayoutEditor({
             </div>
           </details>
           <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-            <SlidersHorizontal className="h-4 w-4 text-sky-500" />
+            <SlidersHorizontal className="h-4 w-4 text-accent" />
             {t('telemetryLayout.properties')}
           </div>
           <div className="mb-4 flex flex-wrap gap-2">
@@ -2200,11 +2200,11 @@ export function OverlayLayoutEditor({
           </div>
           {selectedGroupId && (
             <div className="space-y-4">
-              <div className="rounded-lg bg-violet-100 p-3 text-sm dark:bg-violet-950/40">
-                <div className="font-semibold text-violet-900 dark:text-violet-100">
+              <div className="rounded-lg bg-accent-soft p-3 text-sm">
+                <div className="font-semibold text-accent">
                   {t('telemetryLayout.selectedGroup')}
                 </div>
-                <div className="mt-1 text-violet-700 dark:text-violet-300">
+                <div className="mt-1 text-accent">
                   {selectedGroupName}
                 </div>
               </div>
@@ -2267,7 +2267,7 @@ export function OverlayLayoutEditor({
                 </span>
                 <input
                   aria-label={t('telemetryLayout.groupBorderRadius')}
-                  className="w-full accent-sky-600"
+                  className="w-full accent-accent"
                   type="range"
                   min="0"
                   max="120"
@@ -2300,7 +2300,7 @@ export function OverlayLayoutEditor({
                 </span>
                 <input
                   aria-label={t('telemetryLayout.groupBackgroundOpacity')}
-                  className="w-full accent-sky-600"
+                  className="w-full accent-accent"
                   type="range"
                   min="0"
                   max="100"
@@ -2357,7 +2357,7 @@ export function OverlayLayoutEditor({
                 open
                 className="group rounded-xl border border-slate-200 p-3 dark:border-slate-700"
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-white [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-focus dark:text-white [&::-webkit-details-marker]:hidden">
                   {t('telemetryLayout.content')}
                   <ChevronDown className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" />
                 </summary>
@@ -2456,7 +2456,7 @@ export function OverlayLayoutEditor({
                           {t('telemetryLayout.videoSource')}
                         </span>
                         <select
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:border-slate-600 dark:bg-slate-900 dark:text-white"
                           value={
                             selected.source ??
                             DEFAULT_TELEMETRY_PIP_VIDEO_SOURCE
@@ -2484,7 +2484,7 @@ export function OverlayLayoutEditor({
                           {t('telemetryLayout.pipAction')}
                         </span>
                         <select
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:border-slate-600 dark:bg-slate-900 dark:text-white"
                           value={selected.action}
                           onChange={(event) =>
                             updateItem(selected.id, {
@@ -2506,7 +2506,7 @@ export function OverlayLayoutEditor({
                               applyOffset: event.target.checked,
                             })
                           }
-                          className="cursor-pointer rounded border-slate-300 text-sky-600 focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-600"
+                          className="cursor-pointer rounded border-slate-300 text-accent focus-visible:ring-2 focus-visible:ring-focus dark:border-slate-600"
                         />
                         {t('telemetryLayout.pipApplyOffset')}
                       </label>
@@ -2635,7 +2635,7 @@ export function OverlayLayoutEditor({
                 open
                 className="group rounded-xl border border-slate-200 p-3 dark:border-slate-700"
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-white [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-focus dark:text-white [&::-webkit-details-marker]:hidden">
                   {t('telemetryLayout.appearance')}
                   <ChevronDown className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" />
                 </summary>
@@ -2729,7 +2729,7 @@ export function OverlayLayoutEditor({
               </details>
               {selected.type === 'widget' && (
                 <details className="group rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-                  <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-white [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-focus dark:text-white [&::-webkit-details-marker]:hidden">
                     {t('telemetryLayout.interactions')}
                     <ChevronDown className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" />
                   </summary>
@@ -2794,7 +2794,7 @@ export function OverlayLayoutEditor({
                 </details>
               )}
               <details className="group rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-                <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-white [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-focus dark:text-white [&::-webkit-details-marker]:hidden">
                   {t('telemetryLayout.layout')}
                   <ChevronDown className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" />
                 </summary>
@@ -2852,7 +2852,7 @@ export function OverlayLayoutEditor({
                     </span>
                     <input
                       aria-label={t('telemetryLayout.fieldBackgroundOpacity')}
-                      className="w-full accent-sky-600"
+                      className="w-full accent-accent"
                       type="range"
                       min="0"
                       max="100"

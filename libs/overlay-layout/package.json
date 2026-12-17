@@ -44,10 +44,12 @@
     "react": "catalog:"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "catalog:",
     "@storybook/addon-a11y": "catalog:",
     "@storybook/addon-docs": "catalog:",
     "@storybook/addon-vitest": "catalog:",
     "@storybook/react-vite": "catalog:",
-    "storybook": "catalog:"
+    "storybook": "catalog:",
+    "tailwindcss": "catalog:"
   }
 }

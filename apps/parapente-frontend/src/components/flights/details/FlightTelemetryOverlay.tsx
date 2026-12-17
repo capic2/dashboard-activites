@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout/reader';
+import {
+  OverlayLayoutReader,
+  type OverlayMetricValue,
+} from '@dashboard-activites/overlay-layout/reader';
 import {
   interpolateTelemetryAtVideoTime,
   type FlightTelemetryData,
@@ -16,14 +19,9 @@ import {
 import {
   METRIC_LABELS,
   getTelemetryMetricValue,
-  formatTelemetryValue,
   type MetricKey,
 } from './telemetryMetrics';
-import { TelemetryLayoutIcon } from '../../telemetry/TelemetryLayoutIcon';
-import {
-  getForceRoseAccessibleLabel,
-  TelemetrySpeedometer,
-} from '../../telemetry/TelemetrySpeedometer';
+import { getForceRoseAccessibleLabel } from '../../telemetry/TelemetrySpeedometer';
 
 const CYCLE_METRICS: MetricKey[] = [
   'altitude',
@@ -52,9 +50,11 @@ export function FlightTelemetryOverlay({
   layout = DEFAULT_FLIGHT_TELEMETRY_LAYOUT,
 }: FlightTelemetryOverlayProps) {
   const { t, i18n } = useTranslation();
-  const longPressTimer = useRef<number | null>(null);
-  const longPressTriggered = useRef(false);
   const backgroundImage = (layout as TelemetryLayout).backgroundImage;
+  const readerLayout = useMemo(
+    () => layout.filter((item) => item.type !== 'pip'),
+    [layout]
+  );
   const point = useMemo(
     () =>
       interpolateTelemetryAtVideoTime(
@@ -65,26 +65,53 @@ export function FlightTelemetryOverlay({
       ),
     [data, offsetSeconds, timelineStartTimestamp, videoTimeSeconds]
   );
-  const [selectedMetrics, setSelectedMetrics] = useState<
-    Record<string, MetricKey>
-  >(
-    () =>
-      Object.fromEntries(
-        layout
-          .filter((slot) => slot.type === 'widget')
-          .map((slot) => [slot.id, slot.metric])
-      ) as Record<string, MetricKey>
-  );
 
-  useEffect(() => {
-    setSelectedMetrics(
-      Object.fromEntries(
-        layout
-          .filter((slot) => slot.type === 'widget')
-          .map((slot) => [slot.id, slot.metric])
-      ) as Record<string, MetricKey>
+  const metrics = useMemo(() => {
+    const metricKeys = Array.from(
+      new Set([
+        ...CYCLE_METRICS,
+        ...layout
+          .filter(
+            (
+              slot
+            ): slot is Extract<FlightTelemetryLayoutItem, { type: 'widget' }> =>
+              slot.type === 'widget'
+          )
+          .map((slot) => slot.metric as MetricKey),
+      ])
     );
-  }, [layout]);
+    return Object.fromEntries(
+      metricKeys.map((metric): [string, OverlayMetricValue] => {
+        const [rawValue, unit] = getTelemetryMetricValue(
+          point,
+          data,
+          metric,
+          i18n?.resolvedLanguage ?? i18n?.language
+        ) ?? [null, ''];
+        return [
+          metric,
+          {
+            value: rawValue,
+            unit,
+            label: t(`flights.${METRIC_LABELS[metric]}`),
+            maximum: metric === 'speed' ? 100 : undefined,
+            accelerationX: point?.acceleration_x_g,
+            accelerationY: point?.acceleration_y_g,
+            accelerationZ: point?.acceleration_z_g,
+            accessibleLabel:
+              metric === 'g_force'
+                ? getForceRoseAccessibleLabel(
+                    point?.acceleration_x_g,
+                    point?.acceleration_y_g,
+                    point?.acceleration_z_g,
+                    rawValue
+                  )
+                : undefined,
+          },
+        ];
+      })
+    );
+  }, [data, i18n?.language, i18n?.resolvedLanguage, layout, point, t]);
 
   const groupBackgrounds = Array.from(
     new Set(
@@ -129,170 +156,16 @@ export function FlightTelemetryOverlay({
 
   return (
     <OverlayLayoutReader
-      layout={layout}
+      layout={readerLayout}
+      metricValues={metrics}
+      cycleMetrics={CYCLE_METRICS}
+      changeMetricLabel={t('flights.telemetryChangeMetric')}
       canvas={{
         width: TELEMETRY_CANVAS_WIDTH,
         height: TELEMETRY_CANVAS_HEIGHT,
       }}
       backgroundImage={backgroundImage}
       groupBackgrounds={groupBackgrounds}
-      renderItem={(slot) => {
-        if (slot.type === 'pip') return null;
-        const customBackground =
-          slot.transparent === false && slot.backgroundColor
-            ? `${slot.backgroundColor}${Math.round(
-                Math.max(0, Math.min(1, slot.backgroundOpacity ?? 0.85)) * 255
-              )
-                .toString(16)
-                .padStart(2, '0')}`
-            : undefined;
-        const backgroundClass =
-          slot.transparent === false
-            ? customBackground
-              ? 'bg-transparent shadow-lg backdrop-blur-sm'
-              : 'bg-slate-950/75 shadow-lg backdrop-blur-sm'
-            : 'bg-transparent';
-        if (slot.type === 'icon') {
-          return (
-            <div
-              className={`pointer-events-auto flex h-full w-full items-center justify-center rounded-lg border text-white ${backgroundClass} ${slot.border === true ? 'border-white/25' : 'border-transparent'}`}
-              style={{
-                backgroundColor: customBackground,
-              }}
-            >
-              <TelemetryLayoutIcon name={slot.icon} className="h-1/2 w-1/2" />
-            </div>
-          );
-        }
-        if (slot.type === 'text') {
-          return (
-            <div
-              className={`pointer-events-auto flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-lg border px-3 py-2 text-left font-semibold text-white ${backgroundClass} ${slot.border === true ? 'border-white/25' : 'border-transparent'}`}
-              style={{
-                fontSize: `${((slot.fontSize ?? 32) / TELEMETRY_CANVAS_WIDTH) * 100}cqw`,
-                textAlign: slot.textAlign ?? 'left',
-                backgroundColor: customBackground,
-              }}
-            >
-              <span className="block truncate" style={{ fontSize: '1em' }}>
-                {slot.content}
-              </span>
-            </div>
-          );
-        }
-        const metric =
-          slot.variant === 'force_rose'
-            ? 'g_force'
-            : (selectedMetrics[slot.id] ?? slot.metric);
-        const [value, unit] = getTelemetryMetricValue(
-          point,
-          data,
-          metric,
-          i18n?.resolvedLanguage ?? i18n?.language
-        ) ?? [null, ''];
-        const nextMetric =
-          CYCLE_METRICS[
-            (CYCLE_METRICS.indexOf(metric) + 1) % CYCLE_METRICS.length
-          ];
-        const cycleMetric = () =>
-          setSelectedMetrics((current) => ({
-            ...current,
-            [slot.id]: nextMetric,
-          }));
-        const hasClickAction =
-          slot.variant !== 'force_rose' && slot.clickAction === 'cycle_metric';
-        const hasLongPressAction =
-          slot.variant !== 'force_rose' &&
-          slot.longPressAction === 'cycle_metric';
-        const isInteractive = hasClickAction || hasLongPressAction;
-        const clearLongPressTimer = () => {
-          if (longPressTimer.current !== null) {
-            window.clearTimeout(longPressTimer.current);
-            longPressTimer.current = null;
-          }
-        };
-        return (
-          <button
-            type="button"
-            tabIndex={isInteractive ? 0 : -1}
-            className={`pointer-events-auto h-full min-h-0 w-full min-w-0 overflow-hidden ${isInteractive ? 'cursor-pointer' : 'cursor-default'} rounded-lg border px-3 py-2 text-left text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${customBackground ? 'bg-transparent shadow-lg backdrop-blur-sm' : slot.transparent === false ? 'bg-slate-950/75 shadow-lg backdrop-blur-sm hover:bg-slate-900' : 'bg-transparent'} ${slot.border === true ? 'border-white/25' : 'border-transparent'}`}
-            style={{
-              fontSize: `${((slot.fontSize ?? 32) / TELEMETRY_CANVAS_WIDTH) * 100}cqw`,
-              textAlign: slot.valueAlign ?? 'left',
-              backgroundColor: customBackground,
-            }}
-            onPointerDown={() => {
-              longPressTriggered.current = false;
-              clearLongPressTimer();
-              if (hasLongPressAction) {
-                longPressTimer.current = window.setTimeout(() => {
-                  longPressTriggered.current = true;
-                  cycleMetric();
-                }, 550);
-              }
-            }}
-            onPointerUp={clearLongPressTimer}
-            onPointerCancel={clearLongPressTimer}
-            onClick={() => {
-              clearLongPressTimer();
-              if (longPressTriggered.current) {
-                longPressTriggered.current = false;
-                return;
-              }
-              if (hasClickAction) cycleMetric();
-            }}
-            aria-label={
-              slot.variant === 'force_rose'
-                ? getForceRoseAccessibleLabel(
-                    point?.acceleration_x_g,
-                    point?.acceleration_y_g,
-                    point?.acceleration_z_g,
-                    value
-                  )
-                : `${t(`flights.${METRIC_LABELS[metric]}`)} ${slot.valuePrefix ?? ''}${formatTelemetryValue(value, '—', metric === 'speed')}${slot.showUnit === false ? '' : ` ${unit}`}${isInteractive ? `. ${t('flights.telemetryChangeMetric')}` : ''}`
-            }
-          >
-            {slot.variant && slot.variant !== 'value' ? (
-              <TelemetrySpeedometer
-                metric={metric}
-                value={value}
-                unit={unit}
-                showUnit={slot.showUnit !== false}
-                valuePrefix={slot.valuePrefix}
-                variant={slot.variant}
-                accelerationX={point?.acceleration_x_g}
-                accelerationY={point?.acceleration_y_g}
-                accelerationZ={point?.acceleration_z_g}
-              />
-            ) : null}
-            {slot.variant === 'value' && slot.showLabel !== false && (
-              <span
-                className="block truncate font-semibold uppercase tracking-wide text-slate-300"
-                style={{ fontSize: '0.35em' }}
-              >
-                {t(`flights.${METRIC_LABELS[metric]}`)}
-              </span>
-            )}
-            {slot.variant !== 'force_rose' ? (
-              <span
-                className="mt-0.5 block font-mono font-bold leading-none"
-                style={{ fontSize: '1em' }}
-              >
-                {slot.valuePrefix ?? ''}
-                {formatTelemetryValue(value, '—', metric === 'speed')}
-                {slot.showUnit !== false && (
-                  <span
-                    className="ml-1 font-normal text-slate-300"
-                    style={{ fontSize: '0.45em' }}
-                  >
-                    {unit}
-                  </span>
-                )}
-              </span>
-            ) : null}
-          </button>
-        );
-      }}
     />
   );
 }

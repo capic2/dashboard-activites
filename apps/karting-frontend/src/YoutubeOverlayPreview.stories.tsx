@@ -1,14 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { TelemetryInstrument } from './YoutubeOverlayPreview';
+import { TelemetrySpeedometer } from '@dashboard-activites/overlay-layout';
 
 const meta = {
   title: 'Karting/Telemetry instrument',
-  component: TelemetryInstrument,
+  component: TelemetrySpeedometer,
   args: {
-    metricId: 'speed',
+    metric: 'speed',
     variant: 'speedometer',
-    value: '128 km/h',
-    color: '#d8ff69',
+    value: 128,
+    unit: 'km/h',
   },
   decorators: [
     (Story) => (
@@ -17,7 +17,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof TelemetryInstrument>;
+} satisfies Meta<typeof TelemetrySpeedometer>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -26,18 +26,18 @@ export const Speedometer: Story = {};
 
 export const RpmBar: Story = {
   args: {
-    metricId: 'rpm',
+    metric: 'rpm',
     variant: 'bar',
-    value: '12 400 tr/min',
-    color: '#ff865e',
+    value: 12400,
+    unit: 'tr/min',
   },
 };
 
 export const DigitalGear: Story = {
   args: {
-    metricId: 'gear',
+    metric: 'gear',
     variant: 'digital',
-    value: '4',
-    color: '#d8ff69',
+    value: 4,
+    unit: '',
   },
 };

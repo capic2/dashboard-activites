@@ -1696,6 +1696,8 @@ export function OverlayLayoutEditor({
                       value,
                       unit,
                       showUnit: item.showUnit !== false,
+                      showLabel: item.showLabel !== false,
+                      valuePrefix: item.valuePrefix,
                       variant: item.variant,
                       color: item.color ?? '#ffffff',
                     }) ?? (
@@ -1739,6 +1741,23 @@ export function OverlayLayoutEditor({
                         </span>
                       </>
                     );
+                  }
+                  if (
+                    item.type === 'widget' &&
+                    (item.variant ?? 'value') === 'value' &&
+                    services.renderMetricPreview
+                  ) {
+                    itemPreview =
+                      services.renderMetricPreview({
+                        metric: item.metric,
+                        value,
+                        unit,
+                        showUnit: item.showUnit !== false,
+                        showLabel: item.showLabel !== false,
+                        valuePrefix: item.valuePrefix,
+                        variant: item.variant ?? 'value',
+                        color: item.color ?? '#ffffff',
+                      }) ?? itemPreview;
                   }
                   return (
                     <button

@@ -54,7 +54,10 @@ export interface OverlayLayoutEditorServices {
     }) => Promise<unknown>;
   };
   resetLayout?: { mutateAsync: () => Promise<unknown> };
-  toast: { success: (message: string) => void; error: (message: string) => void };
+  toast: {
+    success: (message: string) => void;
+    error: (message: string) => void;
+  };
   parseGpxFile: (file: File) => Promise<OverlayLayoutEditorTelemetryData>;
   getApiErrorMessage: (error: unknown, fallback: string) => Promise<string>;
   translate: (key: string) => string;
@@ -77,6 +80,8 @@ export interface OverlayLayoutEditorServices {
     value: number | string | null | undefined;
     unit: string;
     showUnit: boolean;
+    showLabel: boolean;
+    valuePrefix?: string;
     variant: TelemetryWidgetVariant;
     color: string;
   }) => ReactNode;

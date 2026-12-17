@@ -3,44 +3,59 @@ import {
   OverlayLayoutReader,
   type OverlayLayoutGroupBackground,
 } from './OverlayLayoutReader';
-import type { OverlayLayoutElement } from './layoutGeometry';
+import type { FlightTelemetryLayoutItem } from './layout/types';
 
-interface OverlayCard extends OverlayLayoutElement {
-  label: string;
-  value: string;
-  accent: string;
-}
-
-const cards: OverlayCard[] = [
+const cards: FlightTelemetryLayoutItem[] = [
   {
     id: 'altitude',
-    label: 'Altitude',
-    value: '1 842 m',
-    accent: '#a3e635',
+    type: 'widget',
+    metric: 'altitude',
+    variant: 'value',
+    name: 'Altitude',
+    fontSize: 32,
+    transparent: false,
+    showLabel: true,
+    showUnit: true,
+    color: '#a3e635',
     x: 54,
     y: 58,
     width: 300,
     height: 128,
+    visible: true,
   },
   {
     id: 'speed',
-    label: 'Vitesse',
-    value: '38 km/h',
-    accent: '#38bdf8',
+    type: 'widget',
+    metric: 'speed',
+    variant: 'speedometer',
+    name: 'Vitesse',
+    fontSize: 32,
+    transparent: false,
+    showLabel: true,
+    showUnit: true,
+    color: '#38bdf8',
     x: 54,
     y: 210,
     width: 300,
     height: 128,
+    visible: true,
   },
   {
     id: 'flight-time',
-    label: 'Temps de vol',
-    value: '00:42:18',
-    accent: '#fbbf24',
+    type: 'widget',
+    metric: 'flight_time',
+    variant: 'value',
+    name: 'Temps de vol',
+    fontSize: 32,
+    transparent: false,
+    showLabel: true,
+    showUnit: false,
+    color: '#fbbf24',
     x: 1566,
     y: 58,
     width: 300,
     height: 128,
+    visible: true,
   },
 ];
 
@@ -88,43 +103,18 @@ function OverlayLayoutReaderStory({
         />
         <OverlayLayoutReader
           layout={cards}
+          metricValues={{
+            altitude: { value: '1 842', unit: 'm', label: 'Altitude' },
+            speed: {
+              value: '38',
+              unit: 'km/h',
+              label: 'Vitesse',
+              maximum: 100,
+            },
+            flight_time: { value: '00:42:18', label: 'Temps de vol' },
+          }}
           className="overlay-layout-reader"
           groupBackgrounds={groupBackgrounds}
-          renderItem={(item) => (
-            <div
-              style={{
-                height: '100%',
-                boxSizing: 'border-box',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                gap: 8,
-                padding: '1.2cqw 1.4cqw',
-                border: `1px solid ${item.accent}88`,
-                borderLeft: `5px solid ${item.accent}`,
-                borderRadius: 12,
-                color: 'white',
-                background: '#07151dcc',
-                fontFamily: 'ui-sans-serif, system-ui, sans-serif',
-                textShadow: '0 1px 2px #0008',
-              }}
-            >
-              <span
-                style={{
-                  color: item.accent,
-                  fontSize: 'clamp(10px, 1.4cqw, 18px)',
-                  fontWeight: 700,
-                  letterSpacing: '0.12em',
-                  textTransform: 'uppercase',
-                }}
-              >
-                {item.label}
-              </span>
-              <strong style={{ fontSize: 'clamp(20px, 3cqw, 38px)' }}>
-                {item.value}
-              </strong>
-            </div>
-          )}
         />
       </div>
     </div>
@@ -136,7 +126,11 @@ const meta = preview.meta({
   component: OverlayLayoutReader,
   args: {
     layout: cards,
-    renderItem: () => null,
+    metricValues: {
+      altitude: { value: '1 842', unit: 'm', label: 'Altitude' },
+      speed: { value: '38', unit: 'km/h', label: 'Vitesse', maximum: 100 },
+      flight_time: { value: '00:42:18', label: 'Temps de vol' },
+    },
   },
   render: ({ groupBackgrounds }) => (
     <OverlayLayoutReaderStory groupBackgrounds={groupBackgrounds} />

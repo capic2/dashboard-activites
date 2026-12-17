@@ -1,22 +1,33 @@
 import { useMemo } from 'react';
 import {
   OverlayLayoutEditor,
+  TelemetrySpeedometer,
   formatTelemetryValue,
   type FlightTelemetryLayoutItem,
   type OverlayLayoutEditorTelemetryData,
   type TelemetryLayout,
 } from '@dashboard-activites/overlay-layout';
-import type { OverlayMetricWidget, OverlayWidget, TelemetryPoint, KartingSession } from './api';
-import { OVERLAY_METRICS, TelemetryInstrument } from './YoutubeOverlayPreview';
+import type {
+  OverlayMetricWidget,
+  OverlayWidget,
+  TelemetryPoint,
+  KartingSession,
+} from './api';
+import { OVERLAY_METRICS } from './YoutubeOverlayPreview';
 
 type Props = {
   layout: OverlayWidget[];
   onLayoutChange: (layout: OverlayWidget[]) => void;
   mainVideoSource: NonNullable<KartingSession['main_video_source']>;
-  onMainVideoSourceChange: (source: NonNullable<KartingSession['main_video_source']>) => void;
+  onMainVideoSourceChange: (
+    source: NonNullable<KartingSession['main_video_source']>
+  ) => void;
   telemetryPoints: TelemetryPoint[];
   saving: boolean;
-  onSave: (layout: OverlayWidget[], source: NonNullable<KartingSession['main_video_source']>) => Promise<void>;
+  onSave: (
+    layout: OverlayWidget[],
+    source: NonNullable<KartingSession['main_video_source']>
+  ) => Promise<void>;
   onBack: () => void;
   onToast?: (message: string) => void;
 };
@@ -24,62 +35,162 @@ type Props = {
 const metricOptions = OVERLAY_METRICS.map(({ id, label }) => ({ id, label }));
 const kartingPipVideoSources = ['file:vol', 'youtube:vol'] as const;
 
+function normalizedVariant(
+  metric: string,
+  variant: OverlayMetricWidget['variant']
+): NonNullable<OverlayMetricWidget['variant']> {
+  if (variant !== 'gauge') return variant ?? 'value';
+  if (metric === 'speed') return 'speedometer';
+  return 'bar';
+}
+
+function metricMaximum(metricId: string) {
+  const metric = OVERLAY_METRICS.find((item) => item.id === metricId);
+  return metric && 'max' in metric ? metric.max : undefined;
+}
+
 function toEditorLayout(layout: OverlayWidget[]): FlightTelemetryLayoutItem[] {
   return layout.map((widget) => {
     const base = {
-      id: widget.id, x: widget.x, y: widget.y,
-      width: widget.width ?? 280, height: widget.height ?? 110,
-      visible: widget.visible, name: widget.name, fontSize: widget.size,
-      color: widget.color, showLabel: widget.show_label, showUnit: widget.show_unit,
+      id: widget.id,
+      x: widget.x,
+      y: widget.y,
+      width: widget.width ?? 280,
+      height: widget.height ?? 110,
+      visible: widget.visible,
+      name: widget.name,
+      fontSize: widget.size,
+      color: widget.color,
+      showLabel: widget.show_label,
+      showUnit: widget.show_unit,
       textAlign: widget.text_align,
-      transparent: widget.background === false, groupId: widget.group_name,
+      transparent: widget.background === false,
+      groupId: widget.group_name,
       groupName: widget.group_name,
       parentGroupId: widget.parent_group_name,
       parentGroupName: widget.parent_group_name,
     };
-    if (widget.type === 'text') return { ...base, type: 'text', content: widget.content ?? '', textAlign: widget.text_align } as FlightTelemetryLayoutItem;
-    if (widget.type === 'icon') return { ...base, type: 'icon', icon: (widget.icon || 'mountain') as Extract<FlightTelemetryLayoutItem, { type: 'icon' }>['icon'] };
-    if (widget.type === 'pip') return { ...base, type: 'pip', action: (widget.action || 'switch_video') as Extract<FlightTelemetryLayoutItem, { type: 'pip' }>['action'], source: widget.source?.startsWith('youtube:') ? 'youtube:vol' : 'file:vol', applyOffset: widget.apply_offset };
+    if (widget.type === 'text')
+      return {
+        ...base,
+        type: 'text',
+        content: widget.content ?? '',
+        textAlign: widget.text_align,
+      } as FlightTelemetryLayoutItem;
+    if (widget.type === 'icon')
+      return {
+        ...base,
+        type: 'icon',
+        icon: (widget.icon || 'mountain') as Extract<
+          FlightTelemetryLayoutItem,
+          { type: 'icon' }
+        >['icon'],
+      };
+    if (widget.type === 'pip')
+      return {
+        ...base,
+        type: 'pip',
+        action: (widget.action || 'switch_video') as Extract<
+          FlightTelemetryLayoutItem,
+          { type: 'pip' }
+        >['action'],
+        source: widget.source?.startsWith('youtube:')
+          ? 'youtube:vol'
+          : 'file:vol',
+        applyOffset: widget.apply_offset,
+      };
     return {
-      ...base, type: 'widget',
-      metric: widget.metric as Extract<FlightTelemetryLayoutItem, { type: 'widget' }>['metric'],
-      valuePrefix: widget.value_prefix, valueAlign: widget.value_align ?? widget.text_align,
-      clickAction: widget.click_action as Extract<FlightTelemetryLayoutItem, { type: 'widget' }>['clickAction'],
-      longPressAction: widget.long_press_action as Extract<FlightTelemetryLayoutItem, { type: 'widget' }>['longPressAction'],
-      variant: widget.variant as Extract<FlightTelemetryLayoutItem, { type: 'widget' }>['variant'],
+      ...base,
+      type: 'widget',
+      metric: widget.metric as Extract<
+        FlightTelemetryLayoutItem,
+        { type: 'widget' }
+      >['metric'],
+      valuePrefix: widget.value_prefix,
+      valueAlign: widget.value_align ?? widget.text_align,
+      clickAction: widget.click_action as Extract<
+        FlightTelemetryLayoutItem,
+        { type: 'widget' }
+      >['clickAction'],
+      longPressAction: widget.long_press_action as Extract<
+        FlightTelemetryLayoutItem,
+        { type: 'widget' }
+      >['longPressAction'],
+      variant: widget.variant as Extract<
+        FlightTelemetryLayoutItem,
+        { type: 'widget' }
+      >['variant'],
     };
   });
 }
 
-function fromEditorLayout(layout: readonly FlightTelemetryLayoutItem[], originalLayout: readonly OverlayWidget[]): OverlayWidget[] {
+function fromEditorLayout(
+  layout: readonly FlightTelemetryLayoutItem[],
+  originalLayout: readonly OverlayWidget[]
+): OverlayWidget[] {
   return layout.map((item) => {
-    const original = originalLayout.find((candidate) => candidate.id === item.id);
+    const original = originalLayout.find(
+      (candidate) => candidate.id === item.id
+    );
     const base = {
-      id: item.id, x: item.x, y: item.y, width: item.width, height: item.height,
-      size: item.fontSize ?? 40, color: item.color ?? '#ffffff', visible: item.visible,
-      background: item.transparent !== true, name: item.name, group_name: item.groupName ?? item.groupId,
+      id: item.id,
+      x: item.x,
+      y: item.y,
+      width: item.width,
+      height: item.height,
+      size: item.fontSize ?? 40,
+      color: item.color ?? '#ffffff',
+      visible: item.visible,
+      background: item.transparent !== true,
+      name: item.name,
+      group_name: item.groupName ?? item.groupId,
       parent_group_name: item.parentGroupName ?? item.parentGroupId,
     };
-    if (item.type === 'text') return { ...base, type: 'text', content: item.content, text_align: item.textAlign };
+    if (item.type === 'text')
+      return {
+        ...base,
+        type: 'text',
+        content: item.content,
+        text_align: item.textAlign,
+      };
     if (item.type === 'icon') return { ...base, type: 'icon', icon: item.icon };
-    if (item.type === 'pip') return {
-      ...base,
-      type: 'pip',
-      action: original?.type === 'pip' && original.action === null && item.action === 'switch_video' ? null : item.action,
-      source: original?.type === 'pip' && original.source === null && item.source === 'file:vol' ? null : item.source ?? null,
-      apply_offset: item.applyOffset,
-    };
+    if (item.type === 'pip')
+      return {
+        ...base,
+        type: 'pip',
+        action:
+          original?.type === 'pip' &&
+          original.action === null &&
+          item.action === 'switch_video'
+            ? null
+            : item.action,
+        source:
+          original?.type === 'pip' &&
+          original.source === null &&
+          item.source === 'file:vol'
+            ? null
+            : (item.source ?? null),
+        apply_offset: item.applyOffset,
+      };
     return {
-      ...base, type: 'widget', metric: item.metric,
-      show_label: item.showLabel, show_unit: item.showUnit,
-      variant: item.variant as OverlayMetricWidget['variant'], text_align: item.textAlign ?? item.valueAlign,
-      value_prefix: item.valuePrefix, value_align: item.valueAlign,
-      click_action: item.clickAction, long_press_action: item.longPressAction,
+      ...base,
+      type: 'widget',
+      metric: item.metric,
+      show_label: item.showLabel,
+      show_unit: item.showUnit,
+      variant: item.variant as OverlayMetricWidget['variant'],
+      text_align: item.textAlign ?? item.valueAlign,
+      value_prefix: item.valuePrefix,
+      value_align: item.valueAlign,
+      click_action: item.clickAction,
+      long_press_action: item.longPressAction,
     };
   });
 }
 
-function toTelemetryData(points: TelemetryPoint[]): OverlayLayoutEditorTelemetryData {
+function toTelemetryData(
+  points: TelemetryPoint[]
+): OverlayLayoutEditorTelemetryData {
   return {
     points: points.map((point, index) => ({
       timestamp: point.timestamp ? Date.parse(point.timestamp) : index,
@@ -95,18 +206,32 @@ function toTelemetryData(points: TelemetryPoint[]): OverlayLayoutEditorTelemetry
   };
 }
 
-function getKartingMetricValue(point: { values?: Record<string, number | string> } | null, metricId: string) {
+function getKartingMetricValue(
+  point: { values?: Record<string, number | string> } | null,
+  metricId: string
+) {
   const metric = OVERLAY_METRICS.find((item) => item.id === metricId);
   if (!metric || !point?.values) return null;
-  const normalize = (name: string) => name.toLowerCase().replaceAll('_', ' ').replaceAll('-', ' ').replace(/\s+/gu, ' ').trim();
-  const key = Object.keys(point.values).find((name) =>
-    point.values?.[name] !== '' && metric.keys.some((candidate) => normalize(candidate) === normalize(name))
+  const normalize = (name: string) =>
+    name
+      .toLowerCase()
+      .replaceAll('_', ' ')
+      .replaceAll('-', ' ')
+      .replace(/\s+/gu, ' ')
+      .trim();
+  const key = Object.keys(point.values).find(
+    (name) =>
+      point.values?.[name] !== '' &&
+      metric.keys.some((candidate) => normalize(candidate) === normalize(name))
   );
   if (!key) return null;
   const raw = point.values[key];
-  const value = typeof raw === 'number'
-    ? metric.factor === 3.6 && key.toLowerCase().includes('km') ? raw : raw * metric.factor
-    : raw;
+  const value =
+    typeof raw === 'number'
+      ? metric.factor === 3.6 && key.toLowerCase().includes('km')
+        ? raw
+        : raw * metric.factor
+      : raw;
   return [value, metric.unit] as [number | string, string];
 }
 
@@ -153,7 +278,8 @@ const labels: Record<string, string> = {
   'telemetryLayout.icon': 'Icône',
   'telemetryLayout.pip': 'Vidéo intégrée',
   'telemetryLayout.mainVideoSource': 'Source vidéo principale',
-  'telemetryLayout.invalidXml': 'Le layout contient un caractère interdit par le format XML',
+  'telemetryLayout.invalidXml':
+    'Le layout contient un caractère interdit par le format XML',
 };
 
 export function GlobalOverlayLayoutEditor({
@@ -168,21 +294,38 @@ export function GlobalOverlayLayoutEditor({
   onToast,
 }: Props) {
   const editorLayout = useMemo(() => toEditorLayout(layout), [layout]);
-  const telemetryData = useMemo(() => toTelemetryData(telemetryPoints), [telemetryPoints]);
-  const layoutQuery = useMemo(() => ({
-    data: { layout: editorLayout as TelemetryLayout },
-    isPending: false,
-    isLoading: false,
-  }), [editorLayout]);
+  const telemetryData = useMemo(
+    () => toTelemetryData(telemetryPoints),
+    [telemetryPoints]
+  );
+  const layoutQuery = useMemo(
+    () => ({
+      data: { layout: editorLayout as TelemetryLayout },
+      isPending: false,
+      isLoading: false,
+    }),
+    [editorLayout]
+  );
 
   return (
     <div className="grid gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <button className="text-button" onClick={onBack}>← Retour aux paramètres</button>
+        <button className="text-button" onClick={onBack}>
+          ← Retour aux paramètres
+        </button>
         <label className="grid max-w-xl flex-1 gap-1 text-sm font-semibold">
           <span>Vidéo principale</span>
-          <select value={mainVideoSource} onChange={(event) => onMainVideoSourceChange(event.target.value as Props['mainVideoSource'])}>
-            <option value="auto">Automatique · vidéo locale puis YouTube</option>
+          <select
+            value={mainVideoSource}
+            onChange={(event) =>
+              onMainVideoSourceChange(
+                event.target.value as Props['mainVideoSource']
+              )
+            }
+          >
+            <option value="auto">
+              Automatique · vidéo locale puis YouTube
+            </option>
             <option value="session">Vidéo embarquée du run</option>
             <option value="youtube">Source YouTube du run</option>
           </select>
@@ -206,21 +349,87 @@ export function GlobalOverlayLayoutEditor({
               onLayoutChange(next);
             },
           },
-          toast: { success: (message) => onToast?.(message), error: (message) => onToast?.(message) },
+          toast: {
+            success: (message) => onToast?.(message),
+            error: (message) => onToast?.(message),
+          },
           onToast,
-          parseGpxFile: async () => { throw new Error('GPX import is not available in Karting'); },
-          getApiErrorMessage: async (error, fallback) => error instanceof Error ? error.message : fallback,
-          translate: (key) => labels[key] ?? key.replace(/^telemetryLayout\./u, '').replaceAll(/([A-Z])/gu, ' $1'),
+          parseGpxFile: async () => {
+            throw new Error('GPX import is not available in Karting');
+          },
+          getApiErrorMessage: async (error, fallback) =>
+            error instanceof Error ? error.message : fallback,
+          translate: (key) =>
+            labels[key] ??
+            key
+              .replace(/^telemetryLayout\./u, '')
+              .replaceAll(/([A-Z])/gu, ' $1'),
           metricOptions,
-          getMetricValue: (point, _data, metric) => getKartingMetricValue(point, metric),
-          renderMetricPreview: ({ metric, value, unit, showUnit, variant, color }) => (
-            <TelemetryInstrument
-              metricId={metric}
-              variant={variant as OverlayMetricWidget['variant']}
-              value={`${formatTelemetryValue(value, '')}${showUnit && unit ? ` ${unit}` : ''}`}
-              color={color}
-            />
-          ),
+          getMetricValue: (point, _data, metric) =>
+            getKartingMetricValue(point, metric),
+          renderMetricPreview: ({
+            metric,
+            value,
+            unit,
+            showUnit,
+            showLabel,
+            valuePrefix,
+            variant,
+            color,
+          }) => {
+            const resolvedVariant = normalizedVariant(
+              metric,
+              variant as OverlayMetricWidget['variant']
+            );
+            if (resolvedVariant === 'value') {
+              return (
+                <div className="min-w-0">
+                  {showLabel && (
+                    <span className="block truncate text-[10px] font-semibold uppercase tracking-wide text-slate-300">
+                      {OVERLAY_METRICS.find((item) => item.id === metric)
+                        ?.label ?? metric}
+                    </span>
+                  )}
+                  <span
+                    className="block truncate font-mono font-bold"
+                    style={{ color }}
+                  >
+                    {valuePrefix ?? ''}
+                    {formatTelemetryValue(value, '—')}
+                    {showUnit && unit && (
+                      <span className="ml-1 font-normal text-slate-300">
+                        {unit}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              );
+            }
+            return (
+              <div className="flex h-full w-full min-h-0 min-w-0 flex-col">
+                {showLabel && (
+                  <span
+                    className="block truncate font-semibold uppercase tracking-wide text-slate-300"
+                    style={{ fontSize: '0.35em' }}
+                  >
+                    {OVERLAY_METRICS.find((item) => item.id === metric)
+                      ?.label ?? metric}
+                  </span>
+                )}
+                <div className="min-h-0 w-full flex-1">
+                  <TelemetrySpeedometer
+                    metric={metric}
+                    value={value}
+                    unit={unit}
+                    showUnit={showUnit}
+                    valuePrefix={valuePrefix}
+                    variant={resolvedVariant}
+                    maximum={metricMaximum(metric)}
+                  />
+                </div>
+              </div>
+            );
+          },
         }}
       />
     </div>

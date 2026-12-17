@@ -239,8 +239,7 @@ export function groupTelemetryLayoutSelection(
           Boolean(groupId) &&
           !layout.find((item) => item.groupId === groupId)?.parentGroupId
       );
-    const targetGroupId =
-      rootGroupCandidates.find(isParentGroup) ?? rootGroupCandidates[0];
+    const targetGroupId = rootGroupCandidates[0];
     const targetGroup = targetGroupId
       ? layout.find((item) => item.groupId === targetGroupId)
       : undefined;

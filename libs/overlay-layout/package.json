@@ -7,6 +7,30 @@
     ".": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"
+    },
+    "./telemetry-layout": {
+      "types": "./src/telemetryLayout.ts",
+      "import": "./src/telemetryLayout.ts"
+    },
+    "./layout-geometry": {
+      "types": "./src/layoutGeometry.ts",
+      "import": "./src/layoutGeometry.ts"
+    },
+    "./telemetry-metrics": {
+      "types": "./src/telemetryMetrics.ts",
+      "import": "./src/telemetryMetrics.ts"
+    },
+    "./telemetry-icon": {
+      "types": "./src/TelemetryLayoutIcon.tsx",
+      "import": "./src/TelemetryLayoutIcon.tsx"
+    },
+    "./telemetry-speedometer": {
+      "types": "./src/TelemetrySpeedometer.tsx",
+      "import": "./src/TelemetrySpeedometer.tsx"
+    },
+    "./reader": {
+      "types": "./src/OverlayLayoutReader.tsx",
+      "import": "./src/OverlayLayoutReader.tsx"
     }
   },
   "main": "./src/index.ts",

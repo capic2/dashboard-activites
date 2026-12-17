@@ -1,1 +1,1 @@
-export { TelemetryLayoutIcon } from '@dashboard-activites/overlay-layout';
+export { TelemetryLayoutIcon } from '@dashboard-activites/overlay-layout/telemetry-icon';

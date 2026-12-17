@@ -5,7 +5,7 @@ import {
   Link2, LoaderCircle, LogOut, MapPin, Pencil, Play, RefreshCw, Save, Search, Settings, Settings2, Timer, Upload,
   Trash2, SquarePlay, Zap, X,
 } from 'lucide-react';
-import { api, type AppVersion, type KartingSession, type MediaVideo, type OverlayWidget } from './api';
+import { api, type AppVersion, type KartingSession, type MediaVideo, type OverlayMetricWidget, type OverlayWidget } from './api';
 import { DEFAULT_OVERLAY_LAYOUT, OVERLAY_METRICS, YoutubeOverlayPreview } from './YoutubeOverlayPreview';
 import type { GlobalOverlayLayout } from './api';
 import { GlobalOverlayLayoutEditor as KartingGlobalOverlayLayoutEditor } from './GlobalOverlayLayoutEditor';
@@ -294,6 +294,10 @@ function App() {
   const [user, setUser] = useState<string | null>(null);
   const [sessions, setSessions] = useState<KartingSession[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedIdRef = useRef<string | null>(selectedId);
+  const sessionsRef = useRef(sessions);
+  selectedIdRef.current = selectedId;
+  sessionsRef.current = sessions;
   const [connected, setConnected] = useState(false);
   const [search, setSearch] = useState('');
   const [toast, setToast] = useState('');
@@ -301,10 +305,22 @@ function App() {
   const [importBusy, setImportBusy] = useState(false);
   const csvInput = useRef<HTMLInputElement>(null);
   const cookieInput = useRef<HTMLInputElement>(null);
+  const sessionLayoutLoadedKey = useRef<string | null>(null);
+  const globalSaveInFlight = useRef<Promise<GlobalOverlayLayout> | null>(null);
+  const globalSaveRevision = useRef(0);
   const [youtubeSourceUrl, setYoutubeSourceUrl] = useState('');
   const [mainVideoSource, setMainVideoSource] = useState<NonNullable<KartingSession['main_video_source']>>('auto');
   const [layoutScope, setLayoutScope] = useState<'global' | 'session'>('global');
   const [globalOverlayLayout, setGlobalOverlayLayout] = useState<GlobalOverlayLayout>({ layout_id: 'layout_karting_1080.xml', overlay_layout: DEFAULT_OVERLAY_LAYOUT.map(widget => ({ ...widget })), main_video_source: 'auto' });
+  const [globalLayoutDraft, setGlobalLayoutDraft] = useState<GlobalOverlayLayout>({ layout_id: 'layout_karting_1080.xml', overlay_layout: DEFAULT_OVERLAY_LAYOUT.map(widget => ({ ...widget })), main_video_source: 'auto' });
+  const [globalLayoutLoading, setGlobalLayoutLoading] = useState(true);
+  const [globalLayoutLoadError, setGlobalLayoutLoadError] = useState('');
+  const [globalLayoutRetry, setGlobalLayoutRetry] = useState(0);
+  const [sessionLayoutLoading, setSessionLayoutLoading] = useState(false);
+  const [sessionLayoutLoadError, setSessionLayoutLoadError] = useState('');
+  const [sessionLayoutReady, setSessionLayoutReady] = useState(false);
+  const [sessionGlobalLayoutReady, setSessionGlobalLayoutReady] = useState(false);
+  const [sessionLayoutRetry, setSessionLayoutRetry] = useState(0);
   const [overlayOffset, setOverlayOffset] = useState('0');
   const [layoutId, setLayoutId] = useState('layout_karting_1080.xml');
   const [overlayLayout, setOverlayLayout] = useState<OverlayWidget[]>(DEFAULT_OVERLAY_LAYOUT.map(widget => ({ ...widget })));
@@ -325,12 +341,29 @@ function App() {
   const [availableVersion, setAvailableVersion] = useState<string | null>(null);
   const [activeSessionTab, setActiveSessionTab] = useState<'summary' | 'video'>('summary');
   const [activeView, setActiveViewState] = useState<AppView>(() => appViewFromPath(window.location.pathname));
+  const activeViewRef = useRef(activeView);
   const setActiveView = (view: AppView) => {
+    activeViewRef.current = view;
     const path = appPathForView(view);
     if (window.location.pathname !== path) window.history.pushState({}, '', path);
     setActiveViewState(view);
   };
   const selected = sessions.find(item => item.id === selectedId) ?? sessions[0] ?? null;
+
+  function applyGlobalSettingsToCurrentSession(global: GlobalOverlayLayout) {
+    const currentSelected = sessionsRef.current.find(item => item.id === selectedIdRef.current) ?? null;
+    const hasSessionLayout = Boolean(currentSelected?.overlay_layout?.length);
+    if (!hasSessionLayout) {
+      setLayoutId(global.layout_id);
+      setOverlayLayout(global.overlay_layout.map(widget => ({ ...widget })));
+    }
+    if (!currentSelected || currentSelected.main_video_source === null) {
+      setMainVideoSource(global.main_video_source);
+    }
+    if (currentSelected) {
+      setLayoutScope(hasSessionLayout || currentSelected.main_video_source !== null ? 'session' : 'global');
+    }
+  }
   const handlePreviewTelemetry = useCallback((values: Record<string, number | string>) => setPreviewValues(values), []);
 
   useEffect(() => {
@@ -382,39 +415,110 @@ function App() {
     if (!selected) return;
     let active = true;
     api.candidates(selected.id).then(async found => {
-      if (!active) return;
-      if (!selected.osv_paths.length && found.osvs[0]) {
+      if (active && !selected.osv_paths.length && found.osvs[0]) {
         const updated = await api.sources(selected.id, {
           video_path: selected.video_path,
           osv_paths: [found.osvs[0].path],
           csv_path: selected.csv_path,
         });
-        if (active) setSessions(rows => rows.map(row => row.id === updated.id ? updated : row));
+        setSessions(rows => rows.map(row => row.id === updated.id ? {
+          ...row,
+          video_path: updated.video_path,
+          osv_paths: updated.osv_paths,
+          csv_path: updated.csv_path,
+        } : row));
       }
     }).catch(e => { if (active) setToast((e as Error).message); });
     setYoutubeTitle(selected.youtube_title || selected.title);
     setYoutubeSourceUrl(selected.youtube_source_url || '');
     setOverlayOffset(String(selected.gpx_offset_seconds ?? 0));
-    const hasSessionLayout = Boolean(selected.overlay_layout?.length);
-    const hasSessionOverride = hasSessionLayout || selected.main_video_source !== null;
-    setLayoutScope(hasSessionOverride ? 'session' : 'global');
-    api.globalOverlayLayout().then(global => {
-      if (!active) return;
-      const normalized = { ...global, overlay_layout: global.overlay_layout?.length ? global.overlay_layout : DEFAULT_OVERLAY_LAYOUT.map(widget => ({ ...widget })) };
-      setGlobalOverlayLayout(normalized);
-      const sessionWidgets = selected.overlay_layout?.length ? selected.overlay_layout : null;
-      setLayoutId(hasSessionLayout ? selected.layout_id || normalized.layout_id : normalized.layout_id);
-      setOverlayLayout(sessionWidgets || normalized.overlay_layout);
-      setMainVideoSource(selected.main_video_source || normalized.main_video_source || 'auto');
-    }).catch(error => {
-      if (!active) return;
-      setToast((error as Error).message);
-      setLayoutId(selected.layout_id || 'layout_karting_1080.xml');
-      setOverlayLayout(selected.overlay_layout?.length ? selected.overlay_layout : DEFAULT_OVERLAY_LAYOUT.map(widget => ({ ...widget })));
-      setMainVideoSource(selected.main_video_source || 'auto');
-    });
     return () => { active = false; };
   }, [selectedId]);
+
+  useEffect(() => {
+    if (!selected || activeView === 'global-layout') return;
+    const loadKey = `${selected.id}:${sessionLayoutRetry}`;
+    if (sessionLayoutLoadedKey.current === loadKey) return;
+    let active = true;
+    sessionLayoutLoadedKey.current = null;
+    setSessionLayoutReady(false);
+    setSessionGlobalLayoutReady(false);
+    setSessionLayoutLoading(true);
+    setSessionLayoutLoadError('');
+    const loadConsistentGlobalLayout = async () => {
+      let revision = globalSaveRevision.current;
+      const initialSave = globalSaveInFlight.current;
+      if (initialSave) {
+        try { await initialSave; } catch { /* A failed save leaves the stored layout authoritative. */ }
+        revision = globalSaveRevision.current;
+      }
+      let global = await api.globalOverlayLayout();
+      while (globalSaveInFlight.current || globalSaveRevision.current !== revision) {
+        const pendingSave = globalSaveInFlight.current;
+        if (pendingSave) {
+          try { await pendingSave; } catch { /* Re-read after the failed write settles. */ }
+        }
+        revision = globalSaveRevision.current;
+        global = await api.globalOverlayLayout();
+      }
+      return global;
+    };
+    void loadConsistentGlobalLayout().then(global => {
+      if (!active || activeViewRef.current === 'global-layout') return;
+      const normalized = { ...global, overlay_layout: global.overlay_layout?.length ? global.overlay_layout : DEFAULT_OVERLAY_LAYOUT.map(widget => ({ ...widget })) };
+      const hasSessionLayout = Boolean(selected.overlay_layout?.length);
+      const hasSessionOverride = hasSessionLayout || selected.main_video_source !== null;
+      setGlobalOverlayLayout(normalized);
+      setGlobalLayoutDraft(normalized);
+      setSessionGlobalLayoutReady(true);
+      setLayoutScope(hasSessionOverride ? 'session' : 'global');
+      setLayoutId(hasSessionLayout ? selected.layout_id || normalized.layout_id : normalized.layout_id);
+      setOverlayLayout(hasSessionLayout ? selected.overlay_layout : normalized.overlay_layout.map(widget => ({ ...widget })));
+      setMainVideoSource(selected.main_video_source || normalized.main_video_source || 'auto');
+      setSessionLayoutReady(true);
+      sessionLayoutLoadedKey.current = loadKey;
+    }).catch(error => {
+      if (active && activeViewRef.current !== 'global-layout') {
+        setSessionLayoutLoadError((error as Error).message || 'Chargement des réglages de la session impossible');
+        if (selected.overlay_layout?.length && selected.main_video_source !== null) {
+          setLayoutScope('session');
+          setLayoutId(selected.layout_id || 'layout_karting_1080.xml');
+          setOverlayLayout(selected.overlay_layout);
+          setMainVideoSource(selected.main_video_source);
+          setSessionLayoutReady(true);
+          sessionLayoutLoadedKey.current = loadKey;
+        }
+      }
+    }).finally(() => {
+      if (active) setSessionLayoutLoading(false);
+    });
+    return () => { active = false; };
+  }, [selectedId, activeView, sessionLayoutRetry]);
+
+  useEffect(() => {
+    if (activeView !== 'global-layout') return;
+    let active = true;
+    const loadRevision = globalSaveRevision.current;
+    setGlobalLayoutLoading(true);
+    setGlobalLayoutLoadError('');
+    api.globalOverlayLayout().then(saved => {
+      if (!active || globalSaveRevision.current !== loadRevision) return;
+      const normalized = { ...saved, overlay_layout: saved.overlay_layout?.length ? saved.overlay_layout : DEFAULT_OVERLAY_LAYOUT.map(widget => ({ ...widget })) };
+      const globalChanged = saved.layout_id !== globalOverlayLayout.layout_id
+        || saved.main_video_source !== globalOverlayLayout.main_video_source
+        || JSON.stringify(normalized.overlay_layout) !== JSON.stringify(globalOverlayLayout.overlay_layout);
+      setGlobalOverlayLayout(normalized);
+      setGlobalLayoutDraft(normalized);
+      if (globalChanged && selected) {
+        applyGlobalSettingsToCurrentSession(normalized);
+      }
+    }).catch(error => {
+      if (active && globalSaveRevision.current === loadRevision) setGlobalLayoutLoadError((error as Error).message || 'Chargement du layout global impossible');
+    }).finally(() => {
+      if (active && globalSaveRevision.current === loadRevision) setGlobalLayoutLoading(false);
+    });
+    return () => { active = false; };
+  }, [activeView, globalLayoutRetry]);
 
   useEffect(() => {
     if (!selected || !selected.csv_path) { setTelemetryPoints([]); setTelemetryError(''); setTelemetryLoading(false); return; }
@@ -438,7 +542,11 @@ function App() {
   }, [load]);
 
   useEffect(() => {
-    const handlePopState = () => setActiveViewState(appViewFromPath(window.location.pathname));
+    const handlePopState = () => {
+      const view = appViewFromPath(window.location.pathname);
+      activeViewRef.current = view;
+      setActiveViewState(view);
+    };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
@@ -477,15 +585,41 @@ function App() {
 
   async function persistVideoOverlay(sourceUrl = youtubeSourceUrl.trim()) {
     if (!selected) return;
-    let updated: KartingSession | undefined;
-    if (layoutScope === 'global') {
-      const saved = await api.saveGlobalOverlayLayout({ layout_id: layoutId, overlay_layout: overlayLayout, main_video_source: mainVideoSource });
-      setGlobalOverlayLayout(saved);
-      updated = await api.videoOverlay(selected.id, { youtube_source_url: sourceUrl || null, main_video_source: null, layout_id: null, overlay_layout: [], gpx_offset_seconds: Number(overlayOffset) || 0 });
-    } else {
-      updated = await api.videoOverlay(selected.id, { youtube_source_url: sourceUrl || null, main_video_source: mainVideoSource, layout_id: layoutId, overlay_layout: overlayLayout, gpx_offset_seconds: Number(overlayOffset) || 0 });
+    if (!sessionLayoutReady) {
+      throw new Error(sessionLayoutLoadError || 'Attends le chargement du layout avant de continuer.');
     }
-    if (updated) setSessions(rows => rows.map(row => row.id === updated!.id ? updated! : row));
+    const savingSessionId = selected.id;
+    let updated: KartingSession | undefined;
+    let savedGlobal: GlobalOverlayLayout | undefined;
+    if (layoutScope === 'global') {
+      if (globalSaveInFlight.current) {
+        throw new Error('Enregistrement du layout global en cours. Attends son chargement puis relance le rendu.');
+      }
+      const request = api.saveGlobalOverlayLayout({ layout_id: layoutId, overlay_layout: overlayLayout, main_video_source: mainVideoSource });
+      globalSaveInFlight.current = request;
+      try {
+        savedGlobal = await request;
+        globalSaveRevision.current += 1;
+        setGlobalLayoutLoading(false);
+        setGlobalLayoutLoadError('');
+        setGlobalOverlayLayout(savedGlobal);
+        setGlobalLayoutDraft(savedGlobal);
+      } finally {
+        if (globalSaveInFlight.current === request) globalSaveInFlight.current = null;
+      }
+      updated = await api.videoOverlay(savingSessionId, { youtube_source_url: sourceUrl || null, main_video_source: null, layout_id: null, overlay_layout: [], gpx_offset_seconds: Number(overlayOffset) || 0 });
+    } else {
+      updated = await api.videoOverlay(savingSessionId, { youtube_source_url: sourceUrl || null, main_video_source: mainVideoSource, layout_id: layoutId, overlay_layout: overlayLayout, gpx_offset_seconds: Number(overlayOffset) || 0 });
+    }
+    if (updated) {
+      setSessions(rows => rows.map(row => row.id === updated!.id ? updated! : row));
+      if (savedGlobal && selectedIdRef.current === updated.id) {
+        setLayoutScope('global');
+        setLayoutId(savedGlobal.layout_id);
+        setOverlayLayout(savedGlobal.overlay_layout.map(widget => ({ ...widget })));
+        setMainVideoSource(savedGlobal.main_video_source);
+      }
+    }
     return updated;
   }
 
@@ -505,26 +639,29 @@ function App() {
 
   async function openGlobalLayoutPage() {
     setActiveView('global-layout');
-    setLayoutScope('global');
-    try {
-      const saved = await api.globalOverlayLayout();
-      const normalized = { ...saved, overlay_layout: saved.overlay_layout?.length ? saved.overlay_layout : DEFAULT_OVERLAY_LAYOUT.map(widget => ({ ...widget })) };
-      setGlobalOverlayLayout(normalized);
-      setOverlayLayout(normalized.overlay_layout.map(widget => ({ ...widget })));
-      setLayoutId(normalized.layout_id);
-      setMainVideoSource(normalized.main_video_source);
-    } catch (error) { setToast((error as Error).message); }
   }
 
-  async function saveGlobalLayoutOnly() {
+  async function saveGlobalLayoutOnly(layoutToSave = globalLayoutDraft.overlay_layout, sourceToSave = globalLayoutDraft.main_video_source) {
+    if (globalSaveInFlight.current) {
+      throw new Error('Un enregistrement global est déjà en cours. Réessaie après sa fin.');
+    }
     setSavingOverlay(true);
+    const request = api.saveGlobalOverlayLayout({ layout_id: globalLayoutDraft.layout_id, overlay_layout: layoutToSave, main_video_source: sourceToSave });
+    globalSaveInFlight.current = request;
     try {
-      const saved = await api.saveGlobalOverlayLayout({ layout_id: layoutId, overlay_layout: overlayLayout, main_video_source: mainVideoSource });
+      const saved = await request;
+      globalSaveRevision.current += 1;
+      setGlobalLayoutLoading(false);
+      setGlobalLayoutLoadError('');
       setGlobalOverlayLayout(saved);
-      setOverlayLayout(saved.overlay_layout);
+      setGlobalLayoutDraft(saved);
+      applyGlobalSettingsToCurrentSession(saved);
       setToast('Layout global enregistré');
-    } catch (error) { setToast((error as Error).message); }
-    finally { setSavingOverlay(false); }
+    } catch (error) { setToast((error as Error).message); throw error; }
+    finally {
+      if (globalSaveInFlight.current === request) globalSaveInFlight.current = null;
+      setSavingOverlay(false);
+    }
   }
 
   async function deleteSession(session: KartingSession) {
@@ -632,11 +769,12 @@ function App() {
             </div> : <div id="session-panel-video" role="tabpanel" aria-labelledby="session-tab-video" className="grid min-w-0 gap-3">
             <MediaWorkflow connected={connected} onConnect={connectYoutube} onToast={setToast}>{mediaYoutubeUrl => {
             const stepYoutubeUrl = mediaYoutubeUrl || youtubeSourceUrl.trim();
+            const selectedLayoutReady = Boolean(sessionLayoutReady && sessionLayoutLoadedKey.current?.startsWith(`${selected.id}:`));
             const effectiveVideoSource = selected.main_video_source || globalOverlayLayout.main_video_source;
             const hasRenderVideo = effectiveVideoSource === 'session' ? Boolean(selected.video_path) : effectiveVideoSource === 'youtube' ? Boolean(stepYoutubeUrl) : Boolean(selected.video_path || stepYoutubeUrl);
-            const canRender = Boolean(selected.csv_path && selected.osv_paths.length && hasRenderVideo);
-            const overlayUsesLocalVideo = mainVideoSource === 'session' || (mainVideoSource === 'auto' && Boolean(selected.video_url));
-            const overlayUsesYoutubeVideo = mainVideoSource === 'youtube' || (mainVideoSource === 'auto' && !selected.video_url && Boolean(stepYoutubeUrl));
+            const canRender = Boolean(sessionLayoutReady && selected.csv_path && selected.osv_paths.length && hasRenderVideo);
+            const overlayUsesLocalVideo = selectedLayoutReady && (mainVideoSource === 'session' || (mainVideoSource === 'auto' && Boolean(selected.video_url)));
+            const overlayUsesYoutubeVideo = selectedLayoutReady && (mainVideoSource === 'youtube' || (mainVideoSource === 'auto' && !selected.video_url && Boolean(stepYoutubeUrl)));
             return <>
             <div className="grid min-w-0 gap-3">
             <div className="video-panel panel">
@@ -662,9 +800,9 @@ function App() {
               <div className="video-toolbar"><div className="video-title"><span className="record-dot" /> <b>{selected.title.replaceAll('_', ' ')}</b><span className="chip">ÉTAPE 3 · OVERLAY DYNAMIQUE</span></div>{layoutEditorOpen && <button className="secondary small" onClick={() => setLayoutEditorOpen(false)}><X size={14} /> Fermer l’éditeur</button>}</div>
               <div className="overlay-workspace-grid"><div className="overlay-workspace-video">
                 {overlayUsesLocalVideo && selected.video_url
-                  ? <YoutubeOverlayPreview key={`overlay-${selected.id}-${selected.video_url}`} videoSrc={selected.video_url} points={telemetryPoints} offsetSeconds={Number(overlayOffset) || 0} layout={overlayLayout} editable={layoutEditorOpen} showOverlay onLayoutChange={setOverlayLayout} onTelemetryValues={handlePreviewTelemetry} />
+                  ? <YoutubeOverlayPreview key={`overlay-${selected.id}-${selected.video_url}`} videoSrc={selected.video_url} points={telemetryPoints} offsetSeconds={Number(overlayOffset) || 0} layout={overlayLayout} editable={layoutEditorOpen && sessionLayoutReady} showOverlay onLayoutChange={setOverlayLayout} onTelemetryValues={handlePreviewTelemetry} />
                   : overlayUsesYoutubeVideo && stepYoutubeUrl
-                    ? <YoutubeOverlayPreview key={`overlay-${selected.id}-${stepYoutubeUrl}`} url={stepYoutubeUrl} points={telemetryPoints} offsetSeconds={Number(overlayOffset) || 0} layout={overlayLayout} editable={layoutEditorOpen} showOverlay onLayoutChange={setOverlayLayout} onTelemetryValues={handlePreviewTelemetry} />
+                    ? <YoutubeOverlayPreview key={`overlay-${selected.id}-${stepYoutubeUrl}`} url={stepYoutubeUrl} points={telemetryPoints} offsetSeconds={Number(overlayOffset) || 0} layout={overlayLayout} editable={layoutEditorOpen && sessionLayoutReady} showOverlay onLayoutChange={setOverlayLayout} onTelemetryValues={handlePreviewTelemetry} />
                     : <div className="video-empty"><Play size={28} /><b>Aucune vidéo disponible pour l’overlay</b><span>Associe une vidéo de session pour prévisualiser l’incrustation.</span></div>}
                 <div className="video-meta"><span><Gauge size={13} /> {overlayUsesLocalVideo ? 'Vidéo embarquée du run' : 'Source YouTube'} · aperçu de l’incrustation</span><span><Activity size={13} /> Overlay dynamique MyChron</span></div>
               </div><div className="overlay-workspace-controls"><div className="overlay-live-readouts" aria-label="Télémétrie de l’overlay">
@@ -676,7 +814,16 @@ function App() {
                   <button className="secondary small" onClick={() => setLayoutEditorOpen(value => !value)}>{layoutEditorOpen ? 'Fermer l’éditeur' : 'Configurer l’overlay'}</button>
                 </div>
                 {layoutEditorOpen && <>
-                <div className="overlay-layout-heading"><label><span>PORTÉE DU LAYOUT</span><select value={layoutScope} onChange={event => {
+                {!sessionLayoutReady && <div role={sessionLayoutLoadError ? 'alert' : 'status'} className="overlay-layout-heading text-xs text-[#f2b84b]">
+                  {sessionLayoutLoading ? 'Chargement des réglages de cette session…' : sessionLayoutLoadError || 'Les réglages de cette session ne sont pas chargés.'}
+                  {sessionLayoutLoadError && <button className="secondary small" onClick={() => setSessionLayoutRetry(value => value + 1)}>Réessayer</button>}
+                </div>}
+                {sessionLayoutReady && !sessionGlobalLayoutReady && sessionLayoutLoadError && <div role="alert" className="overlay-layout-heading text-xs text-[#f2b84b]">
+                  Le layout de session reste disponible, mais le layout global n’a pas pu être chargé : {sessionLayoutLoadError}
+                  <button className="secondary small" onClick={() => setSessionLayoutRetry(value => value + 1)}>Réessayer le chargement global</button>
+                </div>}
+                {sessionLayoutReady && <>
+                <div className="overlay-layout-heading"><label><span>PORTÉE DU LAYOUT</span><select value={layoutScope} disabled={!sessionGlobalLayoutReady} onChange={event => {
                   const scope = event.target.value as 'global' | 'session';
                   setLayoutScope(scope);
                   if (scope === 'global') {
@@ -689,18 +836,18 @@ function App() {
                     setMainVideoSource(selected.main_video_source || globalOverlayLayout.main_video_source);
                   }
                 }}><option value="global">Layout global · défaut des sessions</option><option value="session">Surcharge pour cette session</option></select></label><span className="text-[10px] text-[#92988c]">{layoutScope === 'global' ? 'Utilisé par tous les runs sans surcharge.' : 'Remplace le layout global pour ce run.'}</span></div>
-                <div className="overlay-layout-heading"><label><span>VIDÉO PRINCIPALE DE CE LAYOUT</span><select value={mainVideoSource} onChange={event => setMainVideoSource(event.target.value as NonNullable<KartingSession['main_video_source']>)}><option value="auto">Automatique (locale puis YouTube)</option><option value="session">Vidéo embarquée de la session</option><option value="youtube">Source YouTube</option></select></label><button className="secondary small" onClick={() => saveLayoutConfiguration(stepYoutubeUrl)} disabled={savingOverlay}>{savingOverlay ? 'Enregistrement…' : layoutScope === 'global' ? 'Enregistrer le layout global' : 'Enregistrer pour cette session'}</button></div>
+                <div className="overlay-layout-heading"><label><span>VIDÉO PRINCIPALE DE CE LAYOUT</span><select value={mainVideoSource} onChange={event => setMainVideoSource(event.target.value as NonNullable<KartingSession['main_video_source']>)}><option value="auto">Automatique (locale puis YouTube)</option><option value="session">Vidéo embarquée de la session</option><option value="youtube">Source YouTube</option></select></label><button className="secondary small" onClick={() => saveLayoutConfiguration(stepYoutubeUrl)} disabled={savingOverlay || !sessionLayoutReady}>{savingOverlay ? 'Enregistrement…' : layoutScope === 'global' ? 'Enregistrer le layout global' : 'Enregistrer pour cette session'}</button></div>
                 <div className="overlay-layout-heading">
                   <select aria-label="Ajouter une mesure" value="" onChange={event => {
                     const metric = event.target.value;
                     if (!metric) return;
                     const definition = OVERLAY_METRICS.find(item => item.id === metric);
-                    if (!definition || overlayLayout.some(widget => widget.metric === metric)) return;
+                    if (!definition || overlayLayout.some(widget => (widget.type === undefined || widget.type === 'widget') && widget.metric === metric)) return;
                     setOverlayLayout(current => [...current, { id: `${metric}-${Date.now()}`, metric, x: 120, y: 120 + current.length * 80, width: 280, height: 110, size: 40, color: '#ffffff', visible: true, show_label: true, show_unit: true, background: true, variant: metric === 'speed' ? 'speedometer' : metric === 'rpm' ? 'bar' : 'value' }]);
                     event.target.value = '';
-                  }}><option value="">Ajouter une mesure…</option>{OVERLAY_METRICS.filter(metric => !overlayLayout.some(widget => widget.metric === metric.id)).map(metric => <option key={metric.id} value={metric.id}>{metric.label}</option>)}</select>
+                  }}><option value="">Ajouter une mesure…</option>{OVERLAY_METRICS.filter(metric => !overlayLayout.some(widget => (widget.type === undefined || widget.type === 'widget') && widget.metric === metric.id)).map(metric => <option key={metric.id} value={metric.id}>{metric.label}</option>)}</select>
                 </div>
-                <div className="overlay-widget-list">{overlayLayout.map(widget => <div className={`overlay-widget-row ${selectedWidgetId === widget.id ? 'active' : ''}`} key={widget.id} onClick={() => setSelectedWidgetId(widget.id)}>
+                <div className="overlay-widget-list">{overlayLayout.filter((item): item is OverlayMetricWidget => item.type === undefined || item.type === 'widget').map(widget => <div className={`overlay-widget-row ${selectedWidgetId === widget.id ? 'active' : ''}`} key={widget.id} onClick={() => setSelectedWidgetId(widget.id)}>
                   <label><span>MESURE</span><select value={widget.metric} onChange={event => setOverlayLayout(current => current.map(item => item.id === widget.id ? { ...item, metric: event.target.value } : item))}>{OVERLAY_METRICS.map(metric => <option key={metric.id} value={metric.id}>{metric.label}</option>)}</select></label>
                   <label><span>X</span><input type="number" min="0" max="1920" value={widget.x} onChange={event => setOverlayLayout(current => current.map(item => item.id === widget.id ? { ...item, x: Number(event.target.value) } : item))} /></label>
                   <label><span>Y</span><input type="number" min="0" max="1080" value={widget.y} onChange={event => setOverlayLayout(current => current.map(item => item.id === widget.id ? { ...item, y: Number(event.target.value) } : item))} /></label>
@@ -708,7 +855,7 @@ function App() {
                   <label><span>HAUTEUR</span><input type="number" min="40" max="360" value={widget.height ?? 110} onChange={event => setOverlayLayout(current => current.map(item => item.id === widget.id ? { ...item, height: Number(event.target.value) } : item))} /></label>
                   <label><span>TAILLE TEXTE</span><input type="number" min="8" max="128" value={widget.size} onChange={event => setOverlayLayout(current => current.map(item => item.id === widget.id ? { ...item, size: Number(event.target.value) } : item))} /></label>
                   <label><span>COULEUR</span><input type="color" value={widget.color} onChange={event => setOverlayLayout(current => current.map(item => item.id === widget.id ? { ...item, color: event.target.value } : item))} /></label>
-                  <label><span>STYLE</span><select value={widget.variant ?? 'value'} onChange={event => setOverlayLayout(current => current.map(item => item.id === widget.id ? { ...item, variant: event.target.value as OverlayWidget['variant'] } : item))}><option value="value">Valeur</option><option value="speedometer">Compteur</option><option value="arc">Arc</option><option value="radial">Radial</option><option value="digital">Numérique</option><option value="compass">Boussole</option><option value="bar">Barre</option><option value="chart">Graphique</option><option value="asi">Jauge segmentée</option></select></label>
+                  <label><span>STYLE</span><select value={widget.variant ?? 'value'} onChange={event => setOverlayLayout(current => current.map(item => item.id === widget.id ? { ...item, variant: event.target.value as OverlayMetricWidget['variant'] } : item))}><option value="value">Valeur</option><option value="speedometer">Compteur</option><option value="arc">Arc</option><option value="radial">Radial</option><option value="digital">Numérique</option><option value="compass">Boussole</option><option value="bar">Barre</option><option value="chart">Graphique</option><option value="asi">Jauge segmentée</option></select></label>
                   <label className="overlay-widget-visible"><input type="checkbox" checked={widget.visible} disabled={widget.visible && overlayLayout.filter(item => item.visible).length <= 1} onChange={event => setOverlayLayout(current => current.map(item => item.id === widget.id ? { ...item, visible: event.target.checked } : item))} /><span>Visible</span></label>
                   <label className="overlay-widget-visible"><input type="checkbox" checked={widget.show_label !== false} onChange={event => setOverlayLayout(current => current.map(item => item.id === widget.id ? { ...item, show_label: event.target.checked } : item))} /><span>Libellé</span></label>
                   <label className="overlay-widget-visible"><input type="checkbox" checked={widget.show_unit !== false} onChange={event => setOverlayLayout(current => current.map(item => item.id === widget.id ? { ...item, show_unit: event.target.checked } : item))} /><span>Unité</span></label>
@@ -716,6 +863,7 @@ function App() {
                   <button className="text-button danger" disabled={overlayLayout.length <= 1} onClick={() => setOverlayLayout(current => current.filter(item => item.id !== widget.id))}>Supprimer</button>
                 </div>)}</div>
                 <button className="text-button" onClick={() => setOverlayLayout(DEFAULT_OVERLAY_LAYOUT.map(widget => ({ ...widget })))}>Réinitialiser le layout</button>
+                </>}
                 </>}
               </div>
             </div>
@@ -749,7 +897,7 @@ function App() {
         </button>
       </div> : <div className="content-wrap">
         <button className="text-button mb-4" onClick={() => setActiveView('settings')}>← Retour aux paramètres</button>
-        <KartingGlobalOverlayLayoutEditor layout={overlayLayout} onLayoutChange={setOverlayLayout} mainVideoSource={mainVideoSource} onMainVideoSourceChange={setMainVideoSource} selected={selected} youtubeUrl={youtubeSourceUrl} telemetryPoints={telemetryPoints} offsetSeconds={Number(overlayOffset) || 0} onTelemetryValues={handlePreviewTelemetry} saving={savingOverlay} onSave={() => void saveGlobalLayoutOnly()} onBack={() => setActiveView('settings')} />
+      {globalLayoutLoading ? <p role="status">Chargement du layout global…</p> : globalLayoutLoadError ? <div role="alert" className="grid gap-3"><p>Chargement du layout global impossible : {globalLayoutLoadError}</p><button className="secondary small w-fit" onClick={() => setGlobalLayoutRetry(value => value + 1)}>Réessayer</button></div> : <KartingGlobalOverlayLayoutEditor layout={globalLayoutDraft.overlay_layout} onLayoutChange={layout => setGlobalLayoutDraft(current => ({ ...current, overlay_layout: layout }))} mainVideoSource={globalLayoutDraft.main_video_source} onMainVideoSourceChange={source => setGlobalLayoutDraft(current => ({ ...current, main_video_source: source }))} telemetryPoints={telemetryPoints} saving={savingOverlay} onSave={(layout, source) => saveGlobalLayoutOnly(layout, source)} onBack={() => setActiveView('settings')} onToast={setToast} />}
       </div>}
     </main>
     {uploadOpen && selected && <div className="modal-backdrop" onClick={() => setUploadOpen(false)}><div className="upload-modal" onClick={e => e.stopPropagation()}><button className="modal-close icon-button" onClick={() => setUploadOpen(false)}>×</button><div className="action-icon red"><SquarePlay size={19} /></div><div className="eyebrow">YOUTUBE · PUBLICATION</div><h2>{uploadSourceUrl ? 'Exporter et publier' : 'Préparer l’envoi'}</h2><p className="modal-sub">{uploadSourceUrl ? 'La vidéo YouTube source sera téléchargée, incrustée selon le layout et la synchronisation choisis, puis publiée sur la chaîne autorisée.' : 'La vidéo incrustée sera envoyée sur la chaîne autorisée.'}</p><label>Titre<input value={youtubeTitle} onChange={e => setYoutubeTitle(e.target.value)} maxLength={100} /></label><label>Description<textarea value={youtubeDescription} onChange={e => setYoutubeDescription(e.target.value)} rows={4} maxLength={5000} placeholder="Ajoute un contexte à ce run…" /></label><label>Visibilité<select value={youtubePrivacy} onChange={e => setYoutubePrivacy(e.target.value)}><option value="private">Privée</option><option value="unlisted">Non répertoriée</option><option value="public">Publique</option></select></label><div className="modal-actions"><button className="secondary" onClick={() => setUploadOpen(false)}>Annuler</button><button className="primary" onClick={() => upload(uploadSourceUrl)}><Upload size={15} /> {uploadSourceUrl ? 'Lancer l’export et l’envoi' : 'Mettre en file d’envoi'}</button></div></div></div>}

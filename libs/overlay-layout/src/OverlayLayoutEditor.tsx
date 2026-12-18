@@ -1693,6 +1693,7 @@ export function OverlayLayoutEditor({
                   } else if (item.variant && item.variant !== 'value') {
                     itemPreview = services.renderMetricPreview?.({
                       metric: item.metric,
+                      name: item.name,
                       value,
                       unit,
                       showUnit: item.showUnit !== false,
@@ -1750,6 +1751,7 @@ export function OverlayLayoutEditor({
                     itemPreview =
                       services.renderMetricPreview({
                         metric: item.metric,
+                        name: item.name,
                         value,
                         unit,
                         showUnit: item.showUnit !== false,

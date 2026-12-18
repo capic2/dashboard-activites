@@ -13,7 +13,10 @@ import type {
   TelemetryPoint,
   KartingSession,
 } from './api';
-import { OVERLAY_METRICS } from './YoutubeOverlayPreview';
+import {
+  normalizedMetricValue,
+  OVERLAY_METRICS,
+} from './YoutubeOverlayPreview';
 
 type Props = {
   layout: OverlayWidget[];
@@ -212,27 +215,9 @@ function getKartingMetricValue(
 ) {
   const metric = OVERLAY_METRICS.find((item) => item.id === metricId);
   if (!metric || !point?.values) return null;
-  const normalize = (name: string) =>
-    name
-      .toLowerCase()
-      .replaceAll('_', ' ')
-      .replaceAll('-', ' ')
-      .replace(/\s+/gu, ' ')
-      .trim();
-  const key = Object.keys(point.values).find(
-    (name) =>
-      point.values?.[name] !== '' &&
-      metric.keys.some((candidate) => normalize(candidate) === normalize(name))
-  );
-  if (!key) return null;
-  const raw = point.values[key];
-  const value =
-    typeof raw === 'number'
-      ? metric.factor === 3.6 && key.toLowerCase().includes('km')
-        ? raw
-        : raw * metric.factor
-      : raw;
-  return [value, metric.unit] as [number | string, string];
+  const metricValue = normalizedMetricValue(point.values, metricId);
+  if (metricValue.value == null) return null;
+  return [metricValue.value, metric.unit] as [number | string, string];
 }
 
 const labels: Record<string, string> = {
@@ -369,6 +354,7 @@ export function GlobalOverlayLayoutEditor({
             getKartingMetricValue(point, metric),
           renderMetricPreview: ({
             metric,
+            name,
             value,
             unit,
             showUnit,
@@ -381,13 +367,16 @@ export function GlobalOverlayLayoutEditor({
               metric,
               variant as OverlayMetricWidget['variant']
             );
+            const metricLabel =
+              name ??
+              OVERLAY_METRICS.find((item) => item.id === metric)?.label ??
+              metric;
             if (resolvedVariant === 'value') {
               return (
                 <div className="min-w-0">
                   {showLabel && (
                     <span className="block truncate text-[10px] font-semibold uppercase tracking-wide text-slate-300">
-                      {OVERLAY_METRICS.find((item) => item.id === metric)
-                        ?.label ?? metric}
+                      {metricLabel}
                     </span>
                   )}
                   <span
@@ -412,8 +401,7 @@ export function GlobalOverlayLayoutEditor({
                     className="block truncate font-semibold uppercase tracking-wide text-slate-300"
                     style={{ fontSize: '0.35em' }}
                   >
-                    {OVERLAY_METRICS.find((item) => item.id === metric)
-                      ?.label ?? metric}
+                    {metricLabel}
                   </span>
                 )}
                 <div className="min-h-0 w-full flex-1">

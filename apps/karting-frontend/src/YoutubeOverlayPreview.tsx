@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout/reader';
+import {
+  KARTING_OVERLAY_CANVAS,
+  overlayWidgetGeometry,
+} from './overlayGeometry';
 import type {
   FlightTelemetryIconLayout,
   FlightTelemetryLayoutItem,
@@ -9,8 +13,6 @@ import type {
   TelemetryWidgetVariant,
 } from '@dashboard-activites/overlay-layout';
 import type { OverlayWidget, TelemetryPoint } from './api';
-
-const KARTING_OVERLAY_CANVAS = { width: 1920, height: 1080 } as const;
 
 type Player = {
   destroy: () => void;
@@ -490,21 +492,11 @@ export function YoutubeOverlayPreview({
   const readerLayout = useMemo(
     (): FlightTelemetryLayoutItem[] =>
       layout.map((widget) => {
-        const width = widget.width ?? Math.max(180, widget.size * 3.2);
-        const height = widget.height ?? widget.size + 42;
+        const geometry = overlayWidgetGeometry(widget);
         const base = {
           id: widget.id,
           name: widget.name,
-          x: Math.max(
-            0,
-            Math.min(KARTING_OVERLAY_CANVAS.width - width, widget.x)
-          ),
-          y: Math.max(
-            0,
-            Math.min(KARTING_OVERLAY_CANVAS.height - height, widget.y)
-          ),
-          width,
-          height,
+          ...geometry,
           visible: widget.visible,
           color: widget.color,
           transparent: widget.background === false,
@@ -566,8 +558,8 @@ export function YoutubeOverlayPreview({
     if (!editable) return null;
     const widget = layout.find((candidate) => candidate.id === item.id);
     if (!widget) return null;
-    const boxWidth = widget.width ?? Math.max(180, widget.size * 3.2);
-    const boxHeight = widget.height ?? widget.size + 42;
+    const { width: boxWidth, height: boxHeight } =
+      overlayWidgetGeometry(widget);
     const label =
       widget.type === 'widget'
         ? (OVERLAY_METRICS.find((metric) => metric.id === widget.metric)

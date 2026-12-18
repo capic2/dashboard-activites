@@ -17,6 +17,7 @@ import {
   normalizedMetricValue,
   OVERLAY_METRICS,
 } from './YoutubeOverlayPreview';
+import { overlayWidgetGeometry } from './overlayGeometry';
 
 type Props = {
   layout: OverlayWidget[];
@@ -54,12 +55,10 @@ function metricMaximum(metricId: string) {
 
 function toEditorLayout(layout: OverlayWidget[]): FlightTelemetryLayoutItem[] {
   return layout.map((widget) => {
+    const geometry = overlayWidgetGeometry(widget);
     const base = {
       id: widget.id,
-      x: widget.x,
-      y: widget.y,
-      width: widget.width ?? 280,
-      height: widget.height ?? 110,
+      ...geometry,
       visible: widget.visible,
       name: widget.name,
       fontSize: widget.size,

@@ -84,7 +84,11 @@ jobs:
           stack_url="https://portainer.capic.ignorelist.com/api/stacks/${PORTAINER_STACK_ID}?endpointId=2"
           stack_json="$(curl --fail --silent --show-error \
             --header "X-API-Key: $PORTAINER_API_KEY" "$stack_url")"
-          stack_env="$(jq -c '.Env // []' <<< "$stack_json")"
+          stack_env="$(jq -c '
+            (.Env // [])
+            | map(select(.name != "KARTING_MEDIA_HOST_DIR"))
+            + [{"name":"KARTING_MEDIA_HOST_DIR","value":"/media/nas/DS211_Synology_2/karting"}]
+          ' <<< "$stack_json")"
           jq -n \
             --rawfile compose docker-compose.yml \
             --argjson env "$stack_env" \

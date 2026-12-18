@@ -42,6 +42,7 @@ BACKEND_USE_FAKE_REDIS=true
 BACKEND_JOB_QUEUE_BACKEND=thread
 BACKEND_SCHEDULER_ENABLED=false
 KARTING_DATABASE_URL=sqlite:///$data_root/karting/data/karting.db
+KARTING_MEDIA_HOST_DIR=$data_root/karting/media
 KARTING_MEDIA_ROOT=$data_root/karting/media
 KARTING_IMPORT_ROOT=$data_root/karting/data/imports
 KARTING_OUTPUT_ROOT=$data_root/karting/videos
@@ -51,6 +52,11 @@ YOUTUBE_REDIRECT_URI=http://localhost:15174/api/youtube/callback
 ENV
   chmod 600 "$env_file"
   echo "Created a private local .env with fresh dashboard credentials."
+fi
+
+if ! grep -Eq '^[[:space:]]*(export[[:space:]]+)?KARTING_MEDIA_HOST_DIR[[:space:]]*=' "$env_file"; then
+  printf '\nKARTING_MEDIA_HOST_DIR=${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/karting/media\n' >> "$env_file"
+  echo "Migrated the existing Karting media mount into KARTING_MEDIA_HOST_DIR."
 fi
 
 mkdir -p \

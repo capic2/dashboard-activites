@@ -50,7 +50,7 @@ x-activity-volumes: &activity-volumes
   - ${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/parapente/db:/app/db
   - ${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/parapente/media:/app/parapente
   - ${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/karting/data:/data
-  - ${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/karting/media:/media/karting
+  - ${KARTING_MEDIA_HOST_DIR:-${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/karting/media}:/media/karting
   - ${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/karting/videos:/outputs
 
 x-worker-defaults: &worker-defaults

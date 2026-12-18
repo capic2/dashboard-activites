@@ -346,7 +346,7 @@ export function OverlayLayoutReader({
             const formattedValue =
               metricValue?.displayValue ??
               formatTelemetryValue(metricValue?.value, '—', metric === 'speed');
-            const metricLabel = metricValue?.label ?? item.name ?? metric;
+            const metricLabel = item.name ?? metricValue?.label ?? metric;
             const isInteractive =
               !editable &&
               item.variant !== 'force_rose' &&

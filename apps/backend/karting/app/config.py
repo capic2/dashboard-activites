@@ -28,7 +28,7 @@ class Settings:
     youtube_redirect_uri: str = os.getenv(
         "YOUTUBE_REDIRECT_URI", "http://localhost:5174/api/youtube/callback"
     )
-    overlay_root: Path = Path(os.getenv("GOPRO_OVERLAY_ROOT", "/opt/gopro-overlay"))
+    overlay_root: Path = Path("/app/gopro-overlay")
     frontend_origin: str = os.getenv("KARTING_FRONTEND_ORIGIN", "http://localhost:5174")
 
 

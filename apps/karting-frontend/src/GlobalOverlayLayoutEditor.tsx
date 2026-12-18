@@ -3,6 +3,7 @@ import {
   OverlayLayoutEditor,
   TelemetrySpeedometer,
   formatTelemetryValue,
+  resolveOverlayLayoutGeometry,
   type FlightTelemetryLayoutItem,
   type OverlayLayoutEditorTelemetryData,
   type TelemetryLayout,
@@ -54,12 +55,13 @@ function metricMaximum(metricId: string) {
 
 function toEditorLayout(layout: OverlayWidget[]): FlightTelemetryLayoutItem[] {
   return layout.map((widget) => {
+    const { x, y, width, height } = resolveOverlayLayoutGeometry(widget);
     const base = {
       id: widget.id,
-      x: widget.x,
-      y: widget.y,
-      width: widget.width ?? 280,
-      height: widget.height ?? 110,
+      x,
+      y,
+      width,
+      height,
       visible: widget.visible,
       name: widget.name,
       fontSize: widget.size,

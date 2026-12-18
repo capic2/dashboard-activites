@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout';
+import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout/reader';
 import type {
   FlightTelemetryIconLayout,
   FlightTelemetryLayoutItem,
@@ -9,6 +9,8 @@ import type {
   TelemetryWidgetVariant,
 } from '@dashboard-activites/overlay-layout';
 import type { OverlayWidget, TelemetryPoint } from './api';
+
+const KARTING_OVERLAY_CANVAS = { width: 1920, height: 1080 } as const;
 
 type Player = {
   destroy: () => void;
@@ -267,7 +269,7 @@ function interpolateValues(
   return values;
 }
 
-function normalizedMetricValue(
+export function normalizedMetricValue(
   values: Record<string, number | string>,
   metricId: string
 ): OverlayMetricValue {
@@ -442,8 +444,12 @@ export function YoutubeOverlayPreview({
   const updatePosition = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const active = drag.current;
     if (!active || active.pointerId !== event.pointerId) return;
-    const dx = ((event.clientX - active.startX) / active.canvasWidth) * 1920;
-    const dy = ((event.clientY - active.startY) / active.canvasHeight) * 1080;
+    const dx =
+      ((event.clientX - active.startX) / active.canvasWidth) *
+      KARTING_OVERLAY_CANVAS.width;
+    const dy =
+      ((event.clientY - active.startY) / active.canvasHeight) *
+      KARTING_OVERLAY_CANVAS.height;
     onLayoutChange?.(
       layout.map((widget) => {
         if (widget.id !== active.id) return widget;
@@ -458,13 +464,20 @@ export function YoutubeOverlayPreview({
           x: Math.round(
             Math.max(
               0,
-              Math.min(1920 - (widget.width ?? active.width), active.x + dx)
+              Math.min(
+                KARTING_OVERLAY_CANVAS.width - (widget.width ?? active.width),
+                active.x + dx
+              )
             )
           ),
           y: Math.round(
             Math.max(
               0,
-              Math.min(1080 - (widget.height ?? active.height), active.y + dy)
+              Math.min(
+                KARTING_OVERLAY_CANVAS.height -
+                  (widget.height ?? active.height),
+                active.y + dy
+              )
             )
           ),
         };
@@ -481,8 +494,15 @@ export function YoutubeOverlayPreview({
         const height = widget.height ?? widget.size + 42;
         const base = {
           id: widget.id,
-          x: Math.max(0, Math.min(1920 - width, widget.x)),
-          y: Math.max(0, Math.min(1080 - height, widget.y)),
+          name: widget.name,
+          x: Math.max(
+            0,
+            Math.min(KARTING_OVERLAY_CANVAS.width - width, widget.x)
+          ),
+          y: Math.max(
+            0,
+            Math.min(KARTING_OVERLAY_CANVAS.height - height, widget.y)
+          ),
           width,
           height,
           visible: widget.visible,
@@ -570,8 +590,8 @@ export function YoutubeOverlayPreview({
               pointerId: event.pointerId,
               startX: event.clientX,
               startY: event.clientY,
-              x: widget.x,
-              y: widget.y,
+              x: item.x,
+              y: item.y,
               width: boxWidth,
               height: boxHeight,
               canvasWidth: bounds.width,
@@ -691,6 +711,7 @@ export function YoutubeOverlayPreview({
           <OverlayLayoutReader
             layout={readerLayout}
             metricValues={metricValues}
+            canvas={KARTING_OVERLAY_CANVAS}
             editable={editable}
             selectedItemId={selectedWidgetId}
             onItemSelect={onWidgetSelect}

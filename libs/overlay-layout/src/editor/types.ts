@@ -77,6 +77,7 @@ export interface OverlayLayoutEditorServices {
   onToast?: (message: string) => void;
   renderMetricPreview?: (args: {
     metric: string;
+    name?: string;
     value: number | string | null | undefined;
     unit: string;
     showUnit: boolean;

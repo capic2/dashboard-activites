@@ -91,15 +91,70 @@ export function OverlayLayoutReader({
     )
   );
   const longPressTimer = useRef<number | null>(null);
-  const longPressTriggered = useRef(false);
+  const longPressTriggered = useRef<string | null>(null);
+  const activeLongPress = useRef<{
+    pointerId: number;
+    itemId: string;
+    metric: string;
+  } | null>(null);
+  const editableRef = useRef(editable);
+  const layoutRef = useRef(layout);
+  const cycleMetricsRef = useRef(cycleMetrics);
+  const metricValuesRef = useRef(metricValues);
+  editableRef.current = editable;
+  layoutRef.current = layout;
+  cycleMetricsRef.current = cycleMetrics;
+  metricValuesRef.current = metricValues;
+  const configuredMetrics = useRef(
+    Object.fromEntries(
+      layout
+        .filter((item) => item.type === 'widget')
+        .map((item) => [item.id, item.metric])
+    )
+  );
   useEffect(() => {
-    setSelectedMetrics(
-      Object.fromEntries(
-        layout
-          .filter((item) => item.type === 'widget')
-          .map((item) => [item.id, item.metric])
-      )
+    const nextConfiguredMetrics = Object.fromEntries(
+      layout
+        .filter((item) => item.type === 'widget')
+        .map((item) => [item.id, item.metric])
     );
+    const activeHold = activeLongPress.current;
+    if (activeHold) {
+      const currentItem = layout.find(
+        (
+          candidate
+        ): candidate is Extract<
+          FlightTelemetryLayoutItem,
+          { type: 'widget' }
+        > => candidate.type === 'widget' && candidate.id === activeHold.itemId
+      );
+      if (
+        !currentItem ||
+        currentItem.visible === false ||
+        currentItem.metric !== activeHold.metric ||
+        currentItem.longPressAction !== 'cycle_metric' ||
+        currentItem.variant === 'force_rose'
+      ) {
+        if (longPressTimer.current !== null)
+          window.clearTimeout(longPressTimer.current);
+        longPressTimer.current = null;
+        activeLongPress.current = null;
+        longPressTriggered.current = null;
+      }
+    }
+    const previousConfiguredMetrics = configuredMetrics.current;
+    configuredMetrics.current = nextConfiguredMetrics;
+    setSelectedMetrics((current) => {
+      const next = Object.fromEntries(
+        Object.entries(nextConfiguredMetrics).map(([id, metric]) => [
+          id,
+          previousConfiguredMetrics[id] === metric
+            ? (current[id] ?? metric)
+            : metric,
+        ])
+      );
+      return next;
+    });
   }, [layout]);
 
   useEffect(
@@ -117,17 +172,36 @@ export function OverlayLayoutReader({
     }
   };
 
+  const clearLongPressHold = (pointerId: number) => {
+    if (activeLongPress.current?.pointerId !== pointerId) return;
+    clearLongPressTimer();
+    activeLongPress.current = null;
+  };
+
+  useEffect(() => {
+    if (!editable) return;
+    clearLongPressTimer();
+    activeLongPress.current = null;
+    longPressTriggered.current = null;
+  }, [editable]);
+
   const cycleMetric = (
     item: Extract<FlightTelemetryLayoutItem, { type: 'widget' }>
   ) => {
-    if (!cycleMetrics.length) return;
-    const currentMetric = selectedMetrics[item.id] ?? item.metric;
-    const currentIndex = cycleMetrics.indexOf(currentMetric);
-    const nextMetric =
-      cycleMetrics[
-        (currentIndex + 1 + cycleMetrics.length) % cycleMetrics.length
-      ];
-    setSelectedMetrics((current) => ({ ...current, [item.id]: nextMetric }));
+    setSelectedMetrics((current) => {
+      const availableMetrics =
+        cycleMetricsRef.current.length > 0
+          ? cycleMetricsRef.current
+          : Object.keys(metricValuesRef.current);
+      if (!availableMetrics.length) return current;
+      const currentMetric = current[item.id] ?? item.metric;
+      const currentIndex = availableMetrics.indexOf(currentMetric);
+      const nextMetric =
+        availableMetrics[
+          (currentIndex + 1 + availableMetrics.length) % availableMetrics.length
+        ];
+      return { ...current, [item.id]: nextMetric };
+    });
   };
 
   return (
@@ -272,65 +346,28 @@ export function OverlayLayoutReader({
             const formattedValue =
               metricValue?.displayValue ??
               formatTelemetryValue(metricValue?.value, '—', metric === 'speed');
+            const metricLabel = item.name ?? metricValue?.label ?? metric;
             const isInteractive =
               !editable &&
               item.variant !== 'force_rose' &&
               (clickAction === 'cycle_metric' ||
                 longPressAction === 'cycle_metric');
-            content = (
-              <button
-                type="button"
-                tabIndex={isInteractive || editable ? 0 : -1}
-                aria-label={
-                  metricValue?.accessibleLabel ??
-                  `${metricValue?.label ?? metric} ${item.valuePrefix ?? ''}${formattedValue}${item.showUnit === false || !metricValue?.unit ? '' : ` ${metricValue.unit}`}${isInteractive ? `. ${changeMetricLabel}` : ''}`
-                }
-                className={`flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border px-[4%] py-[3%] text-left text-white ${isInteractive ? 'pointer-events-auto' : ''} ${backgroundColor ? 'shadow-lg backdrop-blur-sm' : 'bg-transparent'} ${isInteractive ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400' : 'cursor-default'} ${item.border ? 'border-white/25' : 'border-transparent'}`}
-                style={{
-                  ...commonCardStyle,
-                  textAlign: item.valueAlign ?? 'left',
-                  fontSize: `${((item.fontSize ?? 32) / canvas.width) * 100}cqw`,
-                }}
-                onPointerDown={() => {
-                  longPressTriggered.current = false;
-                  clearLongPressTimer();
-                  if (!editable && longPressAction === 'cycle_metric') {
-                    longPressTimer.current = window.setTimeout(() => {
-                      longPressTriggered.current = true;
-                      cycleMetric(item);
-                    }, 550);
-                  }
-                }}
-                onPointerLeave={clearLongPressTimer}
-                onPointerUp={clearLongPressTimer}
-                onPointerCancel={clearLongPressTimer}
-                onClick={() => {
-                  clearLongPressTimer();
-                  if (editable) {
-                    onItemSelect?.(item.id);
-                    return;
-                  }
-                  if (longPressTriggered.current) {
-                    longPressTriggered.current = false;
-                    return;
-                  }
-                  if (clickAction === 'cycle_metric') cycleMetric(item);
-                }}
-              >
-                {item.showLabel === true ||
-                (isValueVariant && item.showLabel !== false) ? (
+            const widgetContents = (
+              <>
+                {item.showLabel === false ? null : (
                   <span
                     className="block truncate font-semibold uppercase tracking-wide text-slate-300"
                     style={{ fontSize: '0.35em' }}
                   >
-                    {metricValue?.label ?? item.name ?? metric}
+                    {metricLabel}
                   </span>
-                ) : null}
+                )}
                 {item.variant && item.variant !== 'value' ? (
                   <div className="min-h-0 w-full flex-1">
                     <TelemetrySpeedometer
                       metric={metric}
                       value={metricValue?.value}
+                      displayValue={metricValue?.displayValue}
                       unit={
                         item.showUnit === false ? '' : (metricValue?.unit ?? '')
                       }
@@ -361,8 +398,127 @@ export function OverlayLayoutReader({
                     ) : null}
                   </span>
                 ) : null}
-              </button>
+              </>
             );
+            const widgetClassName = `flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border px-[4%] py-[3%] text-left text-white ${isInteractive ? 'pointer-events-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400' : 'cursor-default'} ${backgroundColor ? 'shadow-lg backdrop-blur-sm' : 'bg-transparent'} ${item.border ? 'border-white/25' : 'border-transparent'}`;
+            const widgetStyle: CSSProperties = {
+              ...commonCardStyle,
+              textAlign: item.valueAlign ?? 'left',
+              fontSize: `${((item.fontSize ?? 32) / canvas.width) * 100}cqw`,
+            };
+            content =
+              isInteractive || editable ? (
+                <div
+                  className={`${widgetClassName} relative`}
+                  style={widgetStyle}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="flex h-full w-full min-h-0 min-w-0 flex-col"
+                  >
+                    {widgetContents}
+                  </div>
+                  <button
+                    type="button"
+                    tabIndex={0}
+                    aria-label={
+                      metricValue?.accessibleLabel ??
+                      `${metricLabel} ${item.valuePrefix ?? ''}${formattedValue}${item.showUnit === false || !metricValue?.unit ? '' : ` ${metricValue.unit}`}${isInteractive ? `. ${changeMetricLabel}` : ''}`
+                    }
+                    className="absolute inset-0 z-10 cursor-pointer rounded-lg border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                    onPointerDown={(event) => {
+                      if (
+                        activeLongPress.current &&
+                        activeLongPress.current.pointerId !== event.pointerId
+                      )
+                        return;
+                      longPressTriggered.current = null;
+                      clearLongPressTimer();
+                      if (!editable && longPressAction === 'cycle_metric') {
+                        activeLongPress.current = {
+                          pointerId: event.pointerId,
+                          itemId: item.id,
+                          metric: item.metric,
+                        };
+                        longPressTimer.current = window.setTimeout(() => {
+                          if (editableRef.current) return;
+                          const activeHold = activeLongPress.current;
+                          if (
+                            !activeHold ||
+                            activeHold.pointerId !== event.pointerId ||
+                            activeHold.itemId !== item.id
+                          )
+                            return;
+                          const currentItem = layoutRef.current.find(
+                            (
+                              candidate
+                            ): candidate is Extract<
+                              FlightTelemetryLayoutItem,
+                              { type: 'widget' }
+                            > =>
+                              candidate.type === 'widget' &&
+                              candidate.id === item.id
+                          );
+                          if (
+                            !currentItem ||
+                            currentItem.visible === false ||
+                            currentItem.metric !== item.metric ||
+                            currentItem.longPressAction !== 'cycle_metric' ||
+                            currentItem.variant === 'force_rose'
+                          )
+                            return;
+                          longPressTriggered.current = item.id;
+                          cycleMetric(currentItem);
+                        }, 550);
+                      }
+                    }}
+                    onPointerLeave={(event) =>
+                      clearLongPressHold(event.pointerId)
+                    }
+                    onPointerUp={(event) => clearLongPressHold(event.pointerId)}
+                    onPointerCancel={(event) =>
+                      clearLongPressHold(event.pointerId)
+                    }
+                    onClick={(event) => {
+                      if (
+                        event.detail > 0 &&
+                        activeLongPress.current &&
+                        activeLongPress.current.itemId !== item.id
+                      )
+                        return;
+                      if (event.detail > 0) clearLongPressTimer();
+                      if (editable) {
+                        onItemSelect?.(item.id);
+                        return;
+                      }
+                      if (
+                        event.detail > 0 &&
+                        longPressTriggered.current === item.id
+                      ) {
+                        longPressTriggered.current = null;
+                        return;
+                      }
+                      if (clickAction === 'cycle_metric') cycleMetric(item);
+                      else if (
+                        event.detail === 0 &&
+                        longPressAction === 'cycle_metric'
+                      )
+                        cycleMetric(item);
+                    }}
+                  />
+                </div>
+              ) : (
+                <figure
+                  className={`m-0 ${widgetClassName}`}
+                  style={widgetStyle}
+                >
+                  <figcaption className="sr-only">
+                    {metricValue?.accessibleLabel ??
+                      `${metricLabel} ${item.valuePrefix ?? ''}${formattedValue}${item.showUnit === false || !metricValue?.unit ? '' : ` ${metricValue.unit}`}`}
+                  </figcaption>
+                  {widgetContents}
+                </figure>
+              );
           }
 
           let outline: string | undefined;

@@ -68,7 +68,7 @@ describe('FlightTelemetryOverlay', () => {
     );
 
     expect(
-      screen.getByRole('button', { name: /Force totale : 1\.23 G/u })
+      screen.getByText(/Rose des forces\. Force totale : 1\.23 G/u)
     ).toBeInTheDocument();
     expect(
       container.querySelector('svg[viewBox="0 0 100 100"]')
@@ -153,7 +153,7 @@ describe('FlightTelemetryOverlay', () => {
       />
     );
 
-    const widget = screen.getByRole('button');
+    const widget = screen.getByRole('button').parentElement;
     expect(widget).toHaveClass('bg-transparent');
     expect(widget).not.toHaveClass('backdrop-blur-sm');
     expect(widget).not.toHaveClass('hover:bg-slate-900');
@@ -238,7 +238,9 @@ describe('FlightTelemetryOverlay', () => {
       />
     );
 
-    expect(screen.getByRole('button')).toHaveClass('backdrop-blur-sm');
+    expect(screen.getByRole('button').parentElement).toHaveClass(
+      'backdrop-blur-sm'
+    );
   });
   it('renders metric labels by default in the final overlay', () => {
     render(

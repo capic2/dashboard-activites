@@ -10,6 +10,7 @@ import { TelemetrySpeedometer } from './TelemetrySpeedometer';
 import { formatTelemetryValue } from './telemetryMetrics';
 import {
   DEFAULT_OVERLAY_CANVAS,
+  resolveOverlayLayoutGeometry,
   type OverlayLayoutSize,
 } from './layoutGeometry';
 import type { FlightTelemetryLayoutItem } from './layout/types';
@@ -236,11 +237,12 @@ export function OverlayLayoutReader({
       {layout
         .filter((item) => item.visible !== false)
         .map((item) => {
+          const geometry = resolveOverlayLayoutGeometry(item, canvas);
           const boxStyle: CSSProperties = {
-            left: `${(item.x / canvas.width) * 100}%`,
-            top: `${(item.y / canvas.height) * 100}%`,
-            width: `${((item.width ?? 0) / canvas.width) * 100}%`,
-            height: `${((item.height ?? 0) / canvas.height) * 100}%`,
+            left: `${(geometry.x / canvas.width) * 100}%`,
+            top: `${(geometry.y / canvas.height) * 100}%`,
+            width: `${(geometry.width / canvas.width) * 100}%`,
+            height: `${(geometry.height / canvas.height) * 100}%`,
           };
           const backgroundColor = itemBackground(item);
           const commonCardStyle: CSSProperties = {
@@ -539,7 +541,7 @@ export function OverlayLayoutReader({
               }}
             >
               {content}
-              {editable ? renderItemControls?.(item) : null}
+              {editable ? renderItemControls?.(geometry) : null}
             </div>
           );
         })}

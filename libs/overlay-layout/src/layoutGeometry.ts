@@ -14,6 +14,43 @@ export interface OverlayLayoutSize {
   height: number;
 }
 
+export const DEFAULT_OVERLAY_ELEMENT_SIZE = { width: 280, height: 110 } as const;
+
+/** Resolve missing or invalid widget dimensions and keep the box inside its canvas. */
+export function resolveOverlayLayoutGeometry<T extends OverlayLayoutElement>(
+  element: T,
+  canvas: OverlayLayoutSize = DEFAULT_OVERLAY_CANVAS,
+  defaultSize: OverlayLayoutSize = DEFAULT_OVERLAY_ELEMENT_SIZE
+): T & Required<Pick<OverlayLayoutElement, 'x' | 'y' | 'width' | 'height'>> {
+  const resolveDimension = (
+    value: number | undefined,
+    fallback: number,
+    maximum: number
+  ) => {
+    const dimension =
+      value !== undefined && Number.isFinite(value) && value > 0
+        ? value
+        : fallback;
+    return Math.max(1, Math.min(maximum, dimension));
+  };
+  const width = resolveDimension(element.width, defaultSize.width, canvas.width);
+  const height = resolveDimension(
+    element.height,
+    defaultSize.height,
+    canvas.height
+  );
+  const x = Number.isFinite(element.x) ? element.x : 0;
+  const y = Number.isFinite(element.y) ? element.y : 0;
+
+  return {
+    ...element,
+    x: Math.max(0, Math.min(canvas.width - width, x)),
+    y: Math.max(0, Math.min(canvas.height - height, y)),
+    width,
+    height,
+  };
+}
+
 export type OverlayLayoutAlignment =
   | 'left'
   | 'centerX'

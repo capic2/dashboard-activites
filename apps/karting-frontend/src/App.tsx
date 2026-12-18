@@ -198,6 +198,8 @@ function SessionSummary({ session, telemetryPoints, connected }: { session: Kart
 function MediaWorkflow({ connected, onConnect, onToast, children }: { connected: boolean; onConnect: () => void; onToast: (message: string) => void; children: (youtubeUrl: string | null) => React.ReactNode }) {
   const [videos, setVideos] = useState<MediaVideo[]>([]);
   const [loadingVideos, setLoadingVideos] = useState(true);
+  const [mediaStepCollapsed, setMediaStepCollapsed] = useState(false);
+  const mediaStepContentRef = useRef<HTMLDivElement>(null);
   const [videosError, setVideosError] = useState('');
   const [selectedVideo, setSelectedVideo] = useState<MediaVideo | null>(null);
   const [title, setTitle] = useState('');
@@ -213,6 +215,11 @@ function MediaWorkflow({ connected, onConnect, onToast, children }: { connected:
   }, [onToast]);
   useEffect(() => { void refresh(); }, [refresh]);
   const uploadedVideos = videos.filter(video => video.upload?.status === 'uploaded' && video.upload.video_id);
+  const mediaStepComplete = !loadingVideos && uploadedVideos.length > 0;
+  useEffect(() => {
+    if (!mediaStepComplete) setMediaStepCollapsed(false);
+    else if (!mediaStepContentRef.current?.contains(document.activeElement)) setMediaStepCollapsed(true);
+  }, [mediaStepComplete]);
   const preferredVideo = uploadedVideos.find(video => /(^|[^a-z])face([^a-z]|$)/i.test(video.name)) ?? uploadedVideos[0];
   const mediaYoutubeUrl = preferredVideo?.upload?.video_id ? `https://www.youtube.com/watch?v=${preferredVideo.upload.video_id}` : null;
   const activeUploads = videos.filter(video => video.upload && ['queued', 'uploading'].includes(video.upload.status)).length;
@@ -263,11 +270,12 @@ function MediaWorkflow({ connected, onConnect, onToast, children }: { connected:
   return <>
     <section className="panel grid gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><div><div className="eyebrow">ÉTAPE 1 · PUBLICATION YOUTUBE</div><h2 className="m-0 mt-1 text-sm font-bold text-[#e8ecdf]">Vidéos MP4 disponibles</h2><p className="mb-0 mt-1 text-[10px] text-[#92988c]">Chaque vidéo envoyée est ajoutée à la playlist « Karting ».</p></div><button className="secondary small" onClick={() => void refresh()}><RefreshCw size={14} /> Actualiser</button></div>
-    <section className="mb-5 grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-xl border border-[#3e4930] bg-[#191d15] p-4" aria-label="Étapes du workflow média">
+    <button type="button" className={`mb-5 grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-xl border border-[#3e4930] bg-[#191d15] p-4 text-left ${mediaStepComplete ? 'cursor-pointer hover:bg-[#1d2218] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c8f05a]' : 'cursor-default'}`} aria-label="Étape 1 du workflow média" aria-expanded={!mediaStepComplete || !mediaStepCollapsed} aria-controls="media-step-1-content" disabled={!mediaStepComplete} onClick={() => setMediaStepCollapsed(value => !value)}>
       <span className="grid size-9 place-items-center rounded-full bg-[#c8f05a] font-mono text-sm font-bold text-[#18210e]">1</span>
-      <div><div className="font-mono text-[9px] tracking-[.13em] text-[#b9da61]">ÉTAPE 1</div><p className="m-0 mt-1 text-[10px] text-[#92988c]">{videos.length} vidéo{videos.length === 1 ? '' : 's'} disponible{videos.length === 1 ? '' : 's'}{activeUploads ? ` · ${activeUploads} envoi${activeUploads === 1 ? '' : 's'} en cours` : ''}</p></div>
-      <span className={`rounded-full border px-2.5 py-1 font-mono text-[9px] ${uploadedVideos.length ? 'border-[#4b6331] text-[#c8f05a]' : 'border-[#343a31] text-[#a6ac9c]'}`}>{loadingVideos ? 'CHARGEMENT' : uploadedVideos.length ? `${uploadedVideos.length} PUBLIÉE${uploadedVideos.length > 1 ? 'S' : ''}` : 'EN COURS'}</span>
-    </section>
+      <span><span className="block font-mono text-[9px] tracking-[.13em] text-[#b9da61]">ÉTAPE 1</span><span className="mt-1 block text-[10px] text-[#92988c]">{videos.length} vidéo{videos.length === 1 ? '' : 's'} disponible{videos.length === 1 ? '' : 's'}{activeUploads ? ` · ${activeUploads} envoi${activeUploads === 1 ? '' : 's'} en cours` : ''}</span></span>
+      <span className="flex items-center gap-2"><span className={`rounded-full border px-2.5 py-1 font-mono text-[9px] ${uploadedVideos.length ? 'border-[#4b6331] text-[#c8f05a]' : 'border-[#343a31] text-[#a6ac9c]'}`}>{loadingVideos ? 'CHARGEMENT' : uploadedVideos.length ? `${uploadedVideos.length} PUBLIÉE${uploadedVideos.length > 1 ? 'S' : ''}` : 'EN COURS'}</span>{mediaStepComplete && <ChevronDown size={16} className={`text-[#a6ac9c] transition-transform ${mediaStepCollapsed ? '-rotate-90' : 'rotate-0'}`} aria-hidden="true" />}</span>
+    </button>
+    <div ref={mediaStepContentRef} id="media-step-1-content" hidden={mediaStepComplete && mediaStepCollapsed}>
     {loadingVideos ? <div className="panel grid min-h-40 place-items-center text-xs text-[#92988c]"><LoaderCircle className="spin" /> Chargement des MP4…</div> : videosError ? <div className="panel flex flex-wrap items-center justify-between gap-3 p-4 text-xs text-[#f18a7d]" role="alert"><span>Impossible de charger les vidéos MP4.</span><button className="secondary small" onClick={() => void refresh()}>Réessayer</button></div> : videos.length ? <section className="grid gap-2.5" aria-label="Vidéos MP4 disponibles">{videos.map(video => {
       const upload = video.upload;
       const uploaded = upload?.status === 'uploaded';
@@ -281,6 +289,7 @@ function MediaWorkflow({ connected, onConnect, onToast, children }: { connected:
         <div className="max-[620px]:col-span-2 max-[620px]:justify-self-end"><div className="flex flex-wrap items-center justify-end gap-2">{uploaded && video.local_exists && (video.in_use ? <span className="text-[9px] text-[#92988c]">Utilisée par une session</span> : <button className="secondary small" onClick={() => void deleteLocalVideo(video)} disabled={deletingPath === video.path} title="Supprimer la copie locale"><Trash2 size={13} /> {deletingPath === video.path ? 'Suppression…' : 'Supprimer localement'}</button>)}{hasYouTubeVideo && <button className="secondary small" onClick={() => void deleteYouTubeVideo(video)} disabled={deletingYouTubeId === upload?.id} title="Supprimer définitivement sur YouTube"><Trash2 size={13} /> {deletingYouTubeId === upload?.id ? 'Suppression…' : 'Supprimer de YouTube'}</button>}{uploaded && <span className="inline-flex items-center gap-1.5 text-[10px] text-[#c8f05a]"><Check size={13} /> Publiée</span>}{upload?.status === 'failed' && video.local_exists && <button className="secondary small" onClick={() => connected ? prepareUpload(video) : onConnect()}><SquarePlay size={13} /> {connected ? 'Réessayer' : 'Connecter YouTube'}</button>}{!uploaded && !busy && upload?.status !== 'failed' && video.local_exists && <button className="secondary small" onClick={() => connected ? prepareUpload(video) : onConnect()}><SquarePlay size={13} /> {connected ? 'Envoyer sur YouTube' : 'Connecter YouTube'}</button>}{busy && <span className="text-[10px] text-[#c5a58b]">{upload.status === 'queued' ? 'En attente' : `Envoi ${upload.progress}%`}</span>}{!video.local_exists && !hasYouTubeVideo && <span className="text-[10px] text-[#92988c]">Non publiée</span>}</div></div>
       </article>;
     })}</section> : <div className="panel grid min-h-56 place-items-center p-8 text-center"><div><Film size={27} className="mx-auto mb-3 text-[#8fab40]" /><h2 className="m-0 text-sm font-semibold text-[#e5e9df]">Aucun MP4 disponible</h2><p className="mb-0 mt-2 text-[10px] text-[#92988c]">Les vidéos du serveur média apparaîtront ici.</p></div></div>}
+    </div>
     </section>
     {mediaYoutubeUrl ? children(mediaYoutubeUrl) : <section className="grid gap-3 rounded-xl border border-[#2a2e29] bg-[#141612] p-4" aria-label="Étape 2 du workflow média" aria-live="polite">
       <div className="flex items-center justify-between gap-3"><div><div className="font-mono text-[9px] tracking-[.13em] text-[#b9da61]">ÉTAPE 2 · CALAGE VIDÉO</div><h2 className="m-0 mt-1 text-sm font-bold text-[#e8ecdf]">Caler la vidéo de session</h2></div><span className="rounded-full border border-[#343a31] px-2.5 py-1 font-mono text-[9px] text-[#92988c]">VERROUILLÉE</span></div>
@@ -797,7 +806,7 @@ function App() {
               </div></div>
             </div>
             <div className={`video-panel panel${layoutEditorOpen ? ' layout-editor-fullscreen' : ''}`}>
-              <div className="video-toolbar"><div className="video-title"><span className="record-dot" /> <b>{selected.title.replaceAll('_', ' ')}</b><span className="chip">ÉTAPE 3 · OVERLAY DYNAMIQUE</span></div>{layoutEditorOpen && <button className="secondary small" onClick={() => setLayoutEditorOpen(false)}><X size={14} /> Fermer l’éditeur</button>}</div>
+              <div className="video-toolbar"><div className="video-title"><span className="record-dot" /> <b>{selected.title.replaceAll('_', ' ')}</b><span className="chip">OVERLAY DYNAMIQUE</span></div>{layoutEditorOpen && <button className="secondary small" onClick={() => setLayoutEditorOpen(false)}><X size={14} /> Fermer l’éditeur</button>}</div>
               <div className="overlay-workspace-grid"><div className="overlay-workspace-video">
                 {overlayUsesLocalVideo && selected.video_url
                   ? <YoutubeOverlayPreview key={`overlay-${selected.id}-${selected.video_url}`} videoSrc={selected.video_url} points={telemetryPoints} offsetSeconds={Number(overlayOffset) || 0} layout={overlayLayout} editable={layoutEditorOpen && sessionLayoutReady} showOverlay onLayoutChange={setOverlayLayout} onTelemetryValues={handlePreviewTelemetry} />

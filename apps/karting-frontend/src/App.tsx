@@ -335,7 +335,6 @@ function App() {
   const [overlayLayout, setOverlayLayout] = useState<OverlayWidget[]>(DEFAULT_OVERLAY_LAYOUT.map(widget => ({ ...widget })));
   const [telemetryPoints, setTelemetryPoints] = useState<import('./api').TelemetryPoint[]>([]);
   const [telemetryError, setTelemetryError] = useState('');
-  const [telemetryLoading, setTelemetryLoading] = useState(false);
   const [previewValues, setPreviewValues] = useState<Record<string, number | string>>({});
   const [layoutEditorOpen, setLayoutEditorOpen] = useState(false);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
@@ -530,17 +529,16 @@ function App() {
   }, [activeView, globalLayoutRetry]);
 
   useEffect(() => {
-    if (!selected || !selected.csv_path) { setTelemetryPoints([]); setTelemetryError(''); setTelemetryLoading(false); return; }
+    if (!selected || !selected.csv_path) { setTelemetryPoints([]); setTelemetryError(''); return; }
     setTelemetryPoints([]);
     setTelemetryError('');
-    setTelemetryLoading(true);
     let active = true;
     api.telemetry(selected.id).then(result => { if (active) setTelemetryPoints(result.points); }).catch(error => {
       if (active) {
         setTelemetryPoints([]);
         setTelemetryError((error as Error).message);
       }
-    }).finally(() => { if (active) setTelemetryLoading(false); });
+    });
     return () => { active = false; };
   }, [selected?.id, selected?.csv_path, selected?.osv_paths.join('|')]);
 
@@ -807,16 +805,15 @@ function App() {
             </div>
             <div className={`video-panel panel${layoutEditorOpen ? ' layout-editor-fullscreen' : ''}`}>
               <div className="video-toolbar"><div className="video-title"><span className="record-dot" /> <b>{selected.title.replaceAll('_', ' ')}</b><span className="chip">OVERLAY DYNAMIQUE</span></div>{layoutEditorOpen && <button className="secondary small" onClick={() => setLayoutEditorOpen(false)}><X size={14} /> Fermer l’éditeur</button>}</div>
-              <div className="overlay-workspace-grid"><div className="overlay-workspace-video">
+              <div className="overlay-workspace-grid overlay-workspace-grid--preview"><div className="overlay-workspace-video">
                 {overlayUsesLocalVideo && selected.video_url
                   ? <YoutubeOverlayPreview key={`overlay-${selected.id}-${selected.video_url}`} videoSrc={selected.video_url} points={telemetryPoints} offsetSeconds={Number(overlayOffset) || 0} layout={overlayLayout} editable={layoutEditorOpen && sessionLayoutReady} showOverlay onLayoutChange={setOverlayLayout} onTelemetryValues={handlePreviewTelemetry} />
                   : overlayUsesYoutubeVideo && stepYoutubeUrl
                     ? <YoutubeOverlayPreview key={`overlay-${selected.id}-${stepYoutubeUrl}`} url={stepYoutubeUrl} points={telemetryPoints} offsetSeconds={Number(overlayOffset) || 0} layout={overlayLayout} editable={layoutEditorOpen && sessionLayoutReady} showOverlay onLayoutChange={setOverlayLayout} onTelemetryValues={handlePreviewTelemetry} />
                     : <div className="video-empty"><Play size={28} /><b>Aucune vidéo disponible pour l’overlay</b><span>Associe une vidéo de session pour prévisualiser l’incrustation.</span></div>}
                 <div className="video-meta"><span><Gauge size={13} /> {overlayUsesLocalVideo ? 'Vidéo embarquée du run' : 'Source YouTube'} · aperçu de l’incrustation</span><span><Activity size={13} /> Overlay dynamique MyChron</span></div>
-              </div><div className="overlay-workspace-controls"><div className="overlay-live-readouts" aria-label="Télémétrie de l’overlay">
-                {['speed', 'rpm', 'gear', 'lap', 'lap_time', 'engine_temp'].map(metric => <div className="overlay-live-readout" key={metric}><span>{OVERLAY_METRICS.find(item => item.id === metric)?.label}</span><b>{displayTelemetryValue(previewValues, metric)}</b></div>)}
-              </div>{telemetryLoading && <p className="m-0 px-3 pb-3 text-[10px] text-[#92988c]">Chargement des données MyChron…</p>}{telemetryError && <p className="m-0 px-3 pb-3 text-[10px] text-[#f2b84b]">{telemetryError}</p>}</div></div>
+                {telemetryError && <p role="alert" className="m-0 px-3 pb-3 text-[10px] text-[#f2b84b]">Erreur de chargement de la télémétrie : {telemetryError}</p>}
+              </div></div>
               <div className="overlay-layout-editor rounded-b-xl border-t border-[#292d27] bg-[#141612]">
                 <div className="overlay-layout-heading">
                   <div><b>CONFIGURATION DE L’INCRUSTATION</b><span>Place les données MyChron sur la vidéo choisie dans le layout.</span><span>La prévisualisation et la vidéo exportée utilisent les mêmes mesures et positions.</span></div>

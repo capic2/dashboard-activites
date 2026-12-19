@@ -2245,7 +2245,7 @@ export function OverlayLayoutEditor({
                       {t('telemetryLayout.name')}
                     </span>
                     <input
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-400"
                       value={selected.name ?? ''}
                       placeholder={selected.id}
                       maxLength={100}
@@ -2334,7 +2334,7 @@ export function OverlayLayoutEditor({
                           {t('telemetryLayout.videoSource')}
                         </span>
                         <select
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:border-slate-600 dark:bg-slate-900 dark:text-white"
                           value={
                             selected.source ??
                             DEFAULT_TELEMETRY_PIP_VIDEO_SOURCE
@@ -2362,7 +2362,7 @@ export function OverlayLayoutEditor({
                           {t('telemetryLayout.pipAction')}
                         </span>
                         <select
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:border-slate-600 dark:bg-slate-900 dark:text-white"
                           value={selected.action}
                           onChange={(event) =>
                             updateItem(selected.id, {

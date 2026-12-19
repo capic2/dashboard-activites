@@ -215,6 +215,9 @@ function App() {
   const globalSaveInFlight = useRef<Promise<GlobalOverlayLayout> | null>(null);
   const globalSaveRevision = useRef(0);
   const [youtubeSourceUrl, setYoutubeSourceUrl] = useState('');
+  const [calibrationStepCollapsed, setCalibrationStepCollapsed] = useState(false);
+  const calibrationStepContentRef = useRef<HTMLDivElement>(null);
+  const calibrationStepSummaryRef = useRef<HTMLButtonElement>(null);
   const [mainVideoSource, setMainVideoSource] = useState<NonNullable<KartingSession['main_video_source']>>('auto');
   const [layoutScope, setLayoutScope] = useState<'global' | 'session'>('global');
   const [globalOverlayLayout, setGlobalOverlayLayout] = useState<GlobalOverlayLayout>({ layout_id: 'layout_karting_1080.xml', overlay_layout: DEFAULT_OVERLAY_LAYOUT.map(widget => ({ ...widget })), main_video_source: 'auto' });
@@ -245,8 +248,10 @@ function App() {
   const [appVersion, setAppVersion] = useState<AppVersion | null>(null);
   const [availableVersion, setAvailableVersion] = useState<string | null>(null);
   const [activeSessionTab, setActiveSessionTab] = useState<'summary' | 'video'>('summary');
+  const activeSessionTabRef = useRef(activeSessionTab);
   const [activeView, setActiveViewState] = useState<AppView>(() => appViewFromPath(window.location.pathname));
   const activeViewRef = useRef(activeView);
+  activeSessionTabRef.current = activeSessionTab;
   const setActiveView = (view: AppView) => {
     activeViewRef.current = view;
     const path = appPathForView(view);
@@ -254,6 +259,12 @@ function App() {
     setActiveViewState(view);
   };
   const selected = sessions.find(item => item.id === selectedId) ?? sessions[0] ?? null;
+  const calibrationStepComplete = Boolean(selected?.youtube_source_url?.trim());
+
+  useEffect(() => {
+    if (!calibrationStepComplete) setCalibrationStepCollapsed(false);
+    else if (!calibrationStepContentRef.current?.contains(document.activeElement)) setCalibrationStepCollapsed(true);
+  }, [calibrationStepComplete, selected?.id]);
 
   function applyGlobalSettingsToCurrentSession(global: GlobalOverlayLayout) {
     const currentSelected = sessionsRef.current.find(item => item.id === selectedIdRef.current) ?? null;
@@ -528,8 +539,16 @@ function App() {
   }
 
   async function saveVideoOverlay(sourceUrl = youtubeSourceUrl.trim()) {
+    const savingSessionId = selected?.id;
     setSavingOverlay(true);
-    try { await persistSourceSettings(sourceUrl); setToast('Source YouTube et décalage enregistrés'); }
+    try {
+      await persistSourceSettings(sourceUrl);
+      setToast('Source YouTube et décalage enregistrés');
+      if (sourceUrl && savingSessionId && selectedIdRef.current === savingSessionId && activeSessionTabRef.current === 'video') {
+        setCalibrationStepCollapsed(true);
+        calibrationStepSummaryRef.current?.focus();
+      }
+    }
     catch (error) { setToast((error as Error).message); }
     finally { setSavingOverlay(false); }
   }
@@ -681,6 +700,13 @@ function App() {
             const overlayUsesYoutubeVideo = selectedLayoutReady && (mainVideoSource === 'youtube' || (mainVideoSource === 'auto' && !selected.video_url && Boolean(stepYoutubeUrl)));
             return <>
             <div className="grid min-w-0 gap-3">
+            <section className="grid gap-3" aria-label="Étape 2 : calage vidéo">
+            <button ref={calibrationStepSummaryRef} type="button" className={`grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-xl border border-[#3e4930] bg-[#191d15] p-4 text-left ${calibrationStepComplete ? 'cursor-pointer hover:bg-[#1d2218] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c8f05a]' : 'cursor-default'}`} aria-expanded={!calibrationStepComplete || !calibrationStepCollapsed} aria-controls="calibration-step-2-content" disabled={!calibrationStepComplete} onClick={() => setCalibrationStepCollapsed(value => !value)}>
+              <span className="grid size-9 place-items-center rounded-full bg-[#c8f05a] font-mono text-sm font-bold text-[#18210e]">2</span>
+              <span><span className="block font-mono text-[9px] tracking-[.13em] text-[#b9da61]">ÉTAPE 2 · CALAGE VIDÉO</span><span className="mt-1 block text-[10px] text-[#92988c]">{calibrationStepComplete ? selected.youtube_source_url : 'Associe une vidéo YouTube et enregistre le décalage.'}</span></span>
+              <span className="flex items-center gap-2"><span className={`rounded-full border px-2.5 py-1 font-mono text-[9px] ${calibrationStepComplete ? 'border-[#4b6331] text-[#c8f05a]' : 'border-[#343a31] text-[#a6ac9c]'}`}>{calibrationStepComplete ? 'CONFIGURÉ' : 'À FAIRE'}</span>{calibrationStepComplete && <ChevronDown size={16} className={`text-[#a6ac9c] transition-transform ${calibrationStepCollapsed ? '-rotate-90' : 'rotate-0'}`} aria-hidden="true" />}</span>
+            </button>
+            <div ref={calibrationStepContentRef} id="calibration-step-2-content" hidden={calibrationStepComplete && calibrationStepCollapsed}>
             <div className="video-panel panel">
               <div className="video-toolbar"><div className="video-title"><span className="record-dot" /> <b>{selected.title.replaceAll('_', ' ')}</b><span className="chip">CALAGE VIDÉO</span></div><button className="icon-button" onClick={() => setToast('La vidéo de calage reste en lecture seule')} title="Informations fichier"><Settings2 size={16} /></button></div>
               <div className="overlay-workspace-grid"><div className="overlay-workspace-video">
@@ -700,6 +726,8 @@ function App() {
               </div>
               </div></div>
             </div>
+            </div>
+            </section>
             <div className={`video-panel panel${layoutEditorOpen ? ' layout-editor-fullscreen' : ''}`}>
               <div className="video-toolbar"><div className="video-title"><span className="record-dot" /> <b>{selected.title.replaceAll('_', ' ')}</b><span className="chip">OVERLAY DYNAMIQUE</span></div>{layoutEditorOpen && <button className="secondary small" onClick={() => setLayoutEditorOpen(false)}><X size={14} /> Fermer l’éditeur</button>}</div>
               <div className="overlay-workspace-grid overlay-workspace-grid--preview"><div className="overlay-workspace-video">

@@ -268,8 +268,8 @@ const labels: Record<string, string> = {
   'telemetryLayout.appearance': 'Apparence',
   'telemetryLayout.layout': 'Position et taille',
   'telemetryLayout.videoSource': 'Source vidéo',
-  'telemetryLayout.youtubeVol': 'YouTube : vidéo du run',
-  'telemetryLayout.fileVol': 'Fichier : vidéo du run',
+  'telemetryLayout.youtubeVol': 'Lien YouTube associé à la session',
+  'telemetryLayout.fileVol': 'Fichier vidéo associé à la session',
   'telemetryLayout.pipAction': 'Action de la vidéo intégrée',
   'telemetryLayout.pipApplyOffset': 'Appliquer le décalage',
   'telemetryLayout.actionSwitchVideo': 'Changer de vidéo au clic',
@@ -325,6 +325,9 @@ export function GlobalOverlayLayoutEditor({
             <option value="youtube">Source YouTube du run</option>
           </select>
         </label>
+        <p className="basis-full text-xs font-normal text-[#92988c]">
+          Ce choix global sert de réglage par défaut. Chaque session utilise son propre fichier vidéo ou lien YouTube associé et peut définir une source principale différente.
+        </p>
       </header>
       <OverlayLayoutEditor
         services={{

@@ -235,7 +235,7 @@ const labels: Record<string, string> = {
   'telemetryLayout.properties': 'Propriétés de l’élément',
   'telemetryLayout.metric': 'Mesure',
   'telemetryLayout.name': 'Nom',
-  'telemetryLayout.fontSize': 'Taille',
+  'telemetryLayout.fontSize': 'Taille du texte',
   'telemetryLayout.valueAlignment': 'Alignement du texte',
   'telemetryLayout.visible': 'Visible',
   'telemetryLayout.showLabel': 'Libellé',
@@ -265,6 +265,14 @@ const labels: Record<string, string> = {
   'telemetryLayout.icon': 'Icône',
   'telemetryLayout.pip': 'Vidéo intégrée',
   'telemetryLayout.mainVideoSource': 'Source vidéo principale',
+  'telemetryLayout.appearance': 'Apparence',
+  'telemetryLayout.layout': 'Position et taille',
+  'telemetryLayout.videoSource': 'Source vidéo',
+  'telemetryLayout.youtubeVol': 'YouTube : vidéo du run',
+  'telemetryLayout.fileVol': 'Fichier : vidéo du run',
+  'telemetryLayout.pipAction': 'Action de la vidéo intégrée',
+  'telemetryLayout.pipApplyOffset': 'Appliquer le décalage',
+  'telemetryLayout.actionSwitchVideo': 'Changer de vidéo au clic',
   'telemetryLayout.invalidXml':
     'Le layout contient un caractère interdit par le format XML',
 };

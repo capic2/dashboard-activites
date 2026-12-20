@@ -67,6 +67,7 @@ export interface OverlayLayoutEditorServices {
   showGroupAppearanceControls?: boolean;
   showMainVideoSourceSelector?: boolean;
   pipVideoSources?: readonly TelemetryPipVideoSource[];
+  pipVideoSourceLabels?: Partial<Record<TelemetryPipVideoSource, string>>;
   maxVisiblePips?: number;
   metricOptions?: readonly { id: string; label: string }[];
   getMetricValue?: (

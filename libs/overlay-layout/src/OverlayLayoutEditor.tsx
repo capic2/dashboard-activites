@@ -2077,7 +2077,7 @@ export function OverlayLayoutEditor({
             ))}
           </div>
           {selectedGroupId && (
-            <div className="space-y-4">
+            <div className="space-y-4 text-slate-900 dark:text-white">
               <div className="rounded-lg bg-accent-soft p-3 text-sm">
                 <div className="font-semibold text-accent">
                   {t('telemetryLayout.selectedGroup')}
@@ -2215,7 +2215,7 @@ export function OverlayLayoutEditor({
             </div>
           )}
           {!selectedGroupId && selected && (
-            <div className="space-y-4">
+            <div className="space-y-4 text-slate-900 dark:text-white">
               <div className="rounded-lg bg-slate-100 p-3 text-sm font-medium dark:bg-slate-900">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate">{selected.id}</span>
@@ -2351,7 +2351,7 @@ export function OverlayLayoutEditor({
                             const translationKey = `${sourceType}${role[0].toUpperCase()}${role.slice(1)}`;
                             return (
                               <option key={source} value={source}>
-                                {t(`telemetryLayout.${translationKey}`)}
+                                {services.pipVideoSourceLabels?.[source as TelemetryPipVideoSource] ?? t(`telemetryLayout.${translationKey}`)}
                               </option>
                             );
                           })}

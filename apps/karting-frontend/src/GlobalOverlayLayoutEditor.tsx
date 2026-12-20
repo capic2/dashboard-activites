@@ -27,6 +27,8 @@ type Props = {
     source: NonNullable<KartingSession['main_video_source']>
   ) => void;
   telemetryPoints: TelemetryPoint[];
+  sessionVideoPath?: string | null;
+  sessionYoutubeSourceUrl?: string | null;
   saving: boolean;
   onSave: (
     layout: OverlayWidget[],
@@ -283,6 +285,8 @@ export function GlobalOverlayLayoutEditor({
   mainVideoSource,
   onMainVideoSourceChange,
   telemetryPoints,
+  sessionVideoPath,
+  sessionYoutubeSourceUrl,
   saving,
   onSave,
   onBack,
@@ -293,6 +297,22 @@ export function GlobalOverlayLayoutEditor({
     () => toTelemetryData(telemetryPoints),
     [telemetryPoints]
   );
+  const pipVideoSourceLabels = useMemo(() => {
+    const videoName = sessionVideoPath?.split(/[\\/]/).pop();
+    let youtubeName: string | undefined;
+    if (sessionYoutubeSourceUrl) {
+      try {
+        const url = new URL(sessionYoutubeSourceUrl);
+        youtubeName = url.searchParams.get('v') ?? url.pathname.split('/').filter(Boolean).pop();
+      } catch {
+        youtubeName = sessionYoutubeSourceUrl;
+      }
+    }
+    return {
+      'file:vol': videoName ? `Fichier vidéo · ${videoName}` : 'Fichier vidéo · aucun fichier associé',
+      'youtube:vol': youtubeName ? `YouTube · ${youtubeName}` : 'YouTube · aucun lien associé',
+    };
+  }, [sessionVideoPath, sessionYoutubeSourceUrl]);
   const layoutQuery = useMemo(
     () => ({
       data: { layout: editorLayout as TelemetryLayout },
@@ -326,7 +346,7 @@ export function GlobalOverlayLayoutEditor({
           </select>
         </label>
         <p className="basis-full text-xs font-normal text-[#92988c]">
-          Ce choix global sert de réglage par défaut. Chaque session utilise son propre fichier vidéo ou lien YouTube associé et peut définir une source principale différente.
+          Les noms des options PiP correspondent aux sources du run sélectionné. Le layout global réutilise le même type de source pour chaque session (fichier local ou lien YouTube associé).
         </p>
       </header>
       <OverlayLayoutEditor
@@ -336,6 +356,7 @@ export function GlobalOverlayLayoutEditor({
           showGroupAppearanceControls: false,
           showMainVideoSourceSelector: false,
           pipVideoSources: kartingPipVideoSources,
+          pipVideoSourceLabels,
           maxVisiblePips: 1,
           layoutQuery,
           telemetryData,

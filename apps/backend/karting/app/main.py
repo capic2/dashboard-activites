@@ -10,7 +10,10 @@ import shutil
 import tempfile
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+from http.client import IncompleteRead
 from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request as URLRequest, urlopen
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
@@ -42,6 +45,7 @@ from .schemas import (
     SessionDetailsUpdate,
     SourceUpdate,
     VideoOverlayUpdate,
+    YouTubeSourceTitleResponse,
     YouTubeUploadRequest,
 )
 from .security import AuthUser, issue_token, verify_password
@@ -450,6 +454,37 @@ def queue_media_youtube_upload(
 @app.get("/api/sessions/{session_id}")
 def session_detail(session_id: str, _user: str = AuthUser, db: Session = Depends(get_db)):
     return serialize_session(get_session(db, session_id))
+
+
+@app.get(
+    "/api/sessions/{session_id}/youtube-source-title",
+    response_model=YouTubeSourceTitleResponse,
+)
+def youtube_source_title(
+    session_id: str, _user: str = AuthUser, db: Session = Depends(get_db)
+) -> YouTubeSourceTitleResponse:
+    from .youtube import youtube_video_id
+
+    session = get_session(db, session_id)
+    video_id = youtube_video_id(session.youtube_source_url)
+    if not video_id:
+        return YouTubeSourceTitleResponse()
+
+    metadata_url = "https://www.youtube.com/oembed?" + urlencode(
+        {
+            "url": f"https://www.youtube.com/watch?v={video_id}",
+            "format": "json",
+        }
+    )
+    try:
+        with urlopen(URLRequest(metadata_url), timeout=5) as response:
+            metadata = json.loads(response.read())
+    except (IncompleteRead, OSError, TimeoutError, ValueError):
+        logger.info("Could not load YouTube source title for session %s", session_id)
+        return YouTubeSourceTitleResponse()
+
+    title = metadata.get("title") if isinstance(metadata, dict) else None
+    return YouTubeSourceTitleResponse(title=title if isinstance(title, str) else None)
 
 
 @app.delete("/api/sessions/{session_id}", status_code=204)

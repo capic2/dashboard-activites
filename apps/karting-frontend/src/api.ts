@@ -166,6 +166,8 @@ export const api = {
   telemetry: (id: string) => request<{ start_time: string | null; points: TelemetryPoint[]; gpx_offset_seconds: number }>(`/api/sessions/${id}/telemetry`),
   videoOverlay: (id: string, data: { youtube_source_url: string | null; main_video_source?: KartingSession['main_video_source']; layout_id?: string | null; overlay_layout?: OverlayWidget[] | null; gpx_offset_seconds: number }) =>
     request<KartingSession>(`/api/sessions/${id}/video-overlay`, { method: 'PATCH', body: JSON.stringify(data) }),
+  youtubeSourceTitle: (id: string) =>
+    request<{ title: string | null }>(`/api/sessions/${id}/youtube-source-title`),
   youtube: () => request<{ connected: boolean; channel: string | null }>('/api/youtube/status'),
   youtubeAuthorize: () => request<{ url: string }>('/api/youtube/authorize'),
   youtubeCookies: uploadYoutubeCookies,

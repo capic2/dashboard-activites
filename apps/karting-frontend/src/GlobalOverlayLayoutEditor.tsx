@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   OverlayLayoutEditor,
   TelemetrySpeedometer,
@@ -14,6 +14,7 @@ import type {
   TelemetryPoint,
   KartingSession,
 } from './api';
+import { api } from './api';
 import {
   normalizedMetricValue,
   OVERLAY_METRICS,
@@ -27,6 +28,9 @@ type Props = {
     source: NonNullable<KartingSession['main_video_source']>
   ) => void;
   telemetryPoints: TelemetryPoint[];
+  sessionId?: string | null;
+  sessionVideoPath?: string | null;
+  sessionYoutubeSourceUrl?: string | null;
   saving: boolean;
   onSave: (
     layout: OverlayWidget[],
@@ -228,7 +232,12 @@ const labels: Record<string, string> = {
   'telemetryLayout.addSpeedometer': 'Ajouter un compteur',
   'telemetryLayout.addIcon': 'Ajouter une icône',
   'telemetryLayout.addText': 'Ajouter un texte',
-  'telemetryLayout.addPip': 'Ajouter une vidéo intégrée',
+  'telemetryLayout.addPip': 'Ajouter un PiP vidéo',
+  'telemetryLayout.widgetModels.compass': 'Compas',
+  'telemetryLayout.widgetModels.bar': 'Barre de progression',
+  'telemetryLayout.widgetModels.chart': 'Courbe historique',
+  'telemetryLayout.widgetModels.asi': 'Indicateur de vitesse',
+  'telemetryLayout.widgetModels.force_rose': 'Rose des forces',
   'telemetryLayout.telemetryElements': 'Éléments télémétriques',
   'telemetryLayout.visualElements': 'Éléments visuels',
   'telemetryLayout.hierarchy': 'Hiérarchie du layout',
@@ -283,16 +292,67 @@ export function GlobalOverlayLayoutEditor({
   mainVideoSource,
   onMainVideoSourceChange,
   telemetryPoints,
+  sessionId,
+  sessionVideoPath,
+  sessionYoutubeSourceUrl,
   saving,
   onSave,
   onBack,
   onToast,
 }: Props) {
+  const [youtubeSourceTitle, setYoutubeSourceTitle] = useState<string | null>(
+    null
+  );
+  const [youtubeSourceTitleLoading, setYoutubeSourceTitleLoading] =
+    useState(false);
   const editorLayout = useMemo(() => toEditorLayout(layout), [layout]);
   const telemetryData = useMemo(
     () => toTelemetryData(telemetryPoints),
     [telemetryPoints]
   );
+  useEffect(() => {
+    if (!sessionId || !sessionYoutubeSourceUrl) {
+      setYoutubeSourceTitle(null);
+      setYoutubeSourceTitleLoading(false);
+      return;
+    }
+
+    let active = true;
+    setYoutubeSourceTitle(null);
+    setYoutubeSourceTitleLoading(true);
+    void api
+      .youtubeSourceTitle(sessionId)
+      .then(({ title }) => {
+        if (active) setYoutubeSourceTitle(title);
+      })
+      .catch(() => {
+        if (active) setYoutubeSourceTitle(null);
+      })
+      .finally(() => {
+        if (active) setYoutubeSourceTitleLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [sessionId, sessionYoutubeSourceUrl]);
+  const pipVideoSourceLabels = useMemo(() => {
+    const videoName = sessionVideoPath?.split(/[\\/]/).pop();
+    const youtubeName = sessionYoutubeSourceUrl
+      ? youtubeSourceTitle ??
+        (youtubeSourceTitleLoading
+          ? 'titre en chargement…'
+          : 'titre indisponible')
+      : undefined;
+    return {
+      'file:vol': videoName ? `Fichier vidéo · ${videoName}` : 'Fichier vidéo · aucun fichier associé',
+      'youtube:vol': youtubeName ? `YouTube · ${youtubeName}` : 'YouTube · aucun lien associé',
+    };
+  }, [
+    sessionVideoPath,
+    youtubeSourceTitle,
+    youtubeSourceTitleLoading,
+    sessionYoutubeSourceUrl,
+  ]);
   const layoutQuery = useMemo(
     () => ({
       data: { layout: editorLayout as TelemetryLayout },
@@ -326,7 +386,7 @@ export function GlobalOverlayLayoutEditor({
           </select>
         </label>
         <p className="basis-full text-xs font-normal text-[#92988c]">
-          Ce choix global sert de réglage par défaut. Chaque session utilise son propre fichier vidéo ou lien YouTube associé et peut définir une source principale différente.
+          Les noms des options PiP correspondent aux sources du run sélectionné. Le layout global réutilise le même type de source pour chaque session (fichier local ou lien YouTube associé).
         </p>
       </header>
       <OverlayLayoutEditor
@@ -336,6 +396,7 @@ export function GlobalOverlayLayoutEditor({
           showGroupAppearanceControls: false,
           showMainVideoSourceSelector: false,
           pipVideoSources: kartingPipVideoSources,
+          pipVideoSourceLabels,
           maxVisiblePips: 1,
           layoutQuery,
           telemetryData,

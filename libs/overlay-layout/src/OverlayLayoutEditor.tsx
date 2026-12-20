@@ -1370,6 +1370,19 @@ export function OverlayLayoutEditor({
             >
               <Menu className="outline-none">
                 <MenuItem
+                  onAction={addPip}
+                  isDisabled={
+                    services.maxVisiblePips !== undefined &&
+                    layout.filter(
+                      (item) => item.type === 'pip' && item.visible !== false
+                    ).length >= services.maxVisiblePips
+                  }
+                  className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 outline-none hover:bg-slate-100 focus:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-slate-700 dark:focus:bg-slate-700"
+                >
+                  <PictureInPicture2 className="h-4 w-4" />
+                  {t('telemetryLayout.addPip')}
+                </MenuItem>
+                <MenuItem
                   isDisabled
                   className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
                 >
@@ -1420,19 +1433,6 @@ export function OverlayLayoutEditor({
                 >
                   <Plus className="h-4 w-4" />
                   {t('telemetryLayout.addText')}
-                </MenuItem>
-                <MenuItem
-                  onAction={addPip}
-                  isDisabled={
-                    services.maxVisiblePips !== undefined &&
-                    layout.filter(
-                      (item) => item.type === 'pip' && item.visible !== false
-                    ).length >= services.maxVisiblePips
-                  }
-                  className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 outline-none hover:bg-slate-100 focus:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-slate-700 dark:focus:bg-slate-700"
-                >
-                  <PictureInPicture2 className="h-4 w-4" />
-                  {t('telemetryLayout.addPip')}
                 </MenuItem>
               </Menu>
             </Popover>
@@ -2077,7 +2077,7 @@ export function OverlayLayoutEditor({
             ))}
           </div>
           {selectedGroupId && (
-            <div className="space-y-4">
+            <div className="space-y-4 text-slate-900 dark:text-white">
               <div className="rounded-lg bg-accent-soft p-3 text-sm">
                 <div className="font-semibold text-accent">
                   {t('telemetryLayout.selectedGroup')}
@@ -2215,7 +2215,7 @@ export function OverlayLayoutEditor({
             </div>
           )}
           {!selectedGroupId && selected && (
-            <div className="space-y-4">
+            <div className="space-y-4 text-slate-900 dark:text-white">
               <div className="rounded-lg bg-slate-100 p-3 text-sm font-medium dark:bg-slate-900">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate">{selected.id}</span>
@@ -2351,7 +2351,7 @@ export function OverlayLayoutEditor({
                             const translationKey = `${sourceType}${role[0].toUpperCase()}${role.slice(1)}`;
                             return (
                               <option key={source} value={source}>
-                                {t(`telemetryLayout.${translationKey}`)}
+                                {services.pipVideoSourceLabels?.[source as TelemetryPipVideoSource] ?? t(`telemetryLayout.${translationKey}`)}
                               </option>
                             );
                           })}

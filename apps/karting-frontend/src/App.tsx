@@ -522,12 +522,12 @@ function App() {
             return <>
             <div className="grid min-w-0 gap-3">
             <section className="grid gap-3" aria-label="Étape 2 : calage vidéo">
-            <button ref={calibrationStepSummaryRef} type="button" className={`grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-xl border border-[#3e4930] bg-[#191d15] p-4 text-left ${calibrationStepComplete ? 'cursor-pointer hover:bg-[#1d2218] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c8f05a]' : 'cursor-default'}`} aria-expanded={!calibrationStepComplete || !calibrationStepCollapsed} aria-controls="calibration-step-2-content" disabled={!calibrationStepComplete} onClick={() => setCalibrationStepCollapsed(value => !value)}>
+            <button ref={calibrationStepSummaryRef} type="button" className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-xl border border-[#3e4930] bg-[#191d15] p-4 text-left cursor-pointer hover:bg-[#1d2218] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c8f05a]" aria-expanded={!calibrationStepCollapsed} aria-controls="calibration-step-2-content" onClick={() => setCalibrationStepCollapsed(value => !value)}>
               <span className="grid size-9 place-items-center rounded-full bg-[#c8f05a] font-mono text-sm font-bold text-[#18210e]">2</span>
               <span><span className="block font-mono text-[9px] tracking-[.13em] text-[#b9da61]">ÉTAPE 2 · CALAGE VIDÉO</span><span className="mt-1 block text-[10px] text-[#92988c]">{calibrationStepComplete ? selected.youtube_source_url : 'Associe une vidéo YouTube et enregistre le décalage.'}</span></span>
-              <span className="flex items-center gap-2"><span className={`rounded-full border px-2.5 py-1 font-mono text-[9px] ${calibrationStepComplete ? 'border-[#4b6331] text-[#c8f05a]' : 'border-[#343a31] text-[#a6ac9c]'}`}>{calibrationStepComplete ? 'CONFIGURÉ' : 'À FAIRE'}</span>{calibrationStepComplete && <ChevronDown size={16} className={`text-[#a6ac9c] transition-transform ${calibrationStepCollapsed ? '-rotate-90' : 'rotate-0'}`} aria-hidden="true" />}</span>
+              <span className="flex items-center gap-2"><span className={`rounded-full border px-2.5 py-1 font-mono text-[9px] ${calibrationStepComplete ? 'border-[#4b6331] text-[#c8f05a]' : 'border-[#343a31] text-[#a6ac9c]'}`}>{calibrationStepComplete ? 'CONFIGURÉ' : 'À FAIRE'}</span><ChevronDown size={16} className={`text-[#a6ac9c] transition-transform ${calibrationStepCollapsed ? '-rotate-90' : 'rotate-0'}`} aria-hidden="true" /></span>
             </button>
-            <div ref={calibrationStepContentRef} id="calibration-step-2-content" hidden={calibrationStepComplete && calibrationStepCollapsed}>
+            <div ref={calibrationStepContentRef} id="calibration-step-2-content" hidden={calibrationStepCollapsed}>
             <div className="video-panel panel">
               <div className="video-toolbar"><div className="video-title"><span className="record-dot" /> <b>{selected.title.replaceAll('_', ' ')}</b><span className="chip">CALAGE VIDÉO</span></div><button className="icon-button" onClick={() => setToast('La vidéo de calage reste en lecture seule')} title="Informations fichier"><Settings2 size={16} /></button></div>
               <div className="overlay-workspace-grid"><div className="overlay-workspace-video">
@@ -590,14 +590,21 @@ function App() {
                 }}><option value="global">Layout global · défaut des sessions</option><option value="session">Surcharge pour cette session</option></select></label><span className="text-[10px] text-[#92988c]">{layoutScope === 'global' ? 'Utilisé par tous les runs sans surcharge.' : 'Remplace le layout global pour ce run.'}</span></div>
                 <div className="overlay-layout-heading"><label><span>VIDÉO PRINCIPALE DE CE LAYOUT</span><select value={mainVideoSource} onChange={event => setMainVideoSource(event.target.value as NonNullable<KartingSession['main_video_source']>)}><option value="auto">Automatique (locale puis YouTube)</option><option value="session">Vidéo embarquée de la session</option><option value="youtube">Source YouTube</option></select></label><button className="secondary small" onClick={() => saveLayoutConfiguration(stepYoutubeUrl)} disabled={savingOverlay || !sessionLayoutReady}>{savingOverlay ? 'Enregistrement…' : layoutScope === 'global' ? 'Enregistrer le layout global' : 'Enregistrer pour cette session'}</button></div>
                 <div className="overlay-layout-heading">
-                  <select aria-label="Ajouter une mesure" value="" onChange={event => {
-                    const metric = event.target.value;
-                    if (!metric) return;
+                  <select aria-label="Ajouter un élément" value="" onChange={event => {
+                    const value = event.target.value;
+                    if (!value) return;
+                    if (value === 'pip') {
+                      if (overlayLayout.some(widget => widget.type === 'pip' && widget.visible !== false)) return;
+                      setOverlayLayout(current => [...current, { id: `pip-${Date.now()}`, type: 'pip', name: 'PiP vidéo', action: 'switch_video', source: selected.video_path ? 'file:vol' : 'youtube:vol', apply_offset: true, x: 120, y: 120 + current.length * 80, width: 345.6, height: 194.4, size: 40, color: '#ffffff', visible: true, background: true }]);
+                      event.target.value = '';
+                      return;
+                    }
+                    const metric = value;
                     const definition = OVERLAY_METRICS.find(item => item.id === metric);
                     if (!definition || overlayLayout.some(widget => (widget.type === undefined || widget.type === 'widget') && widget.metric === metric)) return;
                     setOverlayLayout(current => [...current, { id: `${metric}-${Date.now()}`, metric, x: 120, y: 120 + current.length * 80, width: 280, height: 110, size: 40, color: '#ffffff', visible: true, show_label: true, show_unit: true, background: true, variant: metric === 'speed' ? 'speedometer' : metric === 'rpm' ? 'bar' : 'value' }]);
                     event.target.value = '';
-                  }}><option value="">Ajouter une mesure…</option>{OVERLAY_METRICS.filter(metric => !overlayLayout.some(widget => (widget.type === undefined || widget.type === 'widget') && widget.metric === metric.id)).map(metric => <option key={metric.id} value={metric.id}>{metric.label}</option>)}</select>
+                  }}><option value="">Ajouter un élément…</option><option value="pip" disabled={overlayLayout.some(widget => widget.type === 'pip' && widget.visible !== false)}>PiP vidéo{overlayLayout.some(widget => widget.type === 'pip' && widget.visible !== false) ? ' · déjà présent' : ''}</option>{OVERLAY_METRICS.filter(metric => !overlayLayout.some(widget => (widget.type === undefined || widget.type === 'widget') && widget.metric === metric.id)).map(metric => <option key={metric.id} value={metric.id}>{metric.label}</option>)}</select>
                 </div>
                 <div className="overlay-widget-list">{overlayLayout.filter((item): item is OverlayMetricWidget => item.type === undefined || item.type === 'widget').map(widget => <div className={`overlay-widget-row ${selectedWidgetId === widget.id ? 'active' : ''}`} key={widget.id} onClick={() => setSelectedWidgetId(widget.id)}>
                   <label><span>MESURE</span><select value={widget.metric} onChange={event => setOverlayLayout(current => current.map(item => item.id === widget.id ? { ...item, metric: event.target.value } : item))}>{OVERLAY_METRICS.map(metric => <option key={metric.id} value={metric.id}>{metric.label}</option>)}</select></label>
@@ -644,6 +651,9 @@ function App() {
       </div> : activeView === 'settings' ? <SettingsPage onOpenGlobalLayout={() => void openGlobalLayoutPage()} /> : <GlobalOverlayLayoutPage
         layout={globalLayoutDraft}
         telemetryPoints={telemetryPoints}
+        sessionId={selected?.id}
+        sessionVideoPath={selected?.video_path}
+        sessionYoutubeSourceUrl={selected?.youtube_source_url}
         loading={globalLayoutLoading}
         error={globalLayoutLoadError}
         saving={savingOverlay}

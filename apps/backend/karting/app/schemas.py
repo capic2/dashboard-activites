@@ -41,6 +41,10 @@ class YouTubeUploadRequest(BaseModel):
     privacy: str = Field(default="unlisted", pattern="^(private|unlisted|public)$")
 
 
+class YouTubeSourceTitleResponse(BaseModel):
+    title: str | None = None
+
+
 class MediaYouTubeUploadRequest(YouTubeUploadRequest):
     path: str = Field(min_length=1, max_length=2048)
 

@@ -644,6 +644,7 @@ function App() {
       </div> : activeView === 'settings' ? <SettingsPage onOpenGlobalLayout={() => void openGlobalLayoutPage()} /> : <GlobalOverlayLayoutPage
         layout={globalLayoutDraft}
         telemetryPoints={telemetryPoints}
+        sessionId={selected?.id}
         sessionVideoPath={selected?.video_path}
         sessionYoutubeSourceUrl={selected?.youtube_source_url}
         loading={globalLayoutLoading}

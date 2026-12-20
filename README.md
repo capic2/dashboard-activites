@@ -14,15 +14,9 @@ Monorepo Nx qui réunit les tableaux de bord Parapente et Karting avec une API F
 
    L’API ne crée ni ne réinitialise de compte Parapente au démarrage; les utilisateurs restent ceux de la base historique.
 
-   Les données Karting et Redis restent sous `.local/dashboard-activites`.
+   Karting monte directement `/home/capic/docker-data/dashboard-karting/db`, comme le projet historique. Le réglage `KARTING_DATABASE_DIR` permet de changer ce chemin. L’API utilise donc la base originale, et ses écritures et migrations s’appliquent à cette base.
 
-   Pour conserver les données Karting dans l’environnement local, les importer séparément :
-
-   ```bash
-   scripts/import-karting-local-data.sh \
-     /home/capic/docker-data/dashboard-karting/db/karting.db \
-     /media/nas/DS211_Synology_2/karting
-   ```
+   Les médias Karting, ses vidéos et Redis restent sous `.local/dashboard-activites`.
 
    Pour créer un bac à sable isolé Parapente, importer les données avec `scripts/import-local-data.sh`, puis définir `PARAPENTE_DB_HOST_DIR` et `PARAPENTE_MEDIA_HOST_DIR` vers les dossiers importés dans `.local/dashboard-activites/parapente` avant de lancer Docker Compose.
 
@@ -38,7 +32,7 @@ Monorepo Nx qui réunit les tableaux de bord Parapente et Karting avec une API F
    - Karting : <http://localhost:15174>
    - API commune : <http://localhost:18000/health>
 
-Les deux frontends partagent les routes d’authentification `/api/auth/*`. Les autres routes passent sous `/api/parapente/api/*` ou `/api/karting/api/*`. La base et les médias de chaque activité occupent des chemins séparés sous `ACTIVITES_DATA_ROOT`. Redis utilise des bases logiques et des noms de files distincts.
+Les deux frontends partagent les routes d’authentification `/api/auth/*`. Les autres routes passent sous `/api/parapente/api/*` ou `/api/karting/api/*`. Les bases Parapente et Karting restent dans leurs dossiers historiques; les médias Karting, les vidéos et Redis utilisent `ACTIVITES_DATA_ROOT`. Redis utilise des bases logiques et des noms de files distincts.
 
 Le bootstrap configure une clé météo locale factice pour permettre au service de démarrer. Les appels météo réels nécessitent une valeur valide de `BACKEND_WEATHERAPI_KEY` dans `.env`.
 

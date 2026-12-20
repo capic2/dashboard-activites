@@ -72,9 +72,19 @@ if [[ "$parapente_db_host_dir$parapente_media_host_dir" == *'$'* ]]; then
   exit 1
 fi
 source_db="$parapente_db_host_dir/dashboard.db"
+karting_database_dir="${KARTING_DATABASE_DIR:-$(read_env_value KARTING_DATABASE_DIR || true)}"
+karting_database_dir="${karting_database_dir:-/home/capic/docker-data/dashboard-karting/db}"
+if [[ "$karting_database_dir" != /* ]]; then
+  karting_database_dir="$repo_root/$karting_database_dir"
+fi
+karting_source_db="$karting_database_dir/karting.db"
 
 if [[ ! -f "$source_db" ]]; then
   echo "Historical Parapente database not found: $source_db" >&2
+  exit 1
+fi
+if [[ ! -f "$karting_source_db" ]]; then
+  echo "Historical Karting database not found: $karting_source_db" >&2
   exit 1
 fi
 if [[ ! -d "$parapente_media_host_dir" ]]; then
@@ -96,6 +106,7 @@ ACTIVITES_PARAPENTE_PORT=15173
 ACTIVITES_KARTING_PORT=15174
 PARAPENTE_DB_HOST_DIR=$parapente_db_host_dir
 PARAPENTE_MEDIA_HOST_DIR=$parapente_media_host_dir
+KARTING_DATABASE_DIR=$karting_database_dir
 ACTIVITES_ADMIN_EMAIL=admin@localhost
 ACTIVITES_ADMIN_PASSWORD=replace-me
 ACTIVITES_JWT_SECRET=$(openssl rand -hex 48)
@@ -113,7 +124,7 @@ BACKEND_PARAGLIDING_DATA_ROOT=$parapente_media_host_dir
 BACKEND_USE_FAKE_REDIS=true
 BACKEND_JOB_QUEUE_BACKEND=thread
 BACKEND_SCHEDULER_ENABLED=false
-KARTING_DATABASE_URL=sqlite:///$data_root/karting/data/karting.db
+KARTING_DATABASE_URL=sqlite:///$karting_source_db
 KARTING_MEDIA_HOST_DIR=$data_root/karting/media
 KARTING_MEDIA_ROOT=$data_root/karting/media
 KARTING_IMPORT_ROOT=$data_root/karting/data/imports
@@ -182,9 +193,11 @@ update_env_value PARAPENTE_ADMIN_EMAIL ""
 update_env_value PARAPENTE_ADMIN_PASSWORD ""
 update_env_value PARAPENTE_DB_HOST_DIR "$parapente_db_host_dir"
 update_env_value PARAPENTE_MEDIA_HOST_DIR "$parapente_media_host_dir"
+update_env_value KARTING_DATABASE_DIR "$karting_database_dir"
 update_env_value BACKEND_DATABASE_URL "sqlite:///$parapente_db_host_dir/dashboard.db"
 update_env_value DATABASE_URL "sqlite:///$parapente_db_host_dir/dashboard.db"
 update_env_value BACKEND_PARAGLIDING_DATA_ROOT "$parapente_media_host_dir"
+update_env_value KARTING_DATABASE_URL "sqlite:///$karting_source_db"
 
 mkdir -p \
   "$data_root/karting/data" "$data_root/karting/media" \

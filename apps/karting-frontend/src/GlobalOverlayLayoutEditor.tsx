@@ -232,7 +232,7 @@ const labels: Record<string, string> = {
   'telemetryLayout.addSpeedometer': 'Ajouter un compteur',
   'telemetryLayout.addIcon': 'Ajouter une icône',
   'telemetryLayout.addText': 'Ajouter un texte',
-  'telemetryLayout.addPip': 'Ajouter une vidéo intégrée',
+  'telemetryLayout.addPip': 'Ajouter un PiP vidéo',
   'telemetryLayout.telemetryElements': 'Éléments télémétriques',
   'telemetryLayout.visualElements': 'Éléments visuels',
   'telemetryLayout.hierarchy': 'Hiérarchie du layout',

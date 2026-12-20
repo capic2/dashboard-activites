@@ -1,4 +1,4 @@
-import { ToastContainer } from '@dashboard-parapente/core/Toast';
+import { ToastContainer } from '@dashboard-parapente/core/Toast/Toast';
 import { useToastStore } from '../../hooks/useToast';
 import { useOperationCompletionNotifications } from '../../hooks/useJobNotifications';
 

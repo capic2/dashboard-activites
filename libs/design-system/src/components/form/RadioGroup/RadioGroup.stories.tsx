@@ -1,4 +1,4 @@
-import preview from '../../../.storybook/preview';
+import preview from '../../../../.storybook/preview';
 import { RadioGroup } from './RadioGroup';
 
 const meta = preview.meta({

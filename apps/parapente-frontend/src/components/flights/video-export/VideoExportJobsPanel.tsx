@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-table';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { DataTable } from '@dashboard-parapente/core/DataTable/DataTable';
-import { Modal } from '@dashboard-parapente/core/Modal';
+import { Modal } from '@dashboard-parapente/core/Modal/Modal';
 import {
   Download,
   ExternalLink,

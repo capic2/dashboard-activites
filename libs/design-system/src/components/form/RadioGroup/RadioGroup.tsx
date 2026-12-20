@@ -15,7 +15,7 @@ import {
   fieldDescriptionClassName,
   fieldErrorClassName,
   fieldLabelClassName,
-} from './formStyles';
+} from '../formStyles';
 
 export interface RadioGroupOption {
   value: string;

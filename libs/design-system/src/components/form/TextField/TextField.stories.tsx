@@ -1,4 +1,4 @@
-import preview from '../../../.storybook/preview';
+import preview from '../../../../.storybook/preview';
 import { TextField } from '@dashboard-parapente/design-system/form';
 
 const meta = preview.meta({

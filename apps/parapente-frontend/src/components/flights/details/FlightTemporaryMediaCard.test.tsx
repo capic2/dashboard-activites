@@ -44,7 +44,7 @@ vi.mock('@dashboard-parapente/core/Button/Button', () => ({
   ),
 }));
 
-vi.mock('@dashboard-parapente/core/Modal', () => ({
+vi.mock('@dashboard-parapente/core/Modal/Modal', () => ({
   Modal: ({
     children,
     isOpen,

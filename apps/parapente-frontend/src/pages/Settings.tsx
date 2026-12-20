@@ -12,7 +12,12 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Input, Label, TextField } from 'react-aria-components';
 import { Search } from 'lucide-react';
 import { Button } from '@dashboard-parapente/core/Button/Button';
-import { Tab, TabList, TabPanel, Tabs } from '@dashboard-parapente/core/Tabs';
+import {
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+} from '@dashboard-parapente/core/Tabs/Tabs';
 import { sitesQueryOptions } from '../hooks/sites/useSites';
 import {
   useWeatherSources,

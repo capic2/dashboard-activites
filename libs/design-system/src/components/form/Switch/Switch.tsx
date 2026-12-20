@@ -5,7 +5,10 @@ import {
 } from 'react-aria-components';
 import type { ComponentProps, ReactNode } from 'react';
 import { twMerge } from 'tailwind-merge';
-import { choiceDescriptionClassName, choiceLabelClassName } from './formStyles';
+import {
+  choiceDescriptionClassName,
+  choiceLabelClassName,
+} from '../formStyles';
 
 export interface SwitchProps extends Omit<
   ComponentProps<typeof AriaSwitchField>,

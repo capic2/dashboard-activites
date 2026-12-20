@@ -13,7 +13,7 @@ import {
   fieldDescriptionClassName,
   fieldErrorClassName,
   fieldLabelClassName,
-} from './formStyles';
+} from '../formStyles';
 
 type AriaTextFieldProps = Omit<
   ComponentProps<typeof AriaTextField>,

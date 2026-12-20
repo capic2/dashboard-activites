@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
 import { Input, Label, TextField } from 'react-aria-components';
 import { Button } from '@dashboard-parapente/core/Button/Button';
-import { Modal } from '@dashboard-parapente/core/Modal';
+import { Modal } from '@dashboard-parapente/core/Modal/Modal';
 import {
   ArrowDown,
   ArrowUp,

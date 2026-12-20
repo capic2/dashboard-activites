@@ -19,8 +19,13 @@ import {
 } from '@tanstack/react-table';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { DataTable } from '@dashboard-parapente/core/DataTable/DataTable';
-import { Modal } from '@dashboard-parapente/core/Modal';
-import { Tab, TabList, TabPanel, Tabs } from '@dashboard-parapente/core/Tabs';
+import { Modal } from '@dashboard-parapente/core/Modal/Modal';
+import {
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+} from '@dashboard-parapente/core/Tabs/Tabs';
 import { useToast } from '../hooks/useToast';
 import {
   useCacheOverview,

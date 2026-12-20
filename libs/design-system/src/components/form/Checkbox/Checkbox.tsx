@@ -9,7 +9,7 @@ import {
   choiceControlClassName,
   choiceDescriptionClassName,
   choiceLabelClassName,
-} from './formStyles';
+} from '../formStyles';
 
 export interface CheckboxProps extends Omit<
   ComponentProps<typeof AriaCheckboxField>,

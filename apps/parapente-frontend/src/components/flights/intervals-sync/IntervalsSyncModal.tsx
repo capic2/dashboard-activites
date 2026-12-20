@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal } from '@dashboard-parapente/core/Modal';
+import { Modal } from '@dashboard-parapente/core/Modal/Modal';
 import { DatePicker } from '@dashboard-parapente/core/DatePicker/DatePicker';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { CheckCircle2, CircleAlert, LoaderCircle } from 'lucide-react';

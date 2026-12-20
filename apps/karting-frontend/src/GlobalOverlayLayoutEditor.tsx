@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   OverlayLayoutEditor,
   TelemetrySpeedometer,
@@ -14,6 +14,7 @@ import type {
   TelemetryPoint,
   KartingSession,
 } from './api';
+import { api } from './api';
 import {
   normalizedMetricValue,
   OVERLAY_METRICS,
@@ -27,6 +28,7 @@ type Props = {
     source: NonNullable<KartingSession['main_video_source']>
   ) => void;
   telemetryPoints: TelemetryPoint[];
+  sessionId?: string | null;
   sessionVideoPath?: string | null;
   sessionYoutubeSourceUrl?: string | null;
   saving: boolean;
@@ -285,6 +287,7 @@ export function GlobalOverlayLayoutEditor({
   mainVideoSource,
   onMainVideoSourceChange,
   telemetryPoints,
+  sessionId,
   sessionVideoPath,
   sessionYoutubeSourceUrl,
   saving,
@@ -292,27 +295,59 @@ export function GlobalOverlayLayoutEditor({
   onBack,
   onToast,
 }: Props) {
+  const [youtubeSourceTitle, setYoutubeSourceTitle] = useState<string | null>(
+    null
+  );
+  const [youtubeSourceTitleLoading, setYoutubeSourceTitleLoading] =
+    useState(false);
   const editorLayout = useMemo(() => toEditorLayout(layout), [layout]);
   const telemetryData = useMemo(
     () => toTelemetryData(telemetryPoints),
     [telemetryPoints]
   );
+  useEffect(() => {
+    if (!sessionId || !sessionYoutubeSourceUrl) {
+      setYoutubeSourceTitle(null);
+      setYoutubeSourceTitleLoading(false);
+      return;
+    }
+
+    let active = true;
+    setYoutubeSourceTitle(null);
+    setYoutubeSourceTitleLoading(true);
+    void api
+      .youtubeSourceTitle(sessionId)
+      .then(({ title }) => {
+        if (active) setYoutubeSourceTitle(title);
+      })
+      .catch(() => {
+        if (active) setYoutubeSourceTitle(null);
+      })
+      .finally(() => {
+        if (active) setYoutubeSourceTitleLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [sessionId, sessionYoutubeSourceUrl]);
   const pipVideoSourceLabels = useMemo(() => {
     const videoName = sessionVideoPath?.split(/[\\/]/).pop();
-    let youtubeName: string | undefined;
-    if (sessionYoutubeSourceUrl) {
-      try {
-        const url = new URL(sessionYoutubeSourceUrl);
-        youtubeName = url.searchParams.get('v') ?? url.pathname.split('/').filter(Boolean).pop();
-      } catch {
-        youtubeName = sessionYoutubeSourceUrl;
-      }
-    }
+    const youtubeName = sessionYoutubeSourceUrl
+      ? youtubeSourceTitle ??
+        (youtubeSourceTitleLoading
+          ? 'titre en chargement…'
+          : 'titre indisponible')
+      : undefined;
     return {
       'file:vol': videoName ? `Fichier vidéo · ${videoName}` : 'Fichier vidéo · aucun fichier associé',
       'youtube:vol': youtubeName ? `YouTube · ${youtubeName}` : 'YouTube · aucun lien associé',
     };
-  }, [sessionVideoPath, sessionYoutubeSourceUrl]);
+  }, [
+    sessionVideoPath,
+    youtubeSourceTitle,
+    youtubeSourceTitleLoading,
+    sessionYoutubeSourceUrl,
+  ]);
   const layoutQuery = useMemo(
     () => ({
       data: { layout: editorLayout as TelemetryLayout },

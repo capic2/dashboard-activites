@@ -47,9 +47,9 @@ x-backend-environment: &backend-environment
   YOUTUBE_REDIRECT_URI: ${YOUTUBE_REDIRECT_URI:-http://localhost:5174/api/youtube/callback}
 
 x-activity-volumes: &activity-volumes
-  - ${PARAPENTE_DB_HOST_DIR:-${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/parapente/db}:/app/db
+  - ${PARAPENTE_DB_HOST_DIR:-/home/capic/docker-data/dashboard-parapente/db}:/app/db
   - ${PARAPENTE_MEDIA_HOST_DIR:-${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/parapente/media}:/app/parapente
-  - ${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/karting/data:/data
+  - ${KARTING_DATABASE_DIR:-/home/capic/docker-data/dashboard-karting/db}:/data
   - ${KARTING_MEDIA_HOST_DIR:-${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/karting/media}:/media/karting
   - ${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/karting/videos:/outputs
 

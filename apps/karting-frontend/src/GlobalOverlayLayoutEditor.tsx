@@ -24,7 +24,6 @@ import {
 
 type Props = {
   layout: OverlayWidget[];
-  onLayoutChange: (layout: OverlayWidget[]) => void;
   mainVideoSource: NonNullable<KartingSession['main_video_source']>;
   onMainVideoSourceChange: (
     source: NonNullable<KartingSession['main_video_source']>
@@ -361,7 +360,6 @@ const labels: Record<string, string> = {
 
 export function GlobalOverlayLayoutEditor({
   layout,
-  onLayoutChange,
   mainVideoSource,
   onMainVideoSourceChange,
   telemetryPoints,
@@ -564,7 +562,6 @@ export function GlobalOverlayLayoutEditor({
               );
               const next = fromEditorLayout(normalizedLayout, layout);
               await onSave(next, mainVideoSource);
-              onLayoutChange(next);
             },
           },
           toast: {

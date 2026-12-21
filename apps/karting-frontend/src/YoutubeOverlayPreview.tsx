@@ -12,7 +12,12 @@ import type {
   OverlayMetricValue,
   TelemetryWidgetVariant,
 } from '@dashboard-activites/overlay-layout';
-import type { OverlayWidget, TelemetryPoint } from './api';
+import {
+  api,
+  type MediaVideo,
+  type OverlayWidget,
+  type TelemetryPoint,
+} from './api';
 
 type Player = {
   destroy: () => void;
@@ -221,6 +226,31 @@ function videoId(url: string): string | null {
   }
 }
 
+function videoRole(name: string): string {
+  return (name.split(/[\\/]/u).pop() ?? '')
+    .replace(/\.[^.]+$/u, '')
+    .normalize('NFKD')
+    .split('')
+    .filter((character) => character.charCodeAt(0) <= 0x7f)
+    .join('')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, '-')
+    .replace(/^-|-$/gu, '');
+}
+
+function pipSourceLabel(source: string | undefined): string {
+  if (!source) return 'Vidéo intégrée';
+  const [kind, ...parts] = source.split(':');
+  const rawRole = parts[parts.length - 1];
+  const role = rawRole === 'arriere' ? 'arrière' : rawRole;
+  const sourceName = kind === 'youtube' ? 'YouTube' : 'Fichier vidéo';
+  return role ? `${sourceName} · ${role}` : sourceName;
+}
+
+function mediaParent(path: string): string {
+  return path.replace(/\\/gu, '/').split('/').slice(0, -1).join('/');
+}
+
 function interpolateValues(
   points: TelemetryPoint[],
   videoSeconds: number,
@@ -336,6 +366,8 @@ interface DragState {
 export function YoutubeOverlayPreview({
   url,
   videoSrc,
+  sessionVideoPath,
+  sessionYoutubeSourceUrl,
   points,
   offsetSeconds,
   layout,
@@ -348,6 +380,8 @@ export function YoutubeOverlayPreview({
 }: {
   url?: string;
   videoSrc?: string;
+  sessionVideoPath?: string | null;
+  sessionYoutubeSourceUrl?: string | null;
   points: TelemetryPoint[];
   offsetSeconds: number;
   layout: OverlayWidget[];
@@ -370,7 +404,22 @@ export function YoutubeOverlayPreview({
   const [videoDuration, setVideoDuration] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mediaVideos, setMediaVideos] = useState<MediaVideo[]>([]);
   const id = url ? videoId(url) : null;
+  useEffect(() => {
+    let active = true;
+    void api
+      .mediaVideos()
+      .then((videos) => {
+        if (active) setMediaVideos(videos);
+      })
+      .catch(() => {
+        if (active) setMediaVideos([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   useEffect(() => {
     let active = true;
     if (!host.current || !id) return;
@@ -562,12 +611,46 @@ export function YoutubeOverlayPreview({
       ),
     [values]
   );
+  const renderPipContent = (item: FlightTelemetryPipLayout) => {
+    const roleMatch = /^(file|youtube):role:(.+)$/u.exec(item.source ?? '');
+    const role = roleMatch?.[2];
+    const mainYoutubeId = videoId(sessionYoutubeSourceUrl ?? url ?? '');
+    const anchorPath =
+      sessionVideoPath ??
+      mediaVideos.find((media) => media.upload?.video_id === mainYoutubeId)
+        ?.path;
+    const anchorParent = anchorPath ? mediaParent(anchorPath) : null;
+    const youtubeVideo =
+      roleMatch?.[1] === 'youtube' && role && anchorParent !== null
+        ? mediaVideos.find(
+            (media) =>
+              videoRole(media.name) === role &&
+              mediaParent(media.path) === anchorParent &&
+              media.upload?.status === 'uploaded' &&
+              Boolean(media.upload.video_id)
+          )
+        : undefined;
+    if (youtubeVideo?.upload?.video_id)
+      return (
+        <iframe
+          title={pipSourceLabel(item.source)}
+          className="pointer-events-auto h-full w-full border-0"
+          src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeVideo.upload.video_id)}?controls=1&playsinline=1&rel=0`}
+          allow="encrypted-media; picture-in-picture"
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      );
+    const title = pipSourceLabel(item.source);
+    return <span aria-label={title}>{title}</span>;
+  };
   const renderItemControls = (item: FlightTelemetryLayoutItem) => {
     if (!editable) return null;
     const widget = layout.find((candidate) => candidate.id === item.id);
     if (!widget) return null;
-    const { width: boxWidth, height: boxHeight } =
-      resolveOverlayLayoutGeometry(item, DEFAULT_OVERLAY_CANVAS);
+    const { width: boxWidth, height: boxHeight } = resolveOverlayLayoutGeometry(
+      item,
+      DEFAULT_OVERLAY_CANVAS
+    );
     const label =
       widget.type === 'widget'
         ? (OVERLAY_METRICS.find((metric) => metric.id === widget.metric)
@@ -716,6 +799,8 @@ export function YoutubeOverlayPreview({
             selectedItemId={selectedWidgetId}
             onItemSelect={onWidgetSelect}
             renderItemControls={renderItemControls}
+            renderPipContent={editable ? undefined : renderPipContent}
+            getPipLabel={(item) => pipSourceLabel(item.source)}
           />
         )}
       </div>

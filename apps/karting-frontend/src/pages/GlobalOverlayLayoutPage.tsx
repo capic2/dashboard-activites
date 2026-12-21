@@ -5,9 +5,6 @@ import { GlobalOverlayLayoutEditor } from '../GlobalOverlayLayoutEditor';
 type Props = {
   layout: GlobalOverlayLayout;
   telemetryPoints: TelemetryPoint[];
-  sessionId?: string | null;
-  sessionVideoPath?: string | null;
-  sessionYoutubeSourceUrl?: string | null;
   loading: boolean;
   error: string;
   saving: boolean;
@@ -19,7 +16,7 @@ type Props = {
   onToast: (message: string) => void;
 };
 
-export function GlobalOverlayLayoutPage({ layout, telemetryPoints, sessionId, sessionVideoPath, sessionYoutubeSourceUrl, loading, error, saving, onRetry, onLayoutChange, onMainVideoSourceChange, onSave, onBack, onToast }: Props) {
+export function GlobalOverlayLayoutPage({ layout, telemetryPoints, loading, error, saving, onRetry, onLayoutChange, onMainVideoSourceChange, onSave, onBack, onToast }: Props) {
   return <div className="content-wrap">
     <button className="text-button mb-4" onClick={onBack}>← Retour aux paramètres</button>
     {loading ? <p role="status">Chargement du layout global…</p> : error
@@ -30,9 +27,6 @@ export function GlobalOverlayLayoutPage({ layout, telemetryPoints, sessionId, se
         mainVideoSource={layout.main_video_source}
         onMainVideoSourceChange={onMainVideoSourceChange}
         telemetryPoints={telemetryPoints}
-        sessionId={sessionId}
-        sessionVideoPath={sessionVideoPath}
-        sessionYoutubeSourceUrl={sessionYoutubeSourceUrl}
         saving={saving}
         onSave={onSave}
         onBack={onBack}

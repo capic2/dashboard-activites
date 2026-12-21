@@ -349,9 +349,14 @@ export function parseTelemetryLayoutXml(xml: string): TelemetryLayout {
       } else if (rawSource === 'flight') {
         source = 'file:vol';
       } else if (
-        TELEMETRY_PIP_VIDEO_SOURCES.includes(
-          rawSource as TelemetryPipVideoSource
-        )
+        TELEMETRY_PIP_VIDEO_SOURCES.includes(rawSource as TelemetryPipVideoSource) ||
+        /^(?:file|youtube):role:[a-z0-9][a-z0-9_-]{0,47}$/u.test(rawSource ?? '') ||
+        /^youtube:[A-Za-z0-9_-]{11}$/u.test(rawSource ?? '') ||
+        (rawSource?.startsWith('file:') === true &&
+          !rawSource.startsWith('file:role:') &&
+          rawSource.length > 'file:'.length &&
+          rawSource.length <= 'file:'.length + 2048 &&
+          Array.from(rawSource).every((character) => character.charCodeAt(0) > 0x1f))
       ) {
         source = rawSource as TelemetryPipVideoSource;
       }

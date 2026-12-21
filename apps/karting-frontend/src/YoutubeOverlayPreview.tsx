@@ -2,8 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import {
   DEFAULT_OVERLAY_CANVAS,
+  loadYoutubeIframeApi,
   resolveOverlayLayoutGeometry,
+  SynchronizedYoutubePip,
 } from '@dashboard-activites/overlay-layout';
+import type { YoutubeIframePlayer } from '@dashboard-activites/overlay-layout';
 import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout/reader';
 import type {
   FlightTelemetryIconLayout,
@@ -18,23 +21,6 @@ import {
   type OverlayWidget,
   type TelemetryPoint,
 } from './api';
-
-type Player = {
-  destroy: () => void;
-  getCurrentTime: () => number;
-  getDuration: () => number;
-  getPlayerState: () => number;
-  playVideo: () => void;
-  pauseVideo: () => void;
-  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
-};
-type YoutubeApi = {
-  Player: new (
-    element: HTMLElement,
-    options: Record<string, unknown>
-  ) => Player;
-};
-let apiPromise: Promise<YoutubeApi> | null = null;
 
 export const DEFAULT_OVERLAY_LAYOUT: OverlayWidget[] = [
   {
@@ -182,36 +168,6 @@ export const OVERLAY_METRICS = [
     unit: 'bpm',
   },
 ] as const;
-
-function youtubeApi(): Promise<YoutubeApi> {
-  const win = window as Window & {
-    YT?: YoutubeApi;
-    onYouTubeIframeAPIReady?: () => void;
-  };
-  if (win.YT) return Promise.resolve(win.YT);
-  if (apiPromise) return apiPromise;
-  apiPromise = new Promise((resolve, reject) => {
-    const previous = win.onYouTubeIframeAPIReady;
-    win.onYouTubeIframeAPIReady = () => {
-      previous?.();
-      if (win.YT) resolve(win.YT);
-      else reject(new Error('API YouTube indisponible'));
-    };
-    if (
-      !document.querySelector(
-        'script[src="https://www.youtube.com/iframe_api"]'
-      )
-    ) {
-      const script = document.createElement('script');
-      script.src = 'https://www.youtube.com/iframe_api';
-      script.async = true;
-      script.onerror = () =>
-        reject(new Error('Chargement du lecteur YouTube impossible'));
-      document.head.appendChild(script);
-    }
-  });
-  return apiPromise;
-}
 
 function videoId(url: string): string | null {
   try {
@@ -398,7 +354,7 @@ export function YoutubeOverlayPreview({
   const host = useRef<HTMLDivElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const localVideo = useRef<HTMLVideoElement>(null);
-  const player = useRef<Player | null>(null);
+  const player = useRef<YoutubeIframePlayer | null>(null);
   const drag = useRef<DragState | null>(null);
   const [videoSeconds, setVideoSeconds] = useState(0);
   const [videoDuration, setVideoDuration] = useState(0);
@@ -423,7 +379,7 @@ export function YoutubeOverlayPreview({
   useEffect(() => {
     let active = true;
     if (!host.current || !id) return;
-    void youtubeApi()
+    void loadYoutubeIframeApi()
       .then((YT) => {
         if (!active || !host.current) return;
         player.current = new YT.Player(host.current, {
@@ -632,12 +588,13 @@ export function YoutubeOverlayPreview({
         : undefined;
     if (youtubeVideo?.upload?.video_id)
       return (
-        <iframe
+        <SynchronizedYoutubePip
+          videoId={youtubeVideo.upload.video_id}
           title={pipSourceLabel(item.source)}
-          className="pointer-events-auto h-full w-full border-0"
-          src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeVideo.upload.video_id)}?controls=1&playsinline=1&rel=0`}
-          allow="encrypted-media; picture-in-picture"
-          referrerPolicy="strict-origin-when-cross-origin"
+          currentTime={videoSeconds}
+          isPlaying={isPlaying}
+          applyOffset={item.applyOffset}
+          offsetSeconds={0}
         />
       );
     const title = pipSourceLabel(item.source);
@@ -788,6 +745,10 @@ export function YoutubeOverlayPreview({
             onSeeked={(event) =>
               setVideoSeconds(event.currentTarget.currentTime)
             }
+            onPlaying={() => setIsPlaying(true)}
+            onWaiting={() => setIsPlaying(false)}
+            onPause={() => setIsPlaying(false)}
+            onEnded={() => setIsPlaying(false)}
           />
         )}
         {(showOverlay || editable) && (

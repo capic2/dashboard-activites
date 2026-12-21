@@ -5,3 +5,4 @@ export * from './TelemetrySpeedometer';
 export * from './TelemetryLayoutIcon';
 export * from './OverlayLayoutEditor';
 export * from './OverlayLayoutReader';
+export * from './SynchronizedYoutubePip';

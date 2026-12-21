@@ -453,15 +453,26 @@ def _render_overlay(session_id: str) -> str:
     pip_video = None
     if pip_item:
         pip_source = pip_item.get("source") or "file:vol"
+        source_value = pip_source.split(":", 1)[1]
         if pip_source.startswith("file:"):
-            pip_video = local_video
-        elif pip_source.startswith("youtube:") and session_youtube_url:
-            if downloaded_video:
-                pip_video = downloaded_video
+            if source_value in {"face", "pilote", "vol"}:
+                pip_video = local_video
             else:
+                pip_video = resolve_media_path(source_value)
+        elif pip_source.startswith("youtube:"):
+            if source_value in {"face", "pilote", "vol"}:
+                pip_source_url = session_youtube_url
+            else:
+                pip_source_url = f"https://www.youtube.com/watch?v={source_value}"
+            same_as_main_video = pip_source_url is not None and youtube_video_id(
+                pip_source_url
+            ) == youtube_video_id(session_youtube_url or "")
+            if same_as_main_video and downloaded_video:
+                pip_video = downloaded_video
+            elif pip_source_url:
                 _set_render(session_id, "processing", 8, "Téléchargement de la vidéo PiP")
                 pip_video = _download_youtube_video(
-                    session_youtube_url, output_dir, cancel_key, "pip-youtube-source"
+                    pip_source_url, output_dir, cancel_key, "pip-youtube-source"
                 )
         if not pip_video:
             raise RuntimeError("La vidéo choisie pour le widget PiP est indisponible")

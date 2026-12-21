@@ -5,8 +5,13 @@ export type TelemetryPipAction = 'switch_video';
 export type TelemetryPipVideoRole = 'face' | 'pilote' | 'vol';
 export type TelemetryPipVideoSource =
   | `youtube:${TelemetryPipVideoRole}`
+  | `file:${TelemetryPipVideoRole}`
+  | `youtube:${string}`
+  | `file:${string}`;
+export type TelemetryMainVideoSource =
+  | 'auto'
+  | `youtube:${TelemetryPipVideoRole}`
   | `file:${TelemetryPipVideoRole}`;
-export type TelemetryMainVideoSource = 'auto' | TelemetryPipVideoSource;
 export const TELEMETRY_PIP_VIDEO_SOURCES: TelemetryPipVideoSource[] = [
   'youtube:face',
   'youtube:pilote',
@@ -22,7 +27,10 @@ export function getYoutubePipVideoRole(
   source?: TelemetryPipVideoSource
 ): TelemetryPipVideoRole | undefined {
   if (!source?.startsWith('youtube:')) return undefined;
-  return source.slice('youtube:'.length) as TelemetryPipVideoRole;
+  const role = source.slice('youtube:'.length);
+  return role === 'face' || role === 'pilote' || role === 'vol'
+    ? role
+    : undefined;
 }
 
 export function getYoutubeVideoRoleFromTitle(

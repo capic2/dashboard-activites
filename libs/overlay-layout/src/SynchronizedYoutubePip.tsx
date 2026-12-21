@@ -18,18 +18,19 @@ export interface YoutubeIframeApi {
   ) => YoutubeIframePlayer;
 }
 
-declare global {
-  interface Window {
-    YT?: YoutubeIframeApi;
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
+type YoutubeWindow = {
+  YT?: YoutubeIframeApi;
+  onYouTubeIframeAPIReady?: () => void;
+};
+
+const youtubeWindow = () => window as unknown as YoutubeWindow;
 
 let youtubeApiPromise: Promise<YoutubeIframeApi> | null = null;
 
 export function loadYoutubeIframeApi(): Promise<YoutubeIframeApi> {
+  const youtube = youtubeWindow();
   if (youtubeApiPromise) return youtubeApiPromise;
-  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (youtube.YT?.Player) return Promise.resolve(youtube.YT);
   youtubeApiPromise = new Promise((resolve, reject) => {
     const existingScript = document.querySelector<HTMLScriptElement>(
       'script[src="https://www.youtube.com/iframe_api"]'
@@ -50,12 +51,12 @@ export function loadYoutubeIframeApi(): Promise<YoutubeIframeApi> {
       youtubeApiPromise = null;
       reject(new Error(message));
     };
-    const previous = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
+    const previous = youtube.onYouTubeIframeAPIReady;
+    youtube.onYouTubeIframeAPIReady = () => {
       previous?.();
-      if (window.YT?.Player) {
+      if (youtube.YT?.Player) {
         window.clearTimeout(timeout);
-        resolve(window.YT);
+        resolve(youtube.YT);
       } else {
         fail('YouTube player API is unavailable');
       }

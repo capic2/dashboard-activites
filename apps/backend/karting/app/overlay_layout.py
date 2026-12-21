@@ -94,15 +94,19 @@ def validate_overlay_layout(layout: list[dict[str, Any]]) -> list[dict[str, Any]
             and pip_source is not None
             and (
                 not isinstance(pip_source, str)
-                or pip_source
-                not in {
-                    "file:face",
-                    "file:pilote",
-                    "file:vol",
-                    "youtube:face",
-                    "youtube:pilote",
-                    "youtube:vol",
-                }
+                or not (
+                    pip_source
+                    in {
+                        "file:face",
+                        "file:pilote",
+                        "file:vol",
+                        "youtube:face",
+                        "youtube:pilote",
+                        "youtube:vol",
+                    }
+                    or re.fullmatch(r"file:[^\x00-\x1f]{1,2048}", pip_source)
+                    or re.fullmatch(r"youtube:[A-Za-z0-9_-]{11}", pip_source)
+                )
             )
         ):
             raise ValueError("Source vidéo intégrée invalide pour Karting")
@@ -188,15 +192,12 @@ def validate_overlay_layout(layout: list[dict[str, Any]]) -> list[dict[str, Any]
         elif item_type == "icon":
             common["icon"] = item.get("icon", "mountain")[:48]
         else:
-            source_kind = (
-                "youtube"
-                if isinstance(pip_source, str) and pip_source.startswith("youtube:")
-                else "file"
-            )
+            pip_source = pip_source or "file:vol"
+            source_kind = "youtube" if pip_source.startswith("youtube:") else "file"
             common.update(
                 {
                     "action": "switch_video",
-                    "source": f"{source_kind}:vol",
+                    "source": pip_source or f"{source_kind}:vol",
                     "apply_offset": item.get("apply_offset", True) is not False,
                 }
             )

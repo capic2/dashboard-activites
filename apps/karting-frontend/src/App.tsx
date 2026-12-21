@@ -595,7 +595,7 @@ function App() {
                     if (!value) return;
                     if (value === 'pip') {
                       if (overlayLayout.some(widget => widget.type === 'pip' && widget.visible !== false)) return;
-                      setOverlayLayout(current => [...current, { id: `pip-${Date.now()}`, type: 'pip', name: 'PiP vidéo', action: 'switch_video', source: selected.video_path ? 'file:vol' : 'youtube:vol', apply_offset: true, x: 120, y: 120 + current.length * 80, width: 345.6, height: 194.4, size: 40, color: '#ffffff', visible: true, background: true }]);
+                      setOverlayLayout(current => [...current, { id: `pip-${Date.now()}`, type: 'pip', name: 'PiP vidéo', action: 'switch_video', source: selected.video_path ? 'file:role:arriere' : 'youtube:role:arriere', apply_offset: true, x: 120, y: 120 + current.length * 80, width: 345.6, height: 194.4, size: 40, color: '#ffffff', visible: true, background: true }]);
                       event.target.value = '';
                       return;
                     }
@@ -651,9 +651,6 @@ function App() {
       </div> : activeView === 'settings' ? <SettingsPage onOpenGlobalLayout={() => void openGlobalLayoutPage()} /> : <GlobalOverlayLayoutPage
         layout={globalLayoutDraft}
         telemetryPoints={telemetryPoints}
-        sessionId={selected?.id}
-        sessionVideoPath={selected?.video_path}
-        sessionYoutubeSourceUrl={selected?.youtube_source_url}
         loading={globalLayoutLoading}
         error={globalLayoutLoadError}
         saving={savingOverlay}

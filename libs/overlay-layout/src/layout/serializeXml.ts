@@ -132,7 +132,9 @@ export function serializeTelemetryLayoutXml(
           ? ` action="${item.action}" apply-offset="${item.applyOffset !== false}"`
           : '';
       const pipSource =
-        item.type === 'pip' && item.source ? ` source="${item.source}"` : '';
+        item.type === 'pip' && item.source
+          ? ` source="${escapeXml(item.source)}"`
+          : '';
       const common = `id="${escapeXml(item.id)}"${name}${group}${background}${backgroundColor}${backgroundOpacity}${foregroundColor}${border}${labelVisibility}${unitVisibility}${fontSize}${clickAction}${longPressAction}${variant}${valuePrefix}${valueAlign}${textAlign}${widgetTextAlign} x="${(item.x / TELEMETRY_CANVAS_WIDTH).toFixed(12)}" y="${(item.y / TELEMETRY_CANVAS_HEIGHT).toFixed(12)}" width="${(item.width / TELEMETRY_CANVAS_WIDTH).toFixed(12)}" height="${(item.height / TELEMETRY_CANVAS_HEIGHT).toFixed(12)}" visible="${item.visible ? 'true' : 'false'}"`;
       if (item.type === 'icon') return `<icon ${common} name="${item.icon}" />`;
       if (item.type === 'text') {

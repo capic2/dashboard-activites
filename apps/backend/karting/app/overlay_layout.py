@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import re
+import unicodedata
+from pathlib import Path
 import xml.etree.ElementTree as ET
 from typing import Any
 
@@ -16,6 +18,8 @@ METRIC_XML_NAMES = {
 }
 _COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 _XML_10_INVALID_CHARS = re.compile(r"[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\U00010000-\U0010FFFF]")
+_VIDEO_ROLE = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
+_DEFAULT_PIP_ROLE = "arriere"
 _WIDGET_VARIANTS = {
     "value",
     "gauge",
@@ -45,6 +49,12 @@ METRIC_UNITS = {
     "exhaust_temp": "°C",
     "heart_rate": "bpm",
 }
+
+
+def video_role_key(value: str) -> str:
+    stem = Path(value).stem
+    ascii_stem = unicodedata.normalize("NFKD", stem).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", ascii_stem.casefold()).strip("-")
 
 
 def validate_overlay_layout(layout: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -104,8 +114,12 @@ def validate_overlay_layout(layout: list[dict[str, Any]]) -> list[dict[str, Any]
                         "youtube:pilote",
                         "youtube:vol",
                     }
-                    or re.fullmatch(r"file:[^\x00-\x1f]{1,2048}", pip_source)
+                    or re.fullmatch(r"(?:file|youtube):role:[a-z0-9][a-z0-9_-]{0,47}", pip_source)
                     or re.fullmatch(r"youtube:[A-Za-z0-9_-]{11}", pip_source)
+                    or (
+                        not pip_source.startswith("file:role:")
+                        and re.fullmatch(r"file:[^\x00-\x1f]{1,2048}", pip_source)
+                    )
                 )
             )
         ):
@@ -192,12 +206,28 @@ def validate_overlay_layout(layout: list[dict[str, Any]]) -> list[dict[str, Any]
         elif item_type == "icon":
             common["icon"] = item.get("icon", "mountain")[:48]
         else:
-            pip_source = pip_source or "file:vol"
-            source_kind = "youtube" if pip_source.startswith("youtube:") else "file"
+            pip_source = pip_source or f"file:role:{_DEFAULT_PIP_ROLE}"
+            if pip_source in {"file:vol", "youtube:vol"}:
+                source_kind = pip_source.split(":", 1)[0]
+                pip_source = f"{source_kind}:role:{_DEFAULT_PIP_ROLE}"
+            if (
+                pip_source.startswith("file:")
+                and pip_source
+                not in {
+                    "file:face",
+                    "file:pilote",
+                    "file:vol",
+                }
+                and not pip_source.startswith("file:role:")
+            ):
+                role = video_role_key(pip_source.removeprefix("file:"))
+                if not _VIDEO_ROLE.fullmatch(role):
+                    raise ValueError("Rôle vidéo intégré invalide")
+                pip_source = f"file:role:{role}"
             common.update(
                 {
                     "action": "switch_video",
-                    "source": pip_source or f"{source_kind}:vol",
+                    "source": pip_source,
                     "apply_offset": item.get("apply_offset", True) is not False,
                 }
             )

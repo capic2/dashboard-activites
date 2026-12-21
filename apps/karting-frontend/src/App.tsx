@@ -38,6 +38,9 @@ function App() {
   const cookieInput = useRef<HTMLInputElement>(null);
   const sessionLayoutLoadedKey = useRef<string | null>(null);
   const globalSaveInFlight = useRef<Promise<GlobalOverlayLayout> | null>(null);
+  const videoOverlaySaveInFlight = useRef(false);
+  const sessionLayoutRemovalInFlight = useRef<string | null>(null);
+  const sessionLayoutLoadRevision = useRef(0);
   const globalSaveRevision = useRef(0);
   const [youtubeSourceUrl, setYoutubeSourceUrl] = useState('');
   const [calibrationStepCollapsed, setCalibrationStepCollapsed] = useState(false);
@@ -181,6 +184,7 @@ function App() {
     const loadKey = `${selected.id}:${sessionLayoutRetry}`;
     if (sessionLayoutLoadedKey.current === loadKey) return;
     let active = true;
+    const loadRevision = sessionLayoutLoadRevision.current;
     sessionLayoutLoadedKey.current = null;
     setSessionLayoutReady(false);
     setSessionGlobalLayoutReady(false);
@@ -205,7 +209,7 @@ function App() {
       return global;
     };
     void loadConsistentGlobalLayout().then(global => {
-      if (!active || activeViewRef.current === 'global-layout') return;
+      if (!active || loadRevision !== sessionLayoutLoadRevision.current || activeViewRef.current === 'global-layout') return;
       const normalized = { ...global, overlay_layout: global.overlay_layout?.length ? global.overlay_layout : DEFAULT_OVERLAY_LAYOUT.map(widget => ({ ...widget })) };
       const hasSessionLayout = Boolean(selected.overlay_layout?.length);
       const hasSessionOverride = hasSessionLayout || selected.main_video_source !== null;
@@ -219,7 +223,7 @@ function App() {
       setSessionLayoutReady(true);
       sessionLayoutLoadedKey.current = loadKey;
     }).catch(error => {
-      if (active && activeViewRef.current !== 'global-layout') {
+      if (active && loadRevision === sessionLayoutLoadRevision.current && activeViewRef.current !== 'global-layout') {
         setSessionLayoutLoadError((error as Error).message || 'Chargement des réglages de la session impossible');
         if (selected.overlay_layout?.length && selected.main_video_source !== null) {
           setLayoutScope('session');
@@ -231,7 +235,7 @@ function App() {
         }
       }
     }).finally(() => {
-      if (active) setSessionLayoutLoading(false);
+      if (active && loadRevision === sessionLayoutLoadRevision.current) setSessionLayoutLoading(false);
     });
     return () => { active = false; };
   }, [selectedId, activeView, sessionLayoutRetry]);
@@ -325,42 +329,46 @@ function App() {
 
   async function persistVideoOverlay(sourceUrl = youtubeSourceUrl.trim()) {
     if (!selected) return;
-    if (!sessionLayoutReady) {
-      throw new Error(sessionLayoutLoadError || 'Attends le chargement du layout avant de continuer.');
+    if (sessionLayoutRemovalInFlight.current) {
+      throw new Error('Suppression de la surcharge en cours. Attends sa fin avant de lancer un rendu ou un envoi.');
     }
-    const savingSessionId = selected.id;
-    let updated: KartingSession | undefined;
-    let savedGlobal: GlobalOverlayLayout | undefined;
-    if (layoutScope === 'global') {
-      if (globalSaveInFlight.current) {
-        throw new Error('Enregistrement du layout global en cours. Attends son chargement puis relance le rendu.');
-      }
-      const request = api.saveGlobalOverlayLayout({ layout_id: layoutId, overlay_layout: overlayLayout, main_video_source: mainVideoSource });
-      globalSaveInFlight.current = request;
-      try {
-        savedGlobal = await request;
-        globalSaveRevision.current += 1;
-        setGlobalLayoutLoading(false);
-        setGlobalLayoutLoadError('');
-        setGlobalOverlayLayout(savedGlobal);
-        setGlobalLayoutDraft(savedGlobal);
-      } finally {
-        if (globalSaveInFlight.current === request) globalSaveInFlight.current = null;
-      }
-      updated = await api.videoOverlay(savingSessionId, { youtube_source_url: sourceUrl || null, main_video_source: null, layout_id: null, overlay_layout: [], gpx_offset_seconds: Number(overlayOffset) || 0 });
-    } else {
-      updated = await api.videoOverlay(savingSessionId, { youtube_source_url: sourceUrl || null, main_video_source: mainVideoSource, layout_id: layoutId, overlay_layout: overlayLayout, gpx_offset_seconds: Number(overlayOffset) || 0 });
+    if (videoOverlaySaveInFlight.current) {
+      throw new Error('Enregistrement du layout en cours. Attends sa fin avant de relancer.');
     }
-    if (updated) {
-      setSessions(rows => rows.map(row => row.id === updated!.id ? updated! : row));
-      if (savedGlobal && selectedIdRef.current === updated.id) {
-        setLayoutScope('global');
-        setLayoutId(savedGlobal.layout_id);
-        setOverlayLayout(savedGlobal.overlay_layout.map(widget => ({ ...widget })));
-        setMainVideoSource(savedGlobal.main_video_source);
+    videoOverlaySaveInFlight.current = true;
+    try {
+      if (!sessionLayoutReady) {
+        throw new Error(sessionLayoutLoadError || 'Attends le chargement du layout avant de continuer.');
       }
+      const savingSessionId = selected.id;
+      let updated: KartingSession | undefined;
+      if (layoutScope === 'global') {
+        if (globalSaveInFlight.current) {
+          throw new Error('Enregistrement du layout global en cours. Attends son chargement puis relance le rendu.');
+        }
+        const request = api.saveGlobalOverlayLayout({ layout_id: layoutId, overlay_layout: overlayLayout, main_video_source: mainVideoSource });
+        globalSaveInFlight.current = request;
+        try {
+          const savedGlobal = await request;
+          globalSaveRevision.current += 1;
+          setGlobalLayoutLoading(false);
+          setGlobalLayoutLoadError('');
+          setGlobalOverlayLayout(savedGlobal);
+          setGlobalLayoutDraft(savedGlobal);
+        } finally {
+          if (globalSaveInFlight.current === request) globalSaveInFlight.current = null;
+        }
+        updated = await api.videoOverlay(savingSessionId, { youtube_source_url: sourceUrl || null, main_video_source: null, layout_id: null, overlay_layout: [], gpx_offset_seconds: Number(overlayOffset) || 0 });
+      } else {
+        updated = await api.videoOverlay(savingSessionId, { youtube_source_url: sourceUrl || null, main_video_source: mainVideoSource, layout_id: layoutId, overlay_layout: overlayLayout, gpx_offset_seconds: Number(overlayOffset) || 0 });
+      }
+      if (updated) {
+        setSessions(rows => rows.map(row => row.id === updated!.id ? updated! : row));
+      }
+      return updated;
+    } finally {
+      videoOverlaySaveInFlight.current = false;
     }
-    return updated;
   }
 
   async function saveVideoOverlay(sourceUrl = youtubeSourceUrl.trim()) {
@@ -383,6 +391,44 @@ function App() {
     try { await persistVideoOverlay(sourceUrl); setToast(layoutScope === 'global' ? 'Layout global enregistré' : 'Layout de cette session enregistré'); }
     catch (error) { setToast((error as Error).message); }
     finally { setSavingOverlay(false); }
+  }
+
+  async function removeSessionLayoutOverride() {
+    if (!selected || !sessionLayoutReady || !sessionGlobalLayoutReady) return;
+    if (videoOverlaySaveInFlight.current || sessionLayoutRemovalInFlight.current) {
+      setToast('Un enregistrement vidéo est déjà en cours. Réessaie après sa fin.');
+      return;
+    }
+    const removingSessionId = selected.id;
+    sessionLayoutRemovalInFlight.current = removingSessionId;
+    setSavingOverlay(true);
+    try {
+      const updated = await api.videoOverlay(removingSessionId, {
+        youtube_source_url: selected.youtube_source_url || null,
+        main_video_source: null,
+        layout_id: null,
+        overlay_layout: [],
+        gpx_offset_seconds: selected.gpx_offset_seconds,
+      });
+      setSessions(rows => rows.map(row => row.id === updated.id ? updated : row));
+      if (selectedIdRef.current === removingSessionId) {
+        sessionLayoutLoadRevision.current += 1;
+        sessionLayoutLoadedKey.current = null;
+        setSessionLayoutRetry(value => value + 1);
+        setLayoutScope('global');
+        setLayoutId(globalOverlayLayout.layout_id);
+        setOverlayLayout(globalOverlayLayout.overlay_layout.map(widget => ({ ...widget })));
+        setMainVideoSource(globalOverlayLayout.main_video_source);
+        setSelectedWidgetId(null);
+      } else if (sessionLayoutLoadedKey.current?.startsWith(`${removingSessionId}:`)) {
+        sessionLayoutLoadedKey.current = null;
+      }
+      setToast('Surcharge retirée : le run utilise le layout global');
+    } catch (error) { setToast((error as Error).message); }
+    finally {
+      if (sessionLayoutRemovalInFlight.current === removingSessionId) sessionLayoutRemovalInFlight.current = null;
+      setSavingOverlay(false);
+    }
   }
 
   async function openGlobalLayoutPage() {
@@ -592,7 +638,7 @@ function App() {
                     setMainVideoSource(selected.main_video_source || globalOverlayLayout.main_video_source);
                   }
                 }}><option value="global">Layout global · défaut des sessions</option><option value="session">Surcharge pour cette session</option></select></label><span className="text-[10px] text-[#92988c]">{layoutScope === 'global' ? 'Utilisé par tous les runs sans surcharge.' : 'Remplace le layout global pour ce run.'}</span></div>
-                <div className="overlay-layout-heading"><label><span>VIDÉO PRINCIPALE DE CE LAYOUT</span><select value={mainVideoSource} onChange={event => setMainVideoSource(event.target.value as NonNullable<KartingSession['main_video_source']>)}><option value="auto">Automatique (locale puis YouTube)</option><option value="session">Vidéo embarquée de la session</option><option value="youtube">Source YouTube</option></select></label><button className="secondary small" onClick={() => saveLayoutConfiguration(stepYoutubeUrl)} disabled={savingOverlay || !sessionLayoutReady}>{savingOverlay ? 'Enregistrement…' : layoutScope === 'global' ? 'Enregistrer le layout global' : 'Enregistrer pour cette session'}</button></div>
+                <div className="overlay-layout-heading"><label><span>VIDÉO PRINCIPALE DE CE LAYOUT</span><select value={mainVideoSource} onChange={event => setMainVideoSource(event.target.value as NonNullable<KartingSession['main_video_source']>)}><option value="auto">Automatique (locale puis YouTube)</option><option value="session">Vidéo embarquée de la session</option><option value="youtube">Source YouTube</option></select></label><div className="flex flex-wrap gap-2"><button className="secondary small" onClick={() => saveLayoutConfiguration(stepYoutubeUrl)} disabled={savingOverlay || !sessionLayoutReady}>{savingOverlay ? 'Enregistrement…' : layoutScope === 'global' ? 'Enregistrer le layout global' : 'Enregistrer pour cette session'}</button>{Boolean(selected?.overlay_layout?.length || selected?.main_video_source != null) && <button className="secondary small" onClick={() => void removeSessionLayoutOverride()} disabled={savingOverlay || !sessionLayoutReady || !sessionGlobalLayoutReady}>Retirer la surcharge de ce run</button>}</div></div>
                 <div className="overlay-layout-heading">
                   <select aria-label="Ajouter un élément" value="" onChange={event => {
                     const value = event.target.value;

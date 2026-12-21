@@ -12,7 +12,9 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 from datetime import timedelta
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+
+from sqlalchemy import select
 
 from rq import get_current_job
 
@@ -20,7 +22,7 @@ from .config import settings
 from .database import SessionLocal
 from .media import resolve_media_path
 from .models import GlobalOverlayLayout, KartingSession, MediaYoutubeUpload
-from .overlay_layout import overlay_layout_xml, validate_overlay_layout
+from .overlay_layout import overlay_layout_xml, validate_overlay_layout, video_role_key
 from .queueing import redis_connection, youtube_queue
 from .youtube import upload_media_video, upload_video
 from .youtube import download_cookies, youtube_video_id
@@ -67,6 +69,90 @@ def _read_log_tail(path: Path, limit: int) -> str:
             return log.read().decode("utf-8", errors="replace")[-limit:]
     except FileNotFoundError:
         return ""
+
+
+def _pip_role_anchor(session_video_path: str | None, session_youtube_url: str | None) -> str | None:
+    if session_video_path:
+        return session_video_path
+    video_id = youtube_video_id(session_youtube_url)
+    if not video_id:
+        return None
+    with SessionLocal() as db:
+        source_path = db.scalars(
+            select(MediaYoutubeUpload.source_path)
+            .where(MediaYoutubeUpload.youtube_video_id == video_id)
+            .order_by(MediaYoutubeUpload.created_at.desc())
+        ).first()
+    return source_path
+
+
+def _resolve_pip_role_video(
+    session_video_path: str | None,
+    role: str,
+    source_kind: str,
+    session_youtube_url: str | None,
+) -> Path | str | None:
+    anchor = _pip_role_anchor(session_video_path, session_youtube_url)
+    if not anchor:
+        return None
+    anchor_parent = PurePosixPath(anchor).parent
+    if source_kind == "file":
+        root = settings.media_root.resolve()
+        folder = (root / Path(anchor_parent.as_posix())).resolve()
+        if folder != root and root not in folder.parents:
+            return None
+        if not folder.is_dir():
+            return None
+        matches = sorted(
+            path
+            for path in folder.iterdir()
+            if path.is_file()
+            and not path.is_symlink()
+            and path.suffix.lower() in {".mp4", ".mov", ".m4v"}
+            and video_role_key(path.name) == role
+        )
+        if len(matches) != 1:
+            return None
+        relative = (anchor_parent / matches[0].name).as_posix()
+        return resolve_media_path(relative)
+
+    with SessionLocal() as db:
+        uploads = db.execute(
+            select(MediaYoutubeUpload.source_path, MediaYoutubeUpload.youtube_video_id)
+            .where(
+                MediaYoutubeUpload.status == "uploaded",
+                MediaYoutubeUpload.youtube_video_id.is_not(None),
+            )
+            .order_by(MediaYoutubeUpload.created_at.desc())
+        ).all()
+    for upload in uploads:
+        source_path = PurePosixPath(upload.source_path)
+        if source_path.parent == anchor_parent and video_role_key(source_path.name) == role:
+            return f"https://www.youtube.com/watch?v={upload.youtube_video_id}"
+    return None
+
+
+def _resolve_legacy_youtube_source(
+    session_video_path: str | None,
+    video_id: str,
+    session_youtube_url: str | None,
+) -> str | None:
+    anchor = _pip_role_anchor(session_video_path, session_youtube_url)
+    if not anchor:
+        return None
+    anchor_parent = PurePosixPath(anchor).parent
+    with SessionLocal() as db:
+        source_path = db.scalars(
+            select(MediaYoutubeUpload.source_path)
+            .where(
+                MediaYoutubeUpload.youtube_video_id == video_id,
+                MediaYoutubeUpload.status == "uploaded",
+            )
+            .order_by(MediaYoutubeUpload.created_at.desc())
+        ).first()
+    if source_path and PurePosixPath(source_path).parent == anchor_parent:
+        return f"https://www.youtube.com/watch?v={video_id}"
+    return None
 
 
 def _run_cancellable_process(
@@ -395,6 +481,7 @@ def _render_overlay(session_id: str) -> str:
             global_layout.main_video_source if global_layout else "auto"
         )
         local_video = resolve_media_path(session.video_path) if session.video_path else None
+        session_video_path = session.video_path
         session_youtube_url = session.youtube_source_url
         video = local_video if main_video_source in {"auto", "session"} else None
         youtube_source_url = (
@@ -452,18 +539,30 @@ def _render_overlay(session_id: str) -> str:
     )
     pip_video = None
     if pip_item:
-        pip_source = pip_item.get("source") or "file:vol"
-        source_value = pip_source.split(":", 1)[1]
-        if pip_source.startswith("file:"):
-            if source_value in {"face", "pilote", "vol"}:
+        pip_source = pip_item.get("source") or "file:role:arriere"
+        role_source = ":role:" in pip_source
+        source_kind, source_value = (
+            pip_source.split(":role:", 1) if role_source else pip_source.split(":", 1)
+        )
+        if source_kind == "file":
+            if role_source:
+                pip_video = _resolve_pip_role_video(
+                    session_video_path, source_value, "file", session_youtube_url
+                )
+            elif source_value in {"face", "pilote", "vol"}:
                 pip_video = local_video
-            else:
-                pip_video = resolve_media_path(source_value)
-        elif pip_source.startswith("youtube:"):
-            if source_value in {"face", "pilote", "vol"}:
+        elif source_kind == "youtube":
+            if role_source:
+                resolved_source = _resolve_pip_role_video(
+                    session_video_path, source_value, "youtube", session_youtube_url
+                )
+                pip_source_url = str(resolved_source) if resolved_source else None
+            elif source_value in {"face", "pilote", "vol"}:
                 pip_source_url = session_youtube_url
             else:
-                pip_source_url = f"https://www.youtube.com/watch?v={source_value}"
+                pip_source_url = _resolve_legacy_youtube_source(
+                    session_video_path, source_value, session_youtube_url
+                )
             same_as_main_video = pip_source_url is not None and youtube_video_id(
                 pip_source_url
             ) == youtube_video_id(session_youtube_url or "")
@@ -553,11 +652,11 @@ def _render_overlay(session_id: str) -> str:
                 (
                     gpx_offset_seconds
                     if main_video_kind == "youtube"
-                    and str(pip_item.get("source", "file:vol")).startswith("file:")
+                    and str(pip_item.get("source", "file:role:arriere")).startswith("file:")
                     else (
                         -gpx_offset_seconds
                         if main_video_kind == "file"
-                        and str(pip_item.get("source", "file:vol")).startswith("youtube:")
+                        and str(pip_item.get("source", "file:role:arriere")).startswith("youtube:")
                         else 0.0
                     )
                 ),

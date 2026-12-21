@@ -1470,7 +1470,11 @@ export function OverlayLayoutEditor({
           <Button
             size="sm"
             onPress={() => void handleSave()}
-            isDisabled={saveLayout.isPending || layoutQuery.isLoading}
+            isDisabled={
+              saveLayout.isPending ||
+              saveLayout.isDisabled ||
+              layoutQuery.isLoading
+            }
           >
             <Save className="h-4 w-4" />
             {saveLayout.isPending
@@ -2339,12 +2343,15 @@ export function OverlayLayoutEditor({
                             selected.source ??
                             DEFAULT_TELEMETRY_PIP_VIDEO_SOURCE
                           }
-                          onChange={(event) =>
-                            updateItem(selected.id, {
-                              source: event.target
-                                .value as TelemetryPipVideoSource,
-                            })
-                          }
+                          onChange={(event) => {
+                            const source = event.target
+                              .value as TelemetryPipVideoSource;
+                            services.onPipVideoSourceChange?.(
+                              selected.id,
+                              source
+                            );
+                            updateItem(selected.id, { source });
+                          }}
                         >
                           {pipVideoSources.map((source) => {
                             const [sourceType, role] = source.split(':');

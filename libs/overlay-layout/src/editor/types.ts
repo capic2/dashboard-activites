@@ -47,6 +47,7 @@ export interface OverlayLayoutEditorServices {
   telemetryData?: OverlayLayoutEditorTelemetryData;
   saveLayout: {
     isPending: boolean;
+    isDisabled?: boolean;
     mutateAsync: (document: {
       layout: readonly FlightTelemetryLayoutItem[];
       backgroundImage?: string;
@@ -68,6 +69,10 @@ export interface OverlayLayoutEditorServices {
   showMainVideoSourceSelector?: boolean;
   pipVideoSources?: readonly TelemetryPipVideoSource[];
   pipVideoSourceLabels?: Partial<Record<TelemetryPipVideoSource, string>>;
+  onPipVideoSourceChange?: (
+    id: string,
+    source: TelemetryPipVideoSource
+  ) => void;
   maxVisiblePips?: number;
   metricOptions?: readonly { id: string; label: string }[];
   getMetricValue?: (

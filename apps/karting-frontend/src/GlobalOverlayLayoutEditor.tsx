@@ -30,9 +30,6 @@ type Props = {
     source: NonNullable<KartingSession['main_video_source']>
   ) => void;
   telemetryPoints: TelemetryPoint[];
-  sessionId?: string | null;
-  sessionVideoPath?: string | null;
-  sessionYoutubeSourceUrl?: string | null;
   saving: boolean;
   onSave: (
     layout: OverlayWidget[],
@@ -43,7 +40,77 @@ type Props = {
 };
 
 const metricOptions = OVERLAY_METRICS.map(({ id, label }) => ({ id, label }));
-const legacyPipVideoSources = ['file:vol', 'youtube:vol'] as const;
+const legacyPipVideoSources = [
+  'file:face',
+  'youtube:face',
+  'file:pilote',
+  'youtube:pilote',
+] as const;
+
+function videoRole(name: string): string {
+  const role = (name.split(/[\\/]/u).pop() ?? '')
+    .replace(/\.[^.]+$/u, '')
+    .normalize('NFKD')
+    .split('')
+    .filter((character) => character.charCodeAt(0) <= 0x7f)
+    .join('')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, '-')
+    .replace(/^-|-$/gu, '');
+  return /^[a-z0-9][a-z0-9_-]{0,47}$/u.test(role) ? role : '';
+}
+
+function genericPipVideoSource(
+  source: string,
+  mediaVideos: MediaVideo[]
+): TelemetryPipVideoSource {
+  const separator = source.indexOf(':');
+  const kind = source.slice(0, separator);
+  const value = source.slice(separator + 1);
+  if (
+    (kind !== 'file' && kind !== 'youtube') ||
+    ['face', 'pilote'].includes(value) ||
+    source.startsWith(`${kind}:role:`)
+  ) {
+    return source as TelemetryPipVideoSource;
+  }
+  if (value === 'vol') return `${kind}:role:arriere`;
+  const media =
+    kind === 'file'
+      ? mediaVideos.find((video) => video.path === value)
+      : mediaVideos.find((video) => video.upload?.video_id === value);
+  let role = '';
+  if (media) role = videoRole(media.name);
+  else if (kind === 'file') role = videoRole(value ?? '');
+  return role
+    ? (`${kind}:role:${role}` as TelemetryPipVideoSource)
+    : `${kind}:role:arriere`;
+}
+
+function isUnresolvedLegacyPipSource(
+  source: string | null | undefined,
+  mediaVideos: MediaVideo[]
+): boolean {
+  if (!source) return false;
+  const separator = source.indexOf(':');
+  const kind = source.slice(0, separator);
+  const value = source.slice(separator + 1);
+  if (
+    (kind !== 'file' && kind !== 'youtube') ||
+    ['face', 'pilote', 'vol'].includes(value) ||
+    source.startsWith(`${kind}:role:`)
+  ) {
+    return false;
+  }
+  if (kind === 'youtube') {
+    const media = mediaVideos.find(
+      (video) => video.upload?.video_id === value
+    );
+    return !media || !videoRole(media.name);
+  }
+  const media = mediaVideos.find((video) => video.path === value);
+  return !videoRole(media?.name ?? value);
+}
 
 function normalizedVariant(
   metric: string,
@@ -59,7 +126,10 @@ function metricMaximum(metricId: string) {
   return metric && 'max' in metric ? metric.max : undefined;
 }
 
-function toEditorLayout(layout: OverlayWidget[]): FlightTelemetryLayoutItem[] {
+function toEditorLayout(
+  layout: OverlayWidget[],
+  mediaVideos: MediaVideo[]
+): FlightTelemetryLayoutItem[] {
   return layout.map((widget) => {
     const { x, y, width, height } = resolveOverlayLayoutGeometry(widget);
     const base = {
@@ -105,7 +175,10 @@ function toEditorLayout(layout: OverlayWidget[]): FlightTelemetryLayoutItem[] {
           FlightTelemetryLayoutItem,
           { type: 'pip' }
         >['action'],
-        source: (widget.source ?? 'file:vol') as TelemetryPipVideoSource,
+        source: genericPipVideoSource(
+          widget.source ?? 'file:role:arriere',
+          mediaVideos
+        ),
         applyOffset: widget.apply_offset,
       };
     return {
@@ -176,7 +249,7 @@ function fromEditorLayout(
         source:
           original?.type === 'pip' &&
           original.source === null &&
-          item.source === 'file:vol'
+          item.source === 'file:role:arriere'
             ? null
             : (item.source ?? null),
         apply_offset: item.applyOffset,
@@ -292,21 +365,23 @@ export function GlobalOverlayLayoutEditor({
   mainVideoSource,
   onMainVideoSourceChange,
   telemetryPoints,
-  sessionId,
-  sessionVideoPath,
-  sessionYoutubeSourceUrl,
   saving,
   onSave,
   onBack,
   onToast,
 }: Props) {
-  const [youtubeSourceTitle, setYoutubeSourceTitle] = useState<string | null>(
-    null
-  );
-  const [youtubeSourceTitleLoading, setYoutubeSourceTitleLoading] =
-    useState(false);
   const [mediaVideos, setMediaVideos] = useState<MediaVideo[]>([]);
-  const editorLayout = useMemo(() => toEditorLayout(layout), [layout]);
+  const [acknowledgedPipSources, setAcknowledgedPipSources] = useState<
+    Map<string, TelemetryPipVideoSource>
+  >(new Map());
+  const [mediaStatus, setMediaStatus] = useState<'loading' | 'ready' | 'error'>(
+    'loading'
+  );
+  const [mediaRetry, setMediaRetry] = useState(0);
+  const editorLayout = useMemo(
+    () => toEditorLayout(layout, mediaVideos),
+    [layout, mediaVideos]
+  );
   const telemetryData = useMemo(
     () => toTelemetryData(telemetryPoints),
     [telemetryPoints]
@@ -314,71 +389,59 @@ export function GlobalOverlayLayoutEditor({
   useEffect(() => {
     let active = true;
     void api.mediaVideos().then((videos) => {
-      if (active) setMediaVideos(videos);
+      if (active) {
+        setMediaVideos(videos);
+        setMediaStatus('ready');
+      }
     }).catch(() => {
-      if (active) setMediaVideos([]);
+      if (active) {
+        setMediaVideos([]);
+        setMediaStatus('error');
+      }
     });
     return () => { active = false; };
-  }, []);
-  useEffect(() => {
-    if (!sessionId || !sessionYoutubeSourceUrl) {
-      setYoutubeSourceTitle(null);
-      setYoutubeSourceTitleLoading(false);
-      return;
-    }
-
-    let active = true;
-    setYoutubeSourceTitle(null);
-    setYoutubeSourceTitleLoading(true);
-    void api
-      .youtubeSourceTitle(sessionId)
-      .then(({ title }) => {
-        if (active) setYoutubeSourceTitle(title);
-      })
-      .catch(() => {
-        if (active) setYoutubeSourceTitle(null);
-      })
-      .finally(() => {
-        if (active) setYoutubeSourceTitleLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [sessionId, sessionYoutubeSourceUrl]);
+  }, [mediaRetry]);
   const { pipVideoSources, pipVideoSourceLabels } = useMemo(() => {
-    const videoName = sessionVideoPath?.split(/[\\/]/u).pop();
-    const youtubeName = sessionYoutubeSourceUrl
-      ? youtubeSourceTitle ??
-        (youtubeSourceTitleLoading
-          ? 'titre en chargement…'
-          : 'titre indisponible')
-      : undefined;
-    const sources: string[] = [...legacyPipVideoSources];
-    const labels: Record<string, string> = {
-      'file:vol': videoName ? `Fichier vidéo · ${videoName}` : 'Fichier vidéo · aucun fichier associé',
-      'youtube:vol': youtubeName ? `YouTube · ${youtubeName}` : 'YouTube · aucun lien associé',
-    };
+    const sources: string[] = [
+      ...legacyPipVideoSources,
+      'file:role:arriere',
+    ];
+    const labels: Record<string, string> = Object.fromEntries(
+      legacyPipVideoSources.map((source) => {
+        const [kind, role] = source.split(':');
+        const sourceName = kind === 'file' ? 'Fichier du run' : 'YouTube du run';
+        const detail = role === 'face' ? 'source vidéo' : 'source pilote historique';
+        return [source, `${sourceName} · ${detail}`];
+      })
+    );
+    labels['file:role:arriere'] = 'Fichier vidéo · arrière';
+    const roles = new Map<string, { name: string; local: boolean; youtube: boolean }>();
     for (const media of mediaVideos) {
-      if (media.local_exists) {
-        const source = `file:${media.path}`;
+      const role = videoRole(media.name);
+      if (!role) continue;
+      const entry = roles.get(role) ?? {
+        name: media.name.split(/[\\/]/u).pop() ?? role,
+        local: false,
+        youtube: false,
+      };
+      entry.local ||= media.local_exists;
+      entry.youtube ||= media.upload?.status === 'uploaded' && Boolean(media.upload.video_id);
+      roles.set(role, entry);
+    }
+    for (const [role, media] of roles) {
+      if (media.local) {
+        const source = `file:role:${role}`;
         if (!sources.includes(source)) sources.push(source);
-        labels[source] = `Fichier vidéo · ${media.name}`;
+        labels[source] = `Fichier vidéo · ${media.name.replace(/\.[^.]+$/u, '')}`;
       }
-      const videoId = media.upload?.status === 'uploaded' ? media.upload.video_id : null;
-      if (videoId) {
-        const source = `youtube:${videoId}`;
+      if (media.youtube) {
+        const source = `youtube:role:${role}`;
         if (!sources.includes(source)) sources.push(source);
-        labels[source] = `YouTube · ${media.name}`;
+        labels[source] = `YouTube · ${media.name.replace(/\.[^.]+$/u, '')}`;
       }
     }
     return { pipVideoSources: sources, pipVideoSourceLabels: labels };
-  }, [
-    sessionVideoPath,
-    youtubeSourceTitle,
-    youtubeSourceTitleLoading,
-    sessionYoutubeSourceUrl,
-    mediaVideos,
-  ]);
+  }, [mediaVideos]);
   const layoutQuery = useMemo(
     () => ({
       data: { layout: editorLayout as TelemetryLayout },
@@ -412,10 +475,29 @@ export function GlobalOverlayLayoutEditor({
           </select>
         </label>
         <p className="basis-full text-xs font-normal text-[#92988c]">
-          Les noms des options PiP correspondent aux sources du run sélectionné. Le layout global réutilise le même type de source pour chaque session (fichier local ou lien YouTube associé).
+          Le layout enregistre des rôles vidéo génériques. Au rendu, Karting cherche le rôle choisi dans le dossier média de la session.
         </p>
+        {mediaStatus === 'loading' && (
+          <output className="basis-full text-xs text-[#92988c]">
+            Chargement des sources vidéo…
+          </output>
+        )}
+        {mediaStatus === 'error' && (
+          <p role="alert" className="basis-full text-xs text-rose-300">
+            Sources vidéo indisponibles. L’enregistrement est désactivé.{' '}
+            <button
+              className="underline"
+              onClick={() => {
+                setMediaStatus('loading');
+                setMediaRetry((retry) => retry + 1);
+              }}
+            >
+              Réessayer
+            </button>
+          </p>
+        )}
       </header>
-      <OverlayLayoutEditor
+      {mediaStatus === 'ready' && <OverlayLayoutEditor
         services={{
           showBackgroundImageControls: false,
           showFieldAppearanceControls: false,
@@ -423,13 +505,64 @@ export function GlobalOverlayLayoutEditor({
           showMainVideoSourceSelector: false,
           pipVideoSources: pipVideoSources as TelemetryPipVideoSource[],
           pipVideoSourceLabels,
+          onPipVideoSourceChange: (id, source) => {
+            setAcknowledgedPipSources((current) =>
+              new Map(current).set(id, source)
+            );
+          },
           maxVisiblePips: 1,
           layoutQuery,
           telemetryData,
           saveLayout: {
             isPending: saving,
+            isDisabled: mediaStatus !== 'ready',
             mutateAsync: async ({ layout: nextLayout }) => {
-              const next = fromEditorLayout(nextLayout, layout);
+              if (mediaStatus !== 'ready') {
+                throw new Error('Les sources vidéo ne sont pas encore chargées');
+              }
+              const unresolvedPips = [
+                ...layout.filter(
+                  (widget) =>
+                    widget.type === 'pip' &&
+                    isUnresolvedLegacyPipSource(widget.source, mediaVideos)
+                ),
+                ...nextLayout.filter(
+                  (item) =>
+                    item.type === 'pip' &&
+                    isUnresolvedLegacyPipSource(item.source, mediaVideos)
+                ),
+              ];
+              const unresolvedPip = unresolvedPips.find((widget) => {
+                const nextPip = nextLayout.find(
+                  (item) => item.type === 'pip' && item.id === widget.id
+                );
+                if (nextPip?.type !== 'pip') return false;
+                const nextSource = genericPipVideoSource(
+                  nextPip.source ?? 'file:role:arriere',
+                  mediaVideos
+                );
+                return (
+                  nextSource === 'file:role:arriere' ||
+                  nextSource === 'youtube:role:arriere'
+                ) && acknowledgedPipSources.get(widget.id) !== nextSource;
+              });
+              if (unresolvedPip) {
+                throw new Error(
+                  'Une source vidéo historique est introuvable. Choisissez un rôle vidéo disponible avant d’enregistrer.'
+                );
+              }
+              const normalizedLayout = nextLayout.map((item) =>
+                item.type === 'pip'
+                  ? {
+                      ...item,
+                      source: genericPipVideoSource(
+                        item.source ?? 'file:role:arriere',
+                        mediaVideos
+                      ),
+                    }
+                  : item
+              );
+              const next = fromEditorLayout(normalizedLayout, layout);
               await onSave(next, mainVideoSource);
               onLayoutChange(next);
             },
@@ -519,7 +652,7 @@ export function GlobalOverlayLayoutEditor({
             );
           },
         }}
-      />
+      />}
     </div>
   );
 }

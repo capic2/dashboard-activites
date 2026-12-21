@@ -4,8 +4,9 @@ export type TelemetryInteractionAction = 'none' | 'cycle_metric';
 export type TelemetryPipAction = 'switch_video';
 export type TelemetryPipVideoRole = 'face' | 'pilote' | 'vol';
 export type TelemetryPipVideoSource =
-  | `youtube:${TelemetryPipVideoRole}`
-  | `file:${TelemetryPipVideoRole}`
+  | `youtube:role:${string}`
+  | `file:role:${string}`
+  // Keep the older concrete selectors readable while existing layouts migrate.
   | `youtube:${string}`
   | `file:${string}`;
 export type TelemetryMainVideoSource =

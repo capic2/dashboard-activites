@@ -404,7 +404,11 @@ function App() {
       setGlobalOverlayLayout(saved);
       setGlobalLayoutDraft(saved);
       applyGlobalSettingsToCurrentSession(saved);
-      setToast('Layout global enregistré');
+      const currentSelected = sessionsRef.current.find(item => item.id === selectedIdRef.current);
+      const hasSessionLayout = Boolean(currentSelected?.overlay_layout?.length);
+      setToast(hasSessionLayout
+        ? 'Layout global enregistré. Le run sélectionné a une surcharge de layout : choisissez « Layout global » dans Portée du layout pour voir le changement dans son aperçu.'
+        : 'Layout global enregistré');
     } catch (error) { setToast((error as Error).message); throw error; }
     finally {
       if (globalSaveInFlight.current === request) globalSaveInFlight.current = null;
@@ -655,7 +659,6 @@ function App() {
         error={globalLayoutLoadError}
         saving={savingOverlay}
         onRetry={() => setGlobalLayoutRetry(value => value + 1)}
-        onLayoutChange={overlayLayout => setGlobalLayoutDraft(current => ({ ...current, overlay_layout: overlayLayout }))}
         onMainVideoSourceChange={mainVideoSource => setGlobalLayoutDraft(current => ({ ...current, main_video_source: mainVideoSource }))}
         onSave={saveGlobalLayoutOnly}
         onBack={() => setActiveView('settings')}

@@ -7,12 +7,14 @@ import {
   type FlightTelemetryLayoutItem,
   type OverlayLayoutEditorTelemetryData,
   type TelemetryLayout,
+  type TelemetryPipVideoSource,
 } from '@dashboard-activites/overlay-layout';
 import type {
   OverlayMetricWidget,
   OverlayWidget,
   TelemetryPoint,
   KartingSession,
+  MediaVideo,
 } from './api';
 import { api } from './api';
 import {
@@ -41,7 +43,7 @@ type Props = {
 };
 
 const metricOptions = OVERLAY_METRICS.map(({ id, label }) => ({ id, label }));
-const kartingPipVideoSources = ['file:vol', 'youtube:vol'] as const;
+const legacyPipVideoSources = ['file:vol', 'youtube:vol'] as const;
 
 function normalizedVariant(
   metric: string,
@@ -103,9 +105,7 @@ function toEditorLayout(layout: OverlayWidget[]): FlightTelemetryLayoutItem[] {
           FlightTelemetryLayoutItem,
           { type: 'pip' }
         >['action'],
-        source: widget.source?.startsWith('youtube:')
-          ? 'youtube:vol'
-          : 'file:vol',
+        source: (widget.source ?? 'file:vol') as TelemetryPipVideoSource,
         applyOffset: widget.apply_offset,
       };
     return {
@@ -305,11 +305,21 @@ export function GlobalOverlayLayoutEditor({
   );
   const [youtubeSourceTitleLoading, setYoutubeSourceTitleLoading] =
     useState(false);
+  const [mediaVideos, setMediaVideos] = useState<MediaVideo[]>([]);
   const editorLayout = useMemo(() => toEditorLayout(layout), [layout]);
   const telemetryData = useMemo(
     () => toTelemetryData(telemetryPoints),
     [telemetryPoints]
   );
+  useEffect(() => {
+    let active = true;
+    void api.mediaVideos().then((videos) => {
+      if (active) setMediaVideos(videos);
+    }).catch(() => {
+      if (active) setMediaVideos([]);
+    });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     if (!sessionId || !sessionYoutubeSourceUrl) {
       setYoutubeSourceTitle(null);
@@ -335,23 +345,39 @@ export function GlobalOverlayLayoutEditor({
       active = false;
     };
   }, [sessionId, sessionYoutubeSourceUrl]);
-  const pipVideoSourceLabels = useMemo(() => {
-    const videoName = sessionVideoPath?.split(/[\\/]/).pop();
+  const { pipVideoSources, pipVideoSourceLabels } = useMemo(() => {
+    const videoName = sessionVideoPath?.split(/[\\/]/u).pop();
     const youtubeName = sessionYoutubeSourceUrl
       ? youtubeSourceTitle ??
         (youtubeSourceTitleLoading
           ? 'titre en chargement…'
           : 'titre indisponible')
       : undefined;
-    return {
+    const sources: string[] = [...legacyPipVideoSources];
+    const labels: Record<string, string> = {
       'file:vol': videoName ? `Fichier vidéo · ${videoName}` : 'Fichier vidéo · aucun fichier associé',
       'youtube:vol': youtubeName ? `YouTube · ${youtubeName}` : 'YouTube · aucun lien associé',
     };
+    for (const media of mediaVideos) {
+      if (media.local_exists) {
+        const source = `file:${media.path}`;
+        if (!sources.includes(source)) sources.push(source);
+        labels[source] = `Fichier vidéo · ${media.name}`;
+      }
+      const videoId = media.upload?.status === 'uploaded' ? media.upload.video_id : null;
+      if (videoId) {
+        const source = `youtube:${videoId}`;
+        if (!sources.includes(source)) sources.push(source);
+        labels[source] = `YouTube · ${media.name}`;
+      }
+    }
+    return { pipVideoSources: sources, pipVideoSourceLabels: labels };
   }, [
     sessionVideoPath,
     youtubeSourceTitle,
     youtubeSourceTitleLoading,
     sessionYoutubeSourceUrl,
+    mediaVideos,
   ]);
   const layoutQuery = useMemo(
     () => ({
@@ -395,7 +421,7 @@ export function GlobalOverlayLayoutEditor({
           showFieldAppearanceControls: false,
           showGroupAppearanceControls: false,
           showMainVideoSourceSelector: false,
-          pipVideoSources: kartingPipVideoSources,
+          pipVideoSources: pipVideoSources as TelemetryPipVideoSource[],
           pipVideoSourceLabels,
           maxVisiblePips: 1,
           layoutQuery,

@@ -13,7 +13,10 @@ import {
   resolveOverlayLayoutGeometry,
   type OverlayLayoutSize,
 } from './layoutGeometry';
-import type { FlightTelemetryLayoutItem } from './layout/types';
+import type {
+  FlightTelemetryLayoutItem,
+  FlightTelemetryPipLayout,
+} from './layout/types';
 
 const EMPTY_GROUP_BACKGROUNDS: readonly OverlayLayoutGroupBackground[] = [];
 const EMPTY_METRIC_VALUES: Readonly<Record<string, OverlayMetricValue>> = {};
@@ -56,6 +59,8 @@ export interface OverlayLayoutReaderProps {
   selectedItemId?: string;
   onItemSelect?: (itemId: string) => void;
   renderItemControls?: (item: FlightTelemetryLayoutItem) => ReactNode;
+  renderPipContent?: (item: FlightTelemetryPipLayout) => ReactNode;
+  getPipLabel?: (item: FlightTelemetryPipLayout) => string;
 }
 
 function itemBackground(slot: FlightTelemetryLayoutItem) {
@@ -81,6 +86,8 @@ export function OverlayLayoutReader({
   selectedItemId,
   onItemSelect,
   renderItemControls,
+  renderPipContent,
+  getPipLabel,
 }: OverlayLayoutReaderProps) {
   const [selectedMetrics, setSelectedMetrics] = useState<
     Record<string, string>
@@ -313,7 +320,9 @@ export function OverlayLayoutReader({
               </div>
             );
           } else if (item.type === 'pip') {
-            const pipPlaceholder = item.source ?? 'Vidéo intégrée';
+            const pipPlaceholder =
+              getPipLabel?.(item) ?? item.source ?? 'Vidéo intégrée';
+            const pipContent = renderPipContent?.(item);
             content = editable ? (
               <button
                 type="button"
@@ -336,7 +345,7 @@ export function OverlayLayoutReader({
                   backgroundColor: backgroundColor ?? 'rgba(2, 6, 23, 0.78)',
                 }}
               >
-                {pipPlaceholder}
+                {pipContent ?? pipPlaceholder}
               </div>
             );
           } else if (item.type === 'widget') {

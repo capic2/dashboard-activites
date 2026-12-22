@@ -361,6 +361,7 @@ export function YoutubeOverlayPreview({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mediaVideos, setMediaVideos] = useState<MediaVideo[]>([]);
+  const [activePipId, setActivePipId] = useState<string | null>(null);
   const id = url ? videoId(url) : null;
   useEffect(() => {
     let active = true;
@@ -496,6 +497,43 @@ export function YoutubeOverlayPreview({
   const stopDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (drag.current?.pointerId === event.pointerId) drag.current = null;
   };
+  const resolveYoutubePipVideo = (
+    item: Pick<FlightTelemetryPipLayout, 'source'>
+  ) => {
+    const roleMatch = /^(file|youtube):role:(.+)$/u.exec(item.source ?? '');
+    const role = roleMatch?.[2];
+    const mainYoutubeId = videoId(sessionYoutubeSourceUrl ?? url ?? '');
+    const anchorPath =
+      sessionVideoPath ??
+      mediaVideos.find((media) => media.upload?.video_id === mainYoutubeId)
+        ?.path;
+    const anchorParent = anchorPath ? mediaParent(anchorPath) : null;
+    const youtubeVideo =
+      roleMatch?.[1] === 'youtube' && role && anchorParent !== null
+        ? mediaVideos.find(
+            (media) =>
+              videoRole(media.name) === role &&
+              mediaParent(media.path) === anchorParent &&
+              media.upload?.status === 'uploaded' &&
+              Boolean(media.upload.video_id)
+          )
+        : undefined;
+    return roleMatch?.[1] === 'youtube'
+      ? youtubeVideo?.upload?.video_id
+      : undefined;
+  };
+  const selectedPipWidget = activePipId
+    ? layout.find((widget) => widget.id === activePipId && widget.type === 'pip')
+    : undefined;
+  const selectedPipVideoId =
+    !editable && showOverlay && selectedPipWidget?.visible
+      ? resolveYoutubePipVideo(selectedPipWidget)
+      : undefined;
+  const activePipWidget = selectedPipVideoId ? selectedPipWidget : undefined;
+  const effectiveActivePipId = activePipWidget?.id ?? null;
+  useEffect(() => {
+    if (activePipId && !activePipWidget) setActivePipId(null);
+  }, [activePipId, activePipWidget?.id]);
   const readerLayout = useMemo(
     (): FlightTelemetryLayoutItem[] =>
       layout.map((widget) => {
@@ -503,13 +541,15 @@ export function YoutubeOverlayPreview({
           widget,
           DEFAULT_OVERLAY_CANVAS
         );
+        const isActivePip =
+          widget.type === 'pip' && widget.id === effectiveActivePipId;
         const base = {
           id: widget.id,
           name: widget.name,
-          x,
-          y,
-          width,
-          height,
+          x: isActivePip ? 0 : x,
+          y: isActivePip ? 0 : y,
+          width: isActivePip ? DEFAULT_OVERLAY_CANVAS.width : width,
+          height: isActivePip ? DEFAULT_OVERLAY_CANVAS.height : height,
           visible: widget.visible,
           color: widget.color,
           transparent: widget.background === false,
@@ -555,7 +595,7 @@ export function YoutubeOverlayPreview({
               : 'none',
         };
       }),
-    [layout]
+    [effectiveActivePipId, layout]
   );
   const metricValues = useMemo(
     () =>
@@ -568,28 +608,11 @@ export function YoutubeOverlayPreview({
     [values]
   );
   const renderPipContent = (item: FlightTelemetryPipLayout) => {
-    const roleMatch = /^(file|youtube):role:(.+)$/u.exec(item.source ?? '');
-    const role = roleMatch?.[2];
-    const mainYoutubeId = videoId(sessionYoutubeSourceUrl ?? url ?? '');
-    const anchorPath =
-      sessionVideoPath ??
-      mediaVideos.find((media) => media.upload?.video_id === mainYoutubeId)
-        ?.path;
-    const anchorParent = anchorPath ? mediaParent(anchorPath) : null;
-    const youtubeVideo =
-      roleMatch?.[1] === 'youtube' && role && anchorParent !== null
-        ? mediaVideos.find(
-            (media) =>
-              videoRole(media.name) === role &&
-              mediaParent(media.path) === anchorParent &&
-              media.upload?.status === 'uploaded' &&
-              Boolean(media.upload.video_id)
-          )
-        : undefined;
-    if (youtubeVideo?.upload?.video_id)
+    const pipYoutubeVideoId = resolveYoutubePipVideo(item);
+    if (pipYoutubeVideoId)
       return (
         <SynchronizedYoutubePip
-          videoId={youtubeVideo.upload.video_id}
+          videoId={pipYoutubeVideoId}
           title={pipSourceLabel(item.source)}
           currentTime={videoSeconds}
           isPlaying={isPlaying}
@@ -600,6 +623,24 @@ export function YoutubeOverlayPreview({
     const title = pipSourceLabel(item.source);
     return <span aria-label={title}>{title}</span>;
   };
+  const mainMediaStyle = activePipWidget
+    ? (() => {
+        const bounds = resolveOverlayLayoutGeometry(
+          activePipWidget,
+          DEFAULT_OVERLAY_CANVAS
+        );
+        return {
+          position: 'absolute' as const,
+          left: `${(bounds.x / DEFAULT_OVERLAY_CANVAS.width) * 100}%`,
+          top: `${(bounds.y / DEFAULT_OVERLAY_CANVAS.height) * 100}%`,
+          width: `${(bounds.width / DEFAULT_OVERLAY_CANVAS.width) * 100}%`,
+          height: `${(bounds.height / DEFAULT_OVERLAY_CANVAS.height) * 100}%`,
+          right: 'auto',
+          bottom: 'auto',
+          zIndex: 20,
+        };
+      })()
+    : undefined;
   const renderItemControls = (item: FlightTelemetryLayoutItem) => {
     if (!editable) return null;
     const widget = layout.find((candidate) => candidate.id === item.id);
@@ -730,11 +771,17 @@ export function YoutubeOverlayPreview({
         }}
       >
         {id ? (
-          <div ref={host} className="youtube-iframe-host pointer-events-none" />
+          <div
+            className="youtube-iframe-host pointer-events-none"
+            style={mainMediaStyle}
+          >
+            <div ref={host} className="youtube-iframe-mount h-full w-full" />
+          </div>
         ) : (
           <video
             ref={localVideo}
             className="youtube-local-video absolute inset-0 h-full w-full object-contain"
+            style={mainMediaStyle}
             controls
             controlsList="nofullscreen"
             preload="metadata"
@@ -762,6 +809,18 @@ export function YoutubeOverlayPreview({
             renderItemControls={renderItemControls}
             renderPipContent={editable ? undefined : renderPipContent}
             getPipLabel={(item) => pipSourceLabel(item.source)}
+            onPipClick={
+              editable
+                ? undefined
+                : (item) => {
+                    if (!resolveYoutubePipVideo(item)) return;
+                    setActivePipId((current) =>
+                      current === item.id ? null : item.id
+                    );
+                  }
+            }
+            canActivatePip={(item) => Boolean(resolveYoutubePipVideo(item))}
+            promotedPipId={effectiveActivePipId ?? undefined}
           />
         )}
       </div>

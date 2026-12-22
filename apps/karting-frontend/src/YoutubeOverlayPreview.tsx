@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import {
   DEFAULT_OVERLAY_CANVAS,
+  getPromotedMainMediaStyle,
   loadYoutubeIframeApi,
   resolveOverlayLayoutGeometry,
   SynchronizedYoutubePip,
@@ -534,9 +535,6 @@ export function YoutubeOverlayPreview({
       : undefined;
   const activePipWidget = selectedPipVideoId ? selectedPipWidget : undefined;
   const effectiveActivePipId = activePipWidget?.id ?? null;
-  useEffect(() => {
-    if (activePipId && !activePipWidget) setActivePipId(null);
-  }, [activePipId, activePipWidget?.id]);
   const readerLayout = useMemo(
     (): FlightTelemetryLayoutItem[] =>
       layout.map((widget) => {
@@ -627,22 +625,7 @@ export function YoutubeOverlayPreview({
     return <span aria-label={title}>{title}</span>;
   };
   const mainMediaStyle = activePipWidget
-    ? (() => {
-        const bounds = resolveOverlayLayoutGeometry(
-          activePipWidget,
-          DEFAULT_OVERLAY_CANVAS
-        );
-        return {
-          position: 'absolute' as const,
-          left: `${(bounds.x / DEFAULT_OVERLAY_CANVAS.width) * 100}%`,
-          top: `${(bounds.y / DEFAULT_OVERLAY_CANVAS.height) * 100}%`,
-          width: `${(bounds.width / DEFAULT_OVERLAY_CANVAS.width) * 100}%`,
-          height: `${(bounds.height / DEFAULT_OVERLAY_CANVAS.height) * 100}%`,
-          right: 'auto',
-          bottom: 'auto',
-          zIndex: 20,
-        };
-      })()
+    ? getPromotedMainMediaStyle(activePipWidget, DEFAULT_OVERLAY_CANVAS)
     : undefined;
   const renderItemControls = (item: FlightTelemetryLayoutItem) => {
     if (!editable) return null;
@@ -812,18 +795,17 @@ export function YoutubeOverlayPreview({
             renderItemControls={renderItemControls}
             renderPipContent={editable ? undefined : renderPipContent}
             getPipLabel={(item) => pipSourceLabel(item.source)}
-            onPipClick={
-              editable
-                ? undefined
-                : (item) => {
-                    if (!resolveYoutubePipVideo(item)) return;
-                    setActivePipId((current) =>
-                      current === item.id ? null : item.id
-                    );
-                  }
+            pipActions={[
+              {
+                action: 'switch_video',
+                label: 'Basculer la vidéo principale',
+                canActivate: (item) =>
+                  Boolean(resolveYoutubePipVideo(item)),
+              },
+            ]}
+            onPromotedPipChange={(item) =>
+              setActivePipId(item?.id ?? null)
             }
-            canActivatePip={(item) => Boolean(resolveYoutubePipVideo(item))}
-            promotedPipId={effectiveActivePipId ?? undefined}
           />
         )}
       </div>

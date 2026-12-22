@@ -53,10 +53,12 @@ import {
   TELEMETRY_CANVAS_HEIGHT,
   TELEMETRY_CANVAS_WIDTH,
   getTelemetryLayoutInsertionPosition,
+  createTelemetryPipLayout,
   type FlightTelemetryIconLayout,
   type FlightTelemetryLayoutItem,
   type FlightTelemetryPipLayout,
   type TelemetryPipVideoSource,
+  type TelemetryPipActionDefinition,
   type TelemetryMainVideoSource,
   type FlightTelemetryTextLayout,
   type TelemetryAlignmentDirection,
@@ -112,6 +114,13 @@ export function OverlayLayoutEditor({
   const { layoutQuery, saveLayout } = services;
   const pipVideoSources =
     services.pipVideoSources ?? TELEMETRY_PIP_VIDEO_SOURCES;
+  const pipActions: readonly TelemetryPipActionDefinition[] =
+    services.pipActions ?? [
+      {
+        action: 'switch_video',
+        label: t('telemetryLayout.actionSwitchVideo'),
+      },
+    ];
   const canvasRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const widgetIdCounter = useRef(0);
@@ -614,6 +623,8 @@ export function OverlayLayoutEditor({
   };
 
   const addPip = () => {
+    const defaultAction = pipActions[0];
+    if (!defaultAction) return;
     if (
       services.maxVisiblePips !== undefined &&
       layout.filter((item) => item.type === 'pip' && item.visible !== false)
@@ -622,19 +633,14 @@ export function OverlayLayoutEditor({
       return;
     }
     const id = `pip-${Date.now()}-${widgetIdCounter.current++}`;
-    const pip: FlightTelemetryPipLayout = {
+    const pip = createTelemetryPipLayout(
       id,
-      type: 'pip',
-      name: 'PiP vidéo',
-      action: 'switch_video',
-      source: DEFAULT_TELEMETRY_PIP_VIDEO_SOURCE,
-      applyOffset: true,
-      x: 38.4,
-      y: 842.4,
-      width: 345.6,
-      height: 194.4,
-      visible: true,
-    };
+      { x: 38.4, y: 842.4 },
+      {
+        action: defaultAction.action,
+        source: DEFAULT_TELEMETRY_PIP_VIDEO_SOURCE,
+      }
+    );
     setLayout((current) => [...current, pip]);
     setSelectedIds([id]);
   };
@@ -1372,10 +1378,12 @@ export function OverlayLayoutEditor({
                 <MenuItem
                   onAction={addPip}
                   isDisabled={
-                    services.maxVisiblePips !== undefined &&
-                    layout.filter(
-                      (item) => item.type === 'pip' && item.visible !== false
-                    ).length >= services.maxVisiblePips
+                    pipActions.length === 0 ||
+                    (services.maxVisiblePips !== undefined &&
+                      layout.filter(
+                        (item) =>
+                          item.type === 'pip' && item.visible !== false
+                      ).length >= services.maxVisiblePips)
                   }
                   className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 outline-none hover:bg-slate-100 focus:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-slate-700 dark:focus:bg-slate-700"
                 >
@@ -2373,13 +2381,15 @@ export function OverlayLayoutEditor({
                           value={selected.action}
                           onChange={(event) =>
                             updateItem(selected.id, {
-                              action: event.target.value as 'switch_video',
+                              action: event.target.value as FlightTelemetryPipLayout['action'],
                             })
                           }
                         >
-                          <option value="switch_video">
-                            {t('telemetryLayout.actionSwitchVideo')}
-                          </option>
+                          {pipActions.map(({ action, label }) => (
+                            <option key={action} value={action}>
+                              {label}
+                            </option>
+                          ))}
                         </select>
                       </label>
                       <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-200">

@@ -502,6 +502,12 @@ export function GlobalOverlayLayoutEditor({
           showGroupAppearanceControls: false,
           showMainVideoSourceSelector: false,
           pipVideoSources: pipVideoSources as TelemetryPipVideoSource[],
+          pipActions: [
+            {
+              action: 'switch_video',
+              label: 'Échanger avec la vidéo principale',
+            },
+          ],
           pipVideoSourceLabels,
           onPipVideoSourceChange: (id, source) => {
             setAcknowledgedPipSources((current) =>

@@ -2,6 +2,11 @@ import { DEFAULT_OVERLAY_CANVAS } from '../layoutGeometry';
 
 export type TelemetryInteractionAction = 'none' | 'cycle_metric';
 export type TelemetryPipAction = 'switch_video';
+export interface TelemetryPipActionDefinition {
+  action: TelemetryPipAction;
+  label: string;
+  canActivate?: (item: FlightTelemetryPipLayout) => boolean;
+}
 export type TelemetryPipVideoRole = 'face' | 'pilote' | 'vol';
 export type TelemetryPipVideoSource =
   | `youtube:role:${string}`
@@ -143,6 +148,29 @@ export interface FlightTelemetryPipLayout extends FlightTelemetryLayoutItemBase 
   action: TelemetryPipAction;
   source?: TelemetryPipVideoSource;
   applyOffset?: boolean;
+}
+
+export function createTelemetryPipLayout(
+  id: string,
+  position: Pick<FlightTelemetryLayoutItemBase, 'x' | 'y'>,
+  options: {
+    action?: TelemetryPipAction;
+    source?: TelemetryPipVideoSource;
+    applyOffset?: boolean;
+  } = {}
+): FlightTelemetryPipLayout {
+  return {
+    id,
+    type: 'pip',
+    name: 'PiP vidéo',
+    action: options.action ?? 'switch_video',
+    source: options.source ?? DEFAULT_TELEMETRY_PIP_VIDEO_SOURCE,
+    applyOffset: options.applyOffset ?? true,
+    ...position,
+    width: 345.6,
+    height: 194.4,
+    visible: true,
+  };
 }
 
 export type FlightTelemetryLayoutItem =

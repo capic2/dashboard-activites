@@ -11,16 +11,42 @@ import { formatTelemetryValue } from './telemetryMetrics';
 import {
   DEFAULT_OVERLAY_CANVAS,
   resolveOverlayLayoutGeometry,
+  type OverlayLayoutElement,
   type OverlayLayoutSize,
 } from './layoutGeometry';
 import type {
   FlightTelemetryLayoutItem,
   FlightTelemetryPipLayout,
+  TelemetryPipActionDefinition,
+  TelemetryPipAction,
 } from './layout/types';
 
 const EMPTY_GROUP_BACKGROUNDS: readonly OverlayLayoutGroupBackground[] = [];
 const EMPTY_METRIC_VALUES: Readonly<Record<string, OverlayMetricValue>> = {};
 const EMPTY_CYCLE_METRICS: readonly string[] = [];
+const NO_PIP_ACTIONS: readonly TelemetryPipActionDefinition[] = [];
+
+export interface OverlayPipActionContext {
+  promotedPipId: string | null;
+  setPromotedPipId: (id: string | null) => void;
+}
+
+export function getPromotedMainMediaStyle(
+  item: OverlayLayoutElement,
+  canvas: OverlayLayoutSize = DEFAULT_OVERLAY_CANVAS
+): CSSProperties {
+  const bounds = resolveOverlayLayoutGeometry(item, canvas);
+  return {
+    position: 'absolute',
+    left: `${(bounds.x / canvas.width) * 100}%`,
+    top: `${(bounds.y / canvas.height) * 100}%`,
+    width: `${(bounds.width / canvas.width) * 100}%`,
+    height: `${(bounds.height / canvas.height) * 100}%`,
+    right: 'auto',
+    bottom: 'auto',
+    zIndex: 20,
+  };
+}
 
 export interface OverlayLayoutGroupBackground {
   id: string;
@@ -61,9 +87,17 @@ export interface OverlayLayoutReaderProps {
   renderItemControls?: (item: FlightTelemetryLayoutItem) => ReactNode;
   renderPipContent?: (item: FlightTelemetryPipLayout) => ReactNode;
   getPipLabel?: (item: FlightTelemetryPipLayout) => string;
-  onPipClick?: (item: FlightTelemetryPipLayout) => void;
-  canActivatePip?: (item: FlightTelemetryPipLayout) => boolean;
-  promotedPipId?: string;
+  pipActions?: readonly TelemetryPipActionDefinition[];
+  pipActionHandlers?: Partial<
+    Record<
+      TelemetryPipAction,
+      (
+        item: FlightTelemetryPipLayout,
+        context: OverlayPipActionContext
+      ) => void
+    >
+  >;
+  onPromotedPipChange?: (item: FlightTelemetryPipLayout | null) => void;
 }
 
 function itemBackground(slot: FlightTelemetryLayoutItem) {
@@ -91,10 +125,11 @@ export function OverlayLayoutReader({
   renderItemControls,
   renderPipContent,
   getPipLabel,
-  onPipClick,
-  canActivatePip,
-  promotedPipId,
+  pipActions = NO_PIP_ACTIONS,
+  pipActionHandlers,
+  onPromotedPipChange,
 }: OverlayLayoutReaderProps) {
+  const [promotedPipId, setPromotedPipId] = useState<string | null>(null);
   const [selectedMetrics, setSelectedMetrics] = useState<
     Record<string, string>
   >(() =>
@@ -119,6 +154,47 @@ export function OverlayLayoutReader({
   layoutRef.current = layout;
   cycleMetricsRef.current = cycleMetrics;
   metricValuesRef.current = metricValues;
+  const pipActionForItem = (item: FlightTelemetryPipLayout) =>
+    editable
+      ? undefined
+      : pipActions.find(
+          (definition) =>
+            definition.action === item.action &&
+            (definition.canActivate?.(item) ?? true)
+        );
+  const promotedPip = editable
+    ? undefined
+    : layout.find(
+        (item): item is FlightTelemetryPipLayout =>
+          item.type === 'pip' && item.id === promotedPipId && item.visible
+      );
+  useEffect(() => {
+    if (
+      promotedPipId &&
+      (editable ||
+        !promotedPip ||
+        !pipActions.some(
+          (action) =>
+            action.action === promotedPip.action &&
+            (action.canActivate?.(promotedPip) ?? true)
+        ))
+    )
+      setPromotedPipId(null);
+  }, [editable, pipActions, promotedPipId, promotedPip]);
+  useEffect(() => {
+    onPromotedPipChange?.(promotedPip ?? null);
+  }, [onPromotedPipChange, promotedPip]);
+  const activatePip = (item: FlightTelemetryPipLayout) => {
+    if (!pipActionForItem(item)) return;
+    const handler = pipActionHandlers?.[item.action];
+    if (handler) {
+      handler(item, { promotedPipId, setPromotedPipId });
+      return;
+    }
+    if (item.action === 'switch_video') {
+      setPromotedPipId((current) => (current === item.id ? null : item.id));
+    }
+  };
   const configuredMetrics = useRef(
     Object.fromEntries(
       layout
@@ -352,16 +428,16 @@ export function OverlayLayoutReader({
                 }}
               >
                 {pipContent ?? pipPlaceholder}
-                {onPipClick && canActivatePip?.(item) && (
+                {pipActionForItem(item) && (
                   <button
                     type="button"
                     className="absolute inset-0 z-10 cursor-pointer bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400"
                     aria-label={
                       promotedPipId === item.id
                         ? 'Restaurer la vidéo principale'
-                        : `Afficher ${pipPlaceholder} en principal`
+                        : `${pipActionForItem(item)?.label}: ${pipPlaceholder}`
                     }
-                    onClick={() => onPipClick(item)}
+                    onClick={() => activatePip(item)}
                   />
                 )}
               </div>
@@ -561,7 +637,7 @@ export function OverlayLayoutReader({
           return (
             <div
               key={item.id}
-              className={`absolute ${editable || (item.type === 'pip' && onPipClick && canActivatePip?.(item)) ? 'pointer-events-auto' : 'pointer-events-none'}`}
+              className={`absolute ${editable || (item.type === 'pip' && pipActionForItem(item)) ? 'pointer-events-auto' : 'pointer-events-none'}`}
               style={{
                 ...boxStyle,
                 zIndex: promotedPipId

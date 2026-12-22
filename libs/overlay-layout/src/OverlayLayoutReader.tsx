@@ -609,7 +609,7 @@ export function OverlayLayoutReader({
               <>
                 {item.showLabel === false ? null : (
                   <span
-                    className="block truncate font-semibold uppercase tracking-wide text-slate-300"
+                    className="block w-full min-w-0 truncate font-semibold uppercase tracking-wide text-slate-300"
                     style={{ fontSize: '0.35em' }}
                   >
                     {metricLabel}
@@ -636,7 +636,7 @@ export function OverlayLayoutReader({
                 ) : null}
                 {isValueVariant ? (
                   <span
-                    className="mt-0.5 block truncate font-mono font-bold leading-none"
+                    className="mt-0.5 block w-full min-w-0 truncate font-mono font-bold leading-none"
                     style={{ fontSize: '1em' }}
                   >
                     {item.valuePrefix ?? ''}
@@ -665,7 +665,10 @@ export function OverlayLayoutReader({
                   className={`${widgetClassName} relative`}
                   style={widgetStyle}
                 >
-                  <div aria-hidden="true" className="contents">
+                  <div
+                    aria-hidden="true"
+                    className="flex h-full w-full min-h-0 min-w-0 flex-col"
+                  >
                     {widgetContents}
                   </div>
                   <button
@@ -762,7 +765,10 @@ export function OverlayLayoutReader({
                   <figcaption className="sr-only">
                     {widgetAccessibleLabel}
                   </figcaption>
-                  <div aria-hidden="true" className="contents">
+                  <div
+                    aria-hidden="true"
+                    className="flex h-full w-full min-h-0 min-w-0 flex-col"
+                  >
                     {widgetContents}
                   </div>
                 </figure>

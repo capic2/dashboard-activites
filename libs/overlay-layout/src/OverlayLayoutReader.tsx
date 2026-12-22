@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -445,7 +446,16 @@ export function OverlayLayoutReader({
         .filter((item) => item.visible !== false)
         .map((item) => {
           const geometry = resolveOverlayLayoutGeometry(item, canvas);
+          const itemIsClamped = geometry.x !== item.x || geometry.y !== item.y;
           const boxStyle: CSSProperties = {
+            // Match the historical reader: playback uses the position saved
+            // in the layout instead of clamping neighboring widgets together.
+            left: `${(item.x / canvas.width) * 100}%`,
+            top: `${(item.y / canvas.height) * 100}%`,
+            width: `${(geometry.width / canvas.width) * 100}%`,
+            height: `${(geometry.height / canvas.height) * 100}%`,
+          };
+          const controlBoxStyle: CSSProperties = {
             left: `${(geometry.x / canvas.width) * 100}%`,
             top: `${(geometry.y / canvas.height) * 100}%`,
             width: `${(geometry.width / canvas.width) * 100}%`,
@@ -779,26 +789,76 @@ export function OverlayLayoutReader({
                 ? '2px solid #38bdf8'
                 : '1px dashed #d8ff69a8';
           }
+          const clampedControls =
+            editable && itemIsClamped ? renderItemControls?.(item) : null;
 
           return (
-            <div
-              key={item.id}
-              className={`absolute ${editable || (item.type === 'pip' && pipActionForItem(item)) ? 'pointer-events-auto' : 'pointer-events-none'}`}
-              style={{
-                ...boxStyle,
-                zIndex: promotedPipId
-                  ? item.id === promotedPipId
-                    ? 10
-                    : 30
-                  : undefined,
-                outline,
-              }}
-            >
-              {content}
-              {editable ? renderItemControls?.(geometry) : null}
-            </div>
+            <Fragment key={item.id}>
+              <div
+                className={`absolute ${editable || (item.type === 'pip' && pipActionForItem(item)) ? 'pointer-events-auto' : 'pointer-events-none'}`}
+                style={{
+                  ...boxStyle,
+                  zIndex: promotedPipId
+                    ? item.id === promotedPipId
+                      ? 10
+                      : 30
+                    : undefined,
+                  outline: itemIsClamped && editable ? undefined : outline,
+                }}
+              >
+                {content}
+                {editable && !itemIsClamped ? renderItemControls?.(item) : null}
+              </div>
+              {editable && itemIsClamped && (
+                <div
+                  className="pointer-events-none absolute"
+                  style={{
+                    ...controlBoxStyle,
+                    zIndex:
+                      selectedItemId === item.id
+                        ? 100
+                        : promotedPipId
+                          ? item.id === promotedPipId
+                            ? 10
+                            : 30
+                          : undefined,
+                    outline,
+                  }}
+                >
+                  <div className="contents [&_*]:pointer-events-auto">
+                    {clampedControls}
+                  </div>
+                </div>
+              )}
+            </Fragment>
           );
         })}
+      {editable &&
+        layout.some((item) => {
+          if (item.visible === false) return false;
+          const geometry = resolveOverlayLayoutGeometry(item, canvas);
+          return geometry.x !== item.x || geometry.y !== item.y;
+        }) && (
+          <div className="pointer-events-auto absolute left-2 top-2 z-[100] flex max-w-[40%] flex-col gap-1 rounded bg-slate-950/85 p-1 text-xs text-white">
+            {layout
+              .filter((item) => {
+                if (item.visible === false) return false;
+                const geometry = resolveOverlayLayoutGeometry(item, canvas);
+                return geometry.x !== item.x || geometry.y !== item.y;
+              })
+              .map((item) => (
+                <button
+                  key={`off-canvas-${item.id}`}
+                  type="button"
+                  className="truncate rounded px-2 py-1 text-left hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                  aria-label={item.name ?? item.id}
+                  onClick={() => onItemSelect?.(item.id)}
+                >
+                  {item.name ?? item.id}
+                </button>
+              ))}
+          </div>
+        )}
     </div>
   );
 }

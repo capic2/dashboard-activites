@@ -91,10 +91,7 @@ export interface OverlayLayoutReaderProps {
   pipActionHandlers?: Partial<
     Record<
       TelemetryPipAction,
-      (
-        item: FlightTelemetryPipLayout,
-        context: OverlayPipActionContext
-      ) => void
+      (item: FlightTelemetryPipLayout, context: OverlayPipActionContext) => void
     >
   >;
   onPromotedPipChange?: (item: FlightTelemetryPipLayout | null) => void;
@@ -107,6 +104,127 @@ function itemBackground(slot: FlightTelemetryLayoutItem) {
     Math.max(0, Math.min(1, slot.backgroundOpacity ?? 0.85)) * 255
   );
   return `${slot.backgroundColor}${opacity.toString(16).padStart(2, '0')}`;
+}
+
+function accessibleLabelIncludesValue(
+  label: string,
+  value: number | string | null | undefined,
+  displayValue: string,
+  unit?: string
+) {
+  const numericCandidates = (token: string): number[] => {
+    const compact = token.replace(/−/g, '-').replace(/[\s\u00a0\u202f'’]/g, '');
+    const hasComma = compact.includes(',');
+    const hasPeriod = compact.includes('.');
+    if (hasComma && hasPeriod) {
+      const decimalSeparator =
+        compact.lastIndexOf(',') > compact.lastIndexOf('.') ? ',' : '.';
+      const groupingSeparator = decimalSeparator === ',' ? /\./g : /,/g;
+      return [
+        Number(
+          compact.replace(groupingSeparator, '').replace(decimalSeparator, '.')
+        ),
+      ];
+    }
+    return [
+      Number(compact.replace(',', '.')),
+      /^[+-]?\d{1,3}(?:[.,]\d{3})+$/.test(compact)
+        ? Number(compact.replace(/[.,]/g, ''))
+        : Number.NaN,
+    ];
+  };
+  const numericValues =
+    typeof value === 'number'
+      ? [value]
+      : typeof value === 'string'
+        ? numericCandidates(value)
+        : [];
+  const finiteValues = numericValues.filter(Number.isFinite);
+  const displayValues = numericCandidates(displayValue).filter(Number.isFinite);
+  const decimalPlaces = displayValue.match(/[.,](\d+)$/)?.[1]?.length ?? 0;
+  const compactDisplayValue = displayValue
+    .replace(/−/g, '-')
+    .replace(/[\s\u00a0\u202f'’]/g, '');
+  const isGroupedInteger = /^[+-]?\d{1,3}(?:[.,]\d{3})+$/.test(
+    compactDisplayValue
+  );
+  const displayToleranceFor = (displayNumber: number) =>
+    isGroupedInteger &&
+    Number(compactDisplayValue.replace(/[.,]/g, '')) === displayNumber
+      ? 0.5
+      : 0.5 * 10 ** -decimalPlaces;
+  const isWithinTolerance = (left: number, right: number, tolerance: number) =>
+    Math.abs(left - right) <=
+    tolerance +
+      Number.EPSILON * Math.max(1, Math.abs(left), Math.abs(right)) * 2;
+  const rawValueMatchesDisplay = displayValues.some((displayNumber) =>
+    finiteValues.some((numericValue) =>
+      isWithinTolerance(
+        displayNumber,
+        numericValue,
+        displayToleranceFor(displayNumber)
+      )
+    )
+  );
+  const matchingDisplayValues = rawValueMatchesDisplay
+    ? displayValues.filter((displayNumber) =>
+        finiteValues.some((numericValue) =>
+          isWithinTolerance(
+            displayNumber,
+            numericValue,
+            displayToleranceFor(displayNumber)
+          )
+        )
+      )
+    : displayValues;
+  if (displayValue && displayValues.length === 0) {
+    const escapedDisplayValue = displayValue.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      '\\$&'
+    );
+    if (
+      new RegExp(
+        `(?<![\\p{L}\\p{N}_])${escapedDisplayValue}(?![\\p{L}\\p{N}_])`,
+        'u'
+      ).test(label)
+    )
+      return true;
+  }
+  if (!finiteValues.length && !displayValues.length) {
+    if (value == null) return label.includes('—');
+    return false;
+  }
+  const escapedUnit = unit?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const numericLabel = escapedUnit
+    ? label.replace(
+        new RegExp(`(?<=\\d)${escapedUnit}(?![\\p{L}\\p{N}_])`, 'giu'),
+        ' '
+      )
+    : label;
+  const numberTokens =
+    numericLabel
+      .replace(/−/g, '-')
+      .match(
+        /(?<![\p{L}\p{N}_])[-+]?(?:\d+(?:(?:[.,]\d{3})+(?:[.,]\d+)?|(?:[ \u00a0\u202f'’]\d{3})+(?:[.,]\d+)?|(?:[.,]\d+)?)|[.,]\d+)(?![\p{L}\p{N}_])/gu
+      ) ?? [];
+  return numberTokens.some((token) =>
+    numericCandidates(token).some(
+      (candidate) =>
+        Number.isFinite(candidate) &&
+        matchingDisplayValues.some((displayValueNumber) =>
+          isWithinTolerance(
+            candidate,
+            displayValueNumber,
+            displayToleranceFor(displayValueNumber)
+          )
+        )
+    )
+  );
+}
+
+function accessibleLabelIncludesUnit(label: string, unit: string) {
+  const escapedUnit = unit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<!\\p{L})${escapedUnit}(?!\\p{L})`, 'iu').test(label);
 }
 
 export function OverlayLayoutReader({
@@ -452,6 +570,36 @@ export function OverlayLayoutReader({
               metricValue?.displayValue ??
               formatTelemetryValue(metricValue?.value, '—', metric === 'speed');
             const metricLabel = item.name ?? metricValue?.label ?? metric;
+            const accessibleLabel = metricValue?.accessibleLabel;
+            const accessibleValue = `${item.valuePrefix ?? ''}${formattedValue}${item.showUnit === false || !metricValue?.unit ? '' : ` ${metricValue.unit}`}`;
+            const accessibleLabelHasValue =
+              accessibleLabel &&
+              accessibleLabelIncludesValue(
+                accessibleLabel,
+                metricValue?.value,
+                formattedValue,
+                metricValue?.unit
+              );
+            const accessibleLabelHasUnit =
+              accessibleLabel &&
+              (item.showUnit === false ||
+                !metricValue?.unit ||
+                accessibleLabelIncludesUnit(accessibleLabel, metricValue.unit));
+            const missingAccessibleValue = [
+              accessibleLabelHasValue
+                ? ''
+                : `${item.valuePrefix ?? ''}${formattedValue}`,
+              accessibleLabelHasUnit || !metricValue?.unit
+                ? ''
+                : metricValue.unit,
+            ]
+              .filter(Boolean)
+              .join(' ');
+            const widgetAccessibleLabel = accessibleLabel
+              ? [accessibleLabel, missingAccessibleValue]
+                  .filter(Boolean)
+                  .join(' ')
+              : `${metricLabel} ${accessibleValue}`;
             const isInteractive =
               !editable &&
               item.variant !== 'force_rose' &&
@@ -517,19 +665,13 @@ export function OverlayLayoutReader({
                   className={`${widgetClassName} relative`}
                   style={widgetStyle}
                 >
-                  <div
-                    aria-hidden="true"
-                    className="flex h-full w-full min-h-0 min-w-0 flex-col"
-                  >
+                  <div aria-hidden="true" className="contents">
                     {widgetContents}
                   </div>
                   <button
                     type="button"
                     tabIndex={0}
-                    aria-label={
-                      metricValue?.accessibleLabel ??
-                      `${metricLabel} ${item.valuePrefix ?? ''}${formattedValue}${item.showUnit === false || !metricValue?.unit ? '' : ` ${metricValue.unit}`}${isInteractive ? `. ${changeMetricLabel}` : ''}`
-                    }
+                    aria-label={`${widgetAccessibleLabel}${isInteractive ? `. ${changeMetricLabel}` : ''}`}
                     className="absolute inset-0 z-10 cursor-pointer rounded-lg border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                     onPointerDown={(event) => {
                       if (
@@ -618,10 +760,11 @@ export function OverlayLayoutReader({
                   style={widgetStyle}
                 >
                   <figcaption className="sr-only">
-                    {metricValue?.accessibleLabel ??
-                      `${metricLabel} ${item.valuePrefix ?? ''}${formattedValue}${item.showUnit === false || !metricValue?.unit ? '' : ` ${metricValue.unit}`}`}
+                    {widgetAccessibleLabel}
                   </figcaption>
-                  {widgetContents}
+                  <div aria-hidden="true" className="contents">
+                    {widgetContents}
+                  </div>
                 </figure>
               );
           }

@@ -654,6 +654,9 @@ export function OverlayLayoutReader({
               </>
             );
             const widgetClassName = `flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border px-[4%] py-[3%] text-left text-white ${isInteractive ? 'pointer-events-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400' : 'cursor-default'} ${backgroundColor ? 'shadow-lg backdrop-blur-sm' : 'bg-transparent'} ${item.border ? 'border-white/25' : 'border-transparent'}`;
+            const widgetContentClassName = isValueVariant
+              ? 'block min-w-0'
+              : 'flex h-full w-full min-h-0 min-w-0 flex-col';
             const widgetStyle: CSSProperties = {
               ...commonCardStyle,
               textAlign: item.valueAlign ?? 'left',
@@ -665,10 +668,7 @@ export function OverlayLayoutReader({
                   className={`${widgetClassName} relative`}
                   style={widgetStyle}
                 >
-                  <div
-                    aria-hidden="true"
-                    className="flex h-full w-full min-h-0 min-w-0 flex-col"
-                  >
+                  <div aria-hidden="true" className={widgetContentClassName}>
                     {widgetContents}
                   </div>
                   <button
@@ -765,10 +765,7 @@ export function OverlayLayoutReader({
                   <figcaption className="sr-only">
                     {widgetAccessibleLabel}
                   </figcaption>
-                  <div
-                    aria-hidden="true"
-                    className="flex h-full w-full min-h-0 min-w-0 flex-col"
-                  >
+                  <div aria-hidden="true" className={widgetContentClassName}>
                     {widgetContents}
                   </div>
                 </figure>

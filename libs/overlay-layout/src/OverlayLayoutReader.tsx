@@ -61,6 +61,9 @@ export interface OverlayLayoutReaderProps {
   renderItemControls?: (item: FlightTelemetryLayoutItem) => ReactNode;
   renderPipContent?: (item: FlightTelemetryPipLayout) => ReactNode;
   getPipLabel?: (item: FlightTelemetryPipLayout) => string;
+  onPipClick?: (item: FlightTelemetryPipLayout) => void;
+  canActivatePip?: (item: FlightTelemetryPipLayout) => boolean;
+  promotedPipId?: string;
 }
 
 function itemBackground(slot: FlightTelemetryLayoutItem) {
@@ -88,6 +91,9 @@ export function OverlayLayoutReader({
   renderItemControls,
   renderPipContent,
   getPipLabel,
+  onPipClick,
+  canActivatePip,
+  promotedPipId,
 }: OverlayLayoutReaderProps) {
   const [selectedMetrics, setSelectedMetrics] = useState<
     Record<string, string>
@@ -346,6 +352,18 @@ export function OverlayLayoutReader({
                 }}
               >
                 {pipContent ?? pipPlaceholder}
+                {onPipClick && canActivatePip?.(item) && (
+                  <button
+                    type="button"
+                    className="absolute inset-0 z-10 cursor-pointer bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400"
+                    aria-label={
+                      promotedPipId === item.id
+                        ? 'Restaurer la vidéo principale'
+                        : `Afficher ${pipPlaceholder} en principal`
+                    }
+                    onClick={() => onPipClick(item)}
+                  />
+                )}
               </div>
             );
           } else if (item.type === 'widget') {
@@ -543,9 +561,14 @@ export function OverlayLayoutReader({
           return (
             <div
               key={item.id}
-              className={`absolute ${editable ? 'pointer-events-auto' : 'pointer-events-none'}`}
+              className={`absolute ${editable || (item.type === 'pip' && onPipClick && canActivatePip?.(item)) ? 'pointer-events-auto' : 'pointer-events-none'}`}
               style={{
                 ...boxStyle,
+                zIndex: promotedPipId
+                  ? item.id === promotedPipId
+                    ? 10
+                    : 30
+                  : undefined,
                 outline,
               }}
             >

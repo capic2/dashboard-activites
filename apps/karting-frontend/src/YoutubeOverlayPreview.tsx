@@ -498,7 +498,7 @@ export function YoutubeOverlayPreview({
     if (drag.current?.pointerId === event.pointerId) drag.current = null;
   };
   const resolveYoutubePipVideo = (
-    item: Pick<FlightTelemetryPipLayout, 'source'>
+    item: { source?: string | null }
   ) => {
     const roleMatch = /^(file|youtube):role:(.+)$/u.exec(item.source ?? '');
     const role = roleMatch?.[2];
@@ -523,7 +523,10 @@ export function YoutubeOverlayPreview({
       : undefined;
   };
   const selectedPipWidget = activePipId
-    ? layout.find((widget) => widget.id === activePipId && widget.type === 'pip')
+    ? layout.find(
+        (widget): widget is Extract<OverlayWidget, { type: 'pip' }> =>
+          widget.id === activePipId && widget.type === 'pip'
+      )
     : undefined;
   const selectedPipVideoId =
     !editable && showOverlay && selectedPipWidget?.visible

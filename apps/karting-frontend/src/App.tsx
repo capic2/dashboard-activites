@@ -7,6 +7,7 @@ import {
 import { api, type AppVersion, type KartingSession, type OverlayMetricWidget, type OverlayWidget } from './api';
 import { DEFAULT_OVERLAY_LAYOUT, OVERLAY_METRICS, YoutubeOverlayPreview } from './YoutubeOverlayPreview';
 import type { GlobalOverlayLayout } from './api';
+import { createTelemetryPipLayout } from '@dashboard-activites/overlay-layout';
 import { MediaWorkflow } from './MediaWorkflow';
 import { AppUpdateBanner, isNewerVersion, Login, VersionBadge, ArrowRightIcon } from './components/common/AppChrome';
 import { RunDetails } from './components/sessions/RunDetails';
@@ -645,7 +646,31 @@ function App() {
                     if (!value) return;
                     if (value === 'pip') {
                       if (overlayLayout.some(widget => widget.type === 'pip' && widget.visible !== false)) return;
-                      setOverlayLayout(current => [...current, { id: `pip-${Date.now()}`, type: 'pip', name: 'PiP vidéo', action: 'switch_video', source: selected.video_path ? 'file:role:arriere' : 'youtube:role:arriere', apply_offset: true, x: 120, y: 120 + current.length * 80, width: 345.6, height: 194.4, size: 40, color: '#ffffff', visible: true, background: true }]);
+                      setOverlayLayout(current => {
+                        const pip = createTelemetryPipLayout(
+                          `pip-${Date.now()}`,
+                          { x: 120, y: 120 + current.length * 80 },
+                          {
+                            source: selected.video_path ? 'file:role:arriere' : 'youtube:role:arriere',
+                          }
+                        );
+                        return [...current, {
+                          id: pip.id,
+                          type: pip.type,
+                          name: pip.name,
+                          action: pip.action,
+                          source: pip.source ?? null,
+                          apply_offset: pip.applyOffset,
+                          x: pip.x,
+                          y: pip.y,
+                          width: pip.width,
+                          height: pip.height,
+                          size: 40,
+                          color: '#ffffff',
+                          visible: pip.visible,
+                          background: true,
+                        }];
+                      });
                       event.target.value = '';
                       return;
                     }

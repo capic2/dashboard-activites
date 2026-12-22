@@ -4,6 +4,7 @@ import type {
   TelemetryLayout,
   TelemetryMainVideoSource,
   TelemetryPipVideoSource,
+  TelemetryPipActionDefinition,
   TelemetryWidgetVariant,
 } from '../telemetryLayout';
 
@@ -68,6 +69,7 @@ export interface OverlayLayoutEditorServices {
   showGroupAppearanceControls?: boolean;
   showMainVideoSourceSelector?: boolean;
   pipVideoSources?: readonly TelemetryPipVideoSource[];
+  pipActions?: readonly TelemetryPipActionDefinition[];
   pipVideoSourceLabels?: Partial<Record<TelemetryPipVideoSource, string>>;
   onPipVideoSourceChange?: (
     id: string,

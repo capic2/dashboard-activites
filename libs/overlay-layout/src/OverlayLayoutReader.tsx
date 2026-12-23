@@ -501,6 +501,8 @@ export function OverlayLayoutReader({
               </figure>
             );
           } else if (item.type === 'text') {
+            const textClassName =
+              'flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden px-[8%] py-[4%] text-left font-semibold';
             const text = (
               <span className="block w-full truncate">{item.content}</span>
             );
@@ -509,7 +511,7 @@ export function OverlayLayoutReader({
                 type="button"
                 tabIndex={0}
                 aria-label={item.content}
-                className="flex h-full w-full items-center overflow-hidden px-[8%] py-[4%] font-semibold"
+                className={textClassName}
                 style={{
                   ...commonCardStyle,
                   textAlign: item.textAlign ?? 'left',
@@ -520,7 +522,7 @@ export function OverlayLayoutReader({
               </button>
             ) : (
               <div
-                className="flex h-full w-full items-center overflow-hidden px-[8%] py-[4%] font-semibold"
+                className={textClassName}
                 style={{
                   ...commonCardStyle,
                   textAlign: item.textAlign ?? 'left',

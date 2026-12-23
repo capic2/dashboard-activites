@@ -734,12 +734,15 @@ export function OverlayLayoutEditor({
   );
 
   const beginDrag = (
-    event: PointerEvent,
+    event: PointerEvent<HTMLElement>,
     item: FlightTelemetryLayoutItem,
     mode: DragMode
   ) => {
     event.preventDefault();
     event.stopPropagation();
+    if (mode === 'move') {
+      event.currentTarget.focus({ preventScroll: true });
+    }
     if (event.shiftKey || event.metaKey || event.ctrlKey) {
       setSelectedIds((current) =>
         current.includes(item.id)
@@ -1802,9 +1805,17 @@ export function OverlayLayoutEditor({
                           ArrowDown: [0, stepY],
                         }[event.key];
                         if (!movement) return;
+                        const selectedItem = layout.find((candidate) =>
+                          selectedIds.includes(candidate.id)
+                        );
+                        if (!selectedItem) return;
                         event.preventDefault();
                         event.stopPropagation();
-                        moveWithKeyboard(item, movement[0], movement[1]);
+                        moveWithKeyboard(
+                          selectedItem,
+                          movement[0],
+                          movement[1]
+                        );
                       }}
                       onClick={(event) => {
                         if (event.shiftKey || event.metaKey || event.ctrlKey)

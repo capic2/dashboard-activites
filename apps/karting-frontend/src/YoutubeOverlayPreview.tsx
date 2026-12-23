@@ -170,6 +170,28 @@ export const OVERLAY_METRICS = [
   },
 ] as const;
 
+export function formatKartingTelemetryValue(
+  metricId: string,
+  raw: number | string
+) {
+  if (metricId !== 'lap_time') return String(raw);
+  if (typeof raw === 'string' && raw.includes(':')) return raw;
+
+  const seconds =
+    typeof raw === 'number'
+      ? raw
+      : /^\d+(?:[.,]\d+)?$/u.test(raw.trim())
+        ? Number(raw.trim().replace(',', '.'))
+        : Number.NaN;
+  if (!Number.isFinite(seconds) || seconds < 0) return String(raw);
+
+  const totalMilliseconds = Math.round(seconds * 1000);
+  const minutes = Math.floor(totalMilliseconds / 60_000);
+  const wholeSeconds = Math.floor(totalMilliseconds / 1000) % 60;
+  const milliseconds = totalMilliseconds % 1000;
+  return `${String(minutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}.${String(milliseconds).padStart(3, '0')}`;
+}
+
 function videoId(url: string): string | null {
   try {
     const parsed = new URL(url);
@@ -289,8 +311,10 @@ export function normalizedMetricValue(
     value,
     displayValue:
       typeof raw === 'number'
-        ? (raw * factor).toLocaleString('fr-FR', { maximumFractionDigits: 0 })
-        : String(raw),
+        ? metricId === 'lap_time'
+          ? formatKartingTelemetryValue(metricId, raw)
+          : (raw * factor).toLocaleString('fr-FR', { maximumFractionDigits: 0 })
+        : formatKartingTelemetryValue(metricId, raw),
     label: metric.label,
     unit: metric.unit,
     maximum: 'max' in metric ? metric.max : undefined,

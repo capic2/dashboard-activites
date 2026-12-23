@@ -3,61 +3,59 @@ import {
   OverlayLayoutReader,
   type OverlayLayoutGroupBackground,
 } from './OverlayLayoutReader';
-import type { FlightTelemetryLayoutItem } from './layout/types';
+import { getTelemetryLayoutGroupBounds } from './layout/groups';
+import { parseTelemetryLayoutXml } from './layout/parseXml';
+import parapenteLayoutXml from './fixtures/parapente-layout.xml?raw';
 
-const cards: FlightTelemetryLayoutItem[] = [
-  {
-    id: 'altitude',
-    type: 'widget',
-    metric: 'altitude',
-    variant: 'value',
-    name: 'Altitude',
-    fontSize: 32,
-    transparent: false,
-    showLabel: true,
-    showUnit: true,
-    color: '#a3e635',
-    x: 54,
-    y: 58,
-    width: 300,
-    height: 128,
-    visible: true,
-  },
-  {
-    id: 'speed',
-    type: 'widget',
-    metric: 'speed',
-    variant: 'speedometer',
-    name: 'Vitesse',
-    fontSize: 32,
-    transparent: false,
-    showLabel: true,
-    showUnit: true,
-    color: '#38bdf8',
-    x: 54,
-    y: 210,
-    width: 300,
-    height: 128,
-    visible: true,
-  },
-  {
-    id: 'flight-time',
-    type: 'widget',
-    metric: 'flight_time',
-    variant: 'value',
-    name: 'Temps de vol',
-    fontSize: 32,
-    transparent: false,
-    showLabel: true,
-    showUnit: false,
-    color: '#fbbf24',
-    x: 1566,
-    y: 58,
-    width: 300,
-    height: 128,
-    visible: true,
-  },
-];
+const cards = parseTelemetryLayoutXml(parapenteLayoutXml);
+
+const metricValues = {
+  altitude: { value: '1 842', unit: 'm', label: 'Altitude' },
+  altitude_min: { value: '1 204', unit: 'm', label: 'Altitude minimale' },
+  altitude_max: { value: '1 978', unit: 'm', label: 'Altitude maximale' },
+  speed: { value: '38', unit: 'km/h', label: 'Vitesse', maximum: 100 },
+  heart_rate: { value: '112', unit: 'bpm', label: 'Fréquence cardiaque' },
+  heart_rate_min: { value: '82', unit: 'bpm', label: 'Fréquence min.' },
+  heart_rate_max: { value: '168', unit: 'bpm', label: 'Fréquence max.' },
+  total_gain: { value: '684', unit: 'm', label: 'Gain total' },
+  total_loss: { value: '214', unit: 'm', label: 'Perte totale' },
+  climb_from_takeoff: { value: '450', unit: 'm', label: 'Au-dessus du déco' },
+  descent_from_takeoff: { value: '120', unit: 'm', label: 'Sous le déco' },
+  vario: { value: '2,4', unit: 'm/s', label: 'Variomètre' },
+  vario_min: { value: '-4,1', unit: 'm/s', label: 'Vario min.' },
+  vario_max: { value: '5,8', unit: 'm/s', label: 'Vario max.' },
+  distance: { value: '18,6', unit: 'km', label: 'Distance' },
+  datetime: { value: '12:42:18', displayValue: '12:42:18', label: 'Date' },
+};
+
+const parapenteGroupBackgrounds: OverlayLayoutGroupBackground[] = Array.from(
+  new Set(
+    [
+      ...cards.map((item) => item.parentGroupId),
+      ...cards.map((item) => item.groupId),
+    ].filter((id): id is string => Boolean(id))
+  )
+).flatMap((groupId) => {
+  const group = cards.find((item) => item.groupId === groupId);
+  const parentGroup = cards.find((item) => item.parentGroupId === groupId);
+  const bounds = getTelemetryLayoutGroupBounds(cards, groupId);
+  const color =
+    group?.groupBackgroundColor ?? parentGroup?.parentGroupBackgroundColor;
+  if (!color || !bounds) return [];
+  return [
+    {
+      id: groupId,
+      ...bounds,
+      color,
+      opacity:
+        group?.groupBackgroundOpacity ??
+        parentGroup?.parentGroupBackgroundOpacity ??
+        0.25,
+      borderRadius:
+        group?.groupBorderRadius ?? parentGroup?.parentGroupBorderRadius ?? 12,
+    },
+  ];
+});
 
 interface OverlayLayoutReaderStoryProps {
   groupBackgrounds?: readonly OverlayLayoutGroupBackground[];
@@ -103,18 +101,9 @@ function OverlayLayoutReaderStory({
         />
         <OverlayLayoutReader
           layout={cards}
-          metricValues={{
-            altitude: { value: '1 842', unit: 'm', label: 'Altitude' },
-            speed: {
-              value: '38',
-              unit: 'km/h',
-              label: 'Vitesse',
-              maximum: 100,
-            },
-            flight_time: { value: '00:42:18', label: 'Temps de vol' },
-          }}
+          metricValues={metricValues}
           className="overlay-layout-reader"
-          groupBackgrounds={groupBackgrounds}
+          groupBackgrounds={groupBackgrounds ?? parapenteGroupBackgrounds}
         />
       </div>
     </div>
@@ -126,11 +115,7 @@ const meta = preview.meta({
   component: OverlayLayoutReader,
   args: {
     layout: cards,
-    metricValues: {
-      altitude: { value: '1 842', unit: 'm', label: 'Altitude' },
-      speed: { value: '38', unit: 'km/h', label: 'Vitesse', maximum: 100 },
-      flight_time: { value: '00:42:18', label: 'Temps de vol' },
-    },
+    metricValues,
   },
   render: ({ groupBackgrounds }) => (
     <OverlayLayoutReaderStory groupBackgrounds={groupBackgrounds} />
@@ -147,7 +132,7 @@ const meta = preview.meta({
 });
 
 export const FlightTelemetry = meta.story({
-  name: 'Flight telemetry',
+  name: 'Parapente default layout',
   args: {},
 });
 

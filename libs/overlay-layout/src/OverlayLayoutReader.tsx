@@ -501,6 +501,8 @@ export function OverlayLayoutReader({
               </figure>
             );
           } else if (item.type === 'text') {
+            const textClassName =
+              'flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden px-[8%] py-[4%] text-left font-semibold';
             const text = (
               <span className="block w-full truncate">{item.content}</span>
             );
@@ -509,7 +511,7 @@ export function OverlayLayoutReader({
                 type="button"
                 tabIndex={0}
                 aria-label={item.content}
-                className="flex h-full w-full items-center overflow-hidden px-[8%] py-[4%] font-semibold"
+                className={textClassName}
                 style={{
                   ...commonCardStyle,
                   textAlign: item.textAlign ?? 'left',
@@ -520,7 +522,7 @@ export function OverlayLayoutReader({
               </button>
             ) : (
               <div
-                className="flex h-full w-full items-center overflow-hidden px-[8%] py-[4%] font-semibold"
+                className={textClassName}
                 style={{
                   ...commonCardStyle,
                   textAlign: item.textAlign ?? 'left',
@@ -665,10 +667,9 @@ export function OverlayLayoutReader({
                 ) : null}
               </>
             );
-            const widgetClassName = `${isValueVariant ? 'block' : 'flex flex-col'} h-full w-full min-h-0 min-w-0 overflow-hidden rounded-lg border px-[4%] py-[3%] text-left text-white ${isInteractive ? 'pointer-events-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400' : 'cursor-default'} ${backgroundColor ? 'shadow-lg backdrop-blur-sm' : 'bg-transparent'} ${item.border ? 'border-white/25' : 'border-transparent'}`;
-            const widgetContentClassName = isValueVariant
-              ? 'grid h-full w-full min-h-0 min-w-0 grid-cols-1 content-start auto-rows-max'
-              : 'flex h-full w-full min-h-0 min-w-0 flex-col';
+            const widgetClassName = `flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border px-[4%] py-[3%] text-left text-white ${isInteractive ? 'pointer-events-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400' : 'cursor-default'} ${backgroundColor ? 'shadow-lg backdrop-blur-sm' : 'bg-transparent'} ${item.border ? 'border-white/25' : 'border-transparent'}`;
+            const widgetContentClassName =
+              'flex h-full w-full min-h-0 min-w-0 flex-col';
             const widgetStyle: CSSProperties = {
               ...commonCardStyle,
               textAlign: item.valueAlign ?? 'left',

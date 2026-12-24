@@ -159,3 +159,12 @@ export function telemetryTimestampAtVideoTime(
     timelineStartTimestamp + (sourceVideoTimeSeconds - offsetSeconds) * 1000
   );
 }
+
+/** Compute a manual offset that places a timeline point at a source-video time. */
+export function manualOffsetForTimelinePointAtSourceTime(
+  sourceVideoTimeSeconds: number,
+  automaticOffsetSeconds: number,
+  timelinePointSeconds: number
+) {
+  return sourceVideoTimeSeconds - automaticOffsetSeconds - timelinePointSeconds;
+}

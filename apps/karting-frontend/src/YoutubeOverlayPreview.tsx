@@ -9,6 +9,7 @@ import {
 } from '@dashboard-activites/overlay-layout';
 import type { YoutubeIframePlayer } from '@dashboard-activites/overlay-layout';
 import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout/reader';
+import { telemetryTimestampAtVideoTime } from '@dashboard-activites/telemetry-sync';
 import type {
   FlightTelemetryIconLayout,
   FlightTelemetryLayoutItem,
@@ -248,7 +249,11 @@ function interpolateValues(
     return Number.isFinite(time) ? [{ time, values: point.values }] : [];
   });
   if (!samples.length) return {} as Record<string, number | string>;
-  const target = samples[0].time + (videoSeconds - offsetSeconds) * 1000;
+  const target = telemetryTimestampAtVideoTime(
+    samples[0].time,
+    videoSeconds,
+    offsetSeconds
+  );
   if (target < samples[0].time || target > samples[samples.length - 1].time)
     return {};
   let low = 0;

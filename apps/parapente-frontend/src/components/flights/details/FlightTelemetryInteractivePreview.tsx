@@ -38,7 +38,7 @@ import {
   type FlightTelemetryPipLayout,
   type TelemetryPipVideoRole,
 } from './flightTelemetryLayout';
-import { sourceTimeAtPreviewTime } from './GoproOverlaySyncPreview';
+import { sourceTimeAtPreviewTime } from '@dashboard-activites/telemetry-sync';
 import { getYoutubeVideoId } from '../../../lib/youtube';
 import {
   useUploadYoutubeDownloadCookies,

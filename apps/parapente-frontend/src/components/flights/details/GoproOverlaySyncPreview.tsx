@@ -24,8 +24,8 @@ import {
   telemetryAtTimestamp,
   telemetryTimestampAtVideoTime,
 } from './goproSyncTelemetry';
-import type { GoproOverlayPreview } from '../../../hooks/gopro/useGoproOverlay';
 import { getYoutubeVideoId } from '../../../lib/youtube';
+import { sourceTimeAtPreviewTime } from '@dashboard-activites/telemetry-sync';
 
 interface YoutubePlayer {
   destroy: () => void;
@@ -106,19 +106,6 @@ function formatSeconds(seconds: number) {
   return `${sign}${minutes}:${remainingSeconds.toFixed(1).padStart(4, '0')}`;
 }
 
-export function sourceTimeAtPreviewTime(
-  previewTime: number,
-  segments: GoproOverlayPreview['video']['preview_segments']
-) {
-  const segment = segments[previewSegmentIndex(previewTime, segments)];
-  if (!segment) return previewTime;
-  const elapsed = Math.min(
-    Math.max(0, previewTime - segment.preview_start_seconds),
-    segment.duration_seconds
-  );
-  return segment.source_start_seconds + elapsed;
-}
-
 export function manualOffsetForGpxStartAtVideoTime(
   sourceVideoTime: number,
   automaticOffset: number
@@ -147,18 +134,6 @@ export function calibrationTelemetryTimestampAtVideoTime(
     sourceVideoTime,
     automaticOffset + manualOffset
   );
-}
-
-function previewSegmentIndex(
-  previewTime: number,
-  segments: GoproOverlayPreview['video']['preview_segments']
-) {
-  let activeIndex = 0;
-  for (let index = 1; index < segments.length; index += 1) {
-    if (previewTime < segments[index].preview_start_seconds) break;
-    activeIndex = index;
-  }
-  return activeIndex;
 }
 
 export function GoproOverlaySyncPreview({

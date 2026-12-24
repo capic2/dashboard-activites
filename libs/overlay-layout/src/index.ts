@@ -6,4 +6,5 @@ export * from './components/telemetry/TelemetryLayoutIcon';
 export * from './components/editor/OverlayLayoutEditor';
 export * from './components/reader/OverlayLayoutReader';
 export * from './components/reader/TelemetryReader';
+export * from './components/reader/TelemetryCalibrationPanel';
 export * from './components/video/SynchronizedYoutubePip';

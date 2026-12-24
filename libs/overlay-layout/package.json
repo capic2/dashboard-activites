@@ -41,6 +41,7 @@
   "types": "./src/index.ts",
   "dependencies": {
     "@dashboard-parapente/design-system": "workspace:*",
+    "@dashboard-activites/telemetry-sync": "workspace:*",
     "lucide-react": "catalog:",
     "react-aria-components": "catalog:"
   },

@@ -13,6 +13,7 @@
   "dependencies": {
     "@dashboard-parapente/design-system": "workspace:*",
     "@dashboard-activites/overlay-layout": "workspace:*",
+    "@dashboard-activites/telemetry-sync": "workspace:*",
     "@vitejs/plugin-react": "6.4.0",
     "lucide-react": "1.96.0",
     "react": "19.3.1",

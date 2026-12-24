@@ -31,6 +31,10 @@
     "./reader": {
       "types": "./src/OverlayLayoutReader.tsx",
       "import": "./src/OverlayLayoutReader.tsx"
+    },
+    "./telemetry-reader": {
+      "types": "./src/TelemetryReader.tsx",
+      "import": "./src/TelemetryReader.tsx"
     }
   },
   "main": "./src/index.ts",

@@ -534,6 +534,9 @@ importers:
       '@dashboard-activites/overlay-layout':
         specifier: workspace:*
         version: link:../../libs/overlay-layout
+      '@dashboard-activites/telemetry-sync':
+        specifier: workspace:*
+        version: link:../../libs/telemetry-sync
       '@dashboard-parapente/design-system':
         specifier: workspace:*
         version: link:../../libs/design-system
@@ -574,6 +577,9 @@ importers:
       '@dashboard-activites/overlay-layout':
         specifier: workspace:*
         version: link:../../libs/overlay-layout
+      '@dashboard-activites/telemetry-sync':
+        specifier: workspace:*
+        version: link:../../libs/telemetry-sync
       '@dashboard-parapente/design-system':
         specifier: workspace:*
         version: link:../../libs/design-system
@@ -670,6 +676,8 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+
+  libs/telemetry-sync: {}
 
 packages:
 

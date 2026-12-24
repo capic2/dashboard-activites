@@ -60,9 +60,7 @@ export const appVersionQueryOptions = () =>
     retry: 0,
     queryFn: async () => {
       try {
-        const data = sanitizeAppVersionPayload(
-          await api.get('version', { cache: 'no-store' }).json()
-        );
+        const data = sanitizeAppVersionPayload(await api.get('version').json());
 
         if (!data) {
           throw new Error('Invalid version payload');

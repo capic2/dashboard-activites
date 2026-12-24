@@ -7314,8 +7314,7 @@ def health_check():
 
 
 @public_router.get("/version")
-def version_info(response: Response):
-    response.headers["Cache-Control"] = "no-store"
+def version_info():
     return get_version_payload()
 
 

@@ -588,8 +588,10 @@ export function GlobalOverlayLayoutEditor({
                   return acknowledgedPipSources.get(widget.id) !== nextSource;
                 }
                 return (
-                  nextSource === 'file:role:arriere' ||
-                  nextSource === 'youtube:role:arriere'
+                  widget.type === 'pip' &&
+                  (isUnresolvedLegacyPipSource(widget.source, mediaVideos) ||
+                    (mediaStatus !== 'ready' &&
+                      usesLegacyVideoIdentifier(widget.source)))
                 ) && acknowledgedPipSources.get(widget.id) !== nextSource;
               });
               if (unresolvedPip) {

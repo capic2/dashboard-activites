@@ -23,6 +23,9 @@
       ],
       "@dashboard-activites/overlay-layout": [
         "./libs/overlay-layout/src/index.ts"
+      ],
+      "@dashboard-activites/telemetry-sync": [
+        "./libs/telemetry-sync/src/index.ts"
       ]
     },
     "resolveJsonModule": true,

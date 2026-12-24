@@ -9,6 +9,10 @@ import {
 } from '@dashboard-activites/overlay-layout';
 import type { YoutubeIframePlayer } from '@dashboard-activites/overlay-layout';
 import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout/reader';
+import {
+  telemetryRecordAtTimestamp,
+  telemetryTimestampAtVideoTime,
+} from '@dashboard-activites/telemetry-sync';
 import type {
   FlightTelemetryIconLayout,
   FlightTelemetryLayoutItem,
@@ -248,44 +252,15 @@ function interpolateValues(
     return Number.isFinite(time) ? [{ time, values: point.values }] : [];
   });
   if (!samples.length) return {} as Record<string, number | string>;
-  const target = samples[0].time + (videoSeconds - offsetSeconds) * 1000;
-  if (target < samples[0].time || target > samples[samples.length - 1].time)
-    return {};
-  let low = 0;
-  let high = samples.length - 1;
-  while (low < high) {
-    const middle = Math.floor((low + high) / 2);
-    if (samples[middle].time < target) low = middle + 1;
-    else high = middle;
-  }
-  const after = samples[low];
-  const before = samples[Math.max(0, low - 1)];
-  if (before === after || after.time === before.time) return after.values;
-  const ratio = Math.max(
-    0,
-    Math.min(1, (target - before.time) / (after.time - before.time))
+  const target = telemetryTimestampAtVideoTime(
+    samples[0].time,
+    videoSeconds,
+    offsetSeconds
   );
-  const values: Record<string, number | string> = {};
-  const keys = new Set([
-    ...Object.keys(before.values),
-    ...Object.keys(after.values),
-  ]);
-  for (const key of keys) {
-    const first = before.values[key];
-    const second = after.values[key];
-    if (
-      typeof first === 'number' &&
-      typeof second === 'number' &&
-      Number.isFinite(first) &&
-      Number.isFinite(second)
-    ) {
-      values[key] = first + (second - first) * ratio;
-    } else {
-      values[key] =
-        ratio < 0.5 ? (first ?? second ?? '') : (second ?? first ?? '');
-    }
-  }
-  return values;
+  return telemetryRecordAtTimestamp(
+    samples.map(({ time, values }) => ({ timestamp: time, values })),
+    target
+  );
 }
 
 export function normalizedMetricValue(
@@ -309,7 +284,9 @@ export function normalizedMetricValue(
     return {
       value: magnitude,
       displayValue:
-        magnitude === null ? '—' : magnitude.toLocaleString('fr-FR', { maximumFractionDigits: 1 }),
+        magnitude === null
+          ? '—'
+          : magnitude.toLocaleString('fr-FR', { maximumFractionDigits: 1 }),
       label: metric.label,
       unit: metric.unit,
       maximum: 'max' in metric ? metric.max : undefined,
@@ -573,9 +550,7 @@ export function YoutubeOverlayPreview({
   const stopDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (drag.current?.pointerId === event.pointerId) drag.current = null;
   };
-  const resolveYoutubePipVideo = (
-    item: { source?: string | null }
-  ) => {
+  const resolveYoutubePipVideo = (item: { source?: string | null }) => {
     const roleMatch = /^(file|youtube):role:(.+)$/u.exec(item.source ?? '');
     const role = roleMatch?.[2];
     const mainYoutubeId = videoId(sessionYoutubeSourceUrl ?? url ?? '');
@@ -874,13 +849,10 @@ export function YoutubeOverlayPreview({
               {
                 action: 'switch_video',
                 label: 'Basculer la vidéo principale',
-                canActivate: (item) =>
-                  Boolean(resolveYoutubePipVideo(item)),
+                canActivate: (item) => Boolean(resolveYoutubePipVideo(item)),
               },
             ]}
-            onPromotedPipChange={(item) =>
-              setActivePipId(item?.id ?? null)
-            }
+            onPromotedPipChange={(item) => setActivePipId(item?.id ?? null)}
           />
         )}
       </div>

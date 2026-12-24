@@ -3,8 +3,8 @@ import {
   calibrationTelemetryTimestampAtVideoTime,
   manualOffsetForGpxEndAtVideoTime,
   manualOffsetForGpxStartAtVideoTime,
-  sourceTimeAtPreviewTime,
 } from './GoproOverlaySyncPreview';
+import { sourceTimeAtPreviewTime } from '@dashboard-activites/telemetry-sync';
 import { telemetryTimestampAtVideoTime } from './goproSyncTelemetry';
 
 const segments = [

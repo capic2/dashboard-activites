@@ -7,7 +7,6 @@ import {
   HeartPulse,
   MapPin,
   Mountain,
-  TimerReset,
 } from 'lucide-react';
 import {
   useGenerateGoproPreview,
@@ -25,10 +24,9 @@ import {
   telemetryTimestampAtVideoTime,
 } from './goproSyncTelemetry';
 import { getYoutubeVideoId } from '../../../lib/youtube';
-import {
-  manualOffsetForTimelinePointAtSourceTime,
-  sourceTimeAtPreviewTime,
-} from '@dashboard-activites/telemetry-sync';
+import { sourceTimeAtPreviewTime } from '@dashboard-activites/telemetry-sync';
+import { TelemetryCalibrationPanel } from '@dashboard-activites/overlay-layout/telemetry-calibration';
+import { manualOffsetForTimelinePointAtSourceTime } from '@dashboard-activites/telemetry-sync';
 
 interface YoutubePlayer {
   destroy: () => void;
@@ -190,8 +188,6 @@ export function GoproOverlaySyncPreview({
   const [youtubeFailed, setYoutubeFailed] = useState(false);
   const [youtubeDuration, setYoutubeDuration] = useState(0);
   const [requestedMinutes, setRequestedMinutes] = useState(3);
-  const [alignmentTarget, setAlignmentTarget] =
-    useState<GpxAlignmentTarget>('start');
 
   useEffect(() => {
     if (selectedYoutubeUrlRef.current === preferredYoutubeUrl) return;
@@ -393,12 +389,6 @@ export function GoproOverlaySyncPreview({
     }
   };
 
-  const adjustOffset = (delta: number) => {
-    const nextOffset = (displayOffset + delta).toFixed(1);
-    setDisplayOffset(Number(nextOffset));
-    onOffsetChange(nextOffset);
-  };
-
   const seekToPreviewBoundary = (time: number) => {
     if (youtubeId && !youtubeFailed) {
       youtubeRef.current?.seekTo(time, true);
@@ -497,42 +487,11 @@ export function GoproOverlaySyncPreview({
   ]);
 
   const selectAlignmentTarget = (target: GpxAlignmentTarget) => {
-    setAlignmentTarget(target);
     let previewBoundary = endPreviewStartTime;
     if (target === 'start') previewBoundary = 0;
     else if (youtubeId && youtubeDuration > 0)
       previewBoundary = youtubeDuration;
     seekToPreviewBoundary(previewBoundary);
-  };
-
-  const alignGpxAtCurrentVideoTime = async () => {
-    const currentPlayerTime =
-      youtubeId && !youtubeFailed
-        ? youtubeRef.current?.getCurrentTime()
-        : cameraRef.current?.currentTime;
-    const playerTime =
-      typeof currentPlayerTime === 'number' &&
-      Number.isFinite(currentPlayerTime)
-        ? currentPlayerTime
-        : videoTime;
-    const currentSourceVideoTime = youtubeId
-      ? playerTime
-      : sourceTimeAtPreviewTime(playerTime, previewSegments);
-    const nextOffset = (
-      alignmentTarget === 'start'
-        ? manualOffsetForGpxStartAtVideoTime(
-            currentSourceVideoTime,
-            automaticOffset
-          )
-        : manualOffsetForGpxEndAtVideoTime(
-            currentSourceVideoTime,
-            automaticOffset,
-            gpxDuration
-          )
-    ).toFixed(1);
-    setDisplayOffset(Number(nextOffset));
-    onOffsetChange(nextOffset);
-    await onOffsetSave(nextOffset);
   };
 
   const isYoutubeTelemetryPending =
@@ -850,72 +809,47 @@ export function GoproOverlaySyncPreview({
             {formattedGpxDateTime}
           </time>
         </div>
-        <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 dark:border-sky-900 dark:bg-sky-950/30">
-          <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="flex items-center gap-2 font-medium">
-              <TimerReset className="h-4 w-4" aria-hidden="true" />
-              {t('flights.goproOverlayEffectiveOffset')}
-            </span>
-            <span className="font-mono font-semibold">
-              {(automaticOffset + displayOffset).toFixed(1)} s
-            </span>
-          </div>
-          <div className="mt-1 text-xs text-gray-600 dark:text-gray-300">
-            {t('flights.goproOverlayAutomaticOffset', {
+        <TelemetryCalibrationPanel
+          metrics={[]}
+          sourceTime={sourceVideoTime}
+          getSourceTime={() => {
+            const currentPlayerTime =
+              youtubeId && !youtubeFailed
+                ? youtubeRef.current?.getCurrentTime()
+                : cameraRef.current?.currentTime;
+            const playerTime =
+              typeof currentPlayerTime === 'number' &&
+              Number.isFinite(currentPlayerTime)
+                ? currentPlayerTime
+                : videoTime;
+            return youtubeId
+              ? playerTime
+              : sourceTimeAtPreviewTime(playerTime, previewSegments);
+          }}
+          telemetryDuration={gpxDuration}
+          automaticOffset={automaticOffset}
+          offset={displayOffset}
+          onOffsetChange={(next) => {
+            setDisplayOffset(next);
+            onOffsetChange(next.toFixed(1));
+          }}
+          onAlign={(next) => onOffsetSave(next.toFixed(1))}
+          onTargetChange={selectAlignmentTarget}
+          labels={{
+            sectionLabel: t('flights.goproOverlayCalibrationLabel'),
+            effectiveOffset: t('flights.goproOverlayEffectiveOffset'),
+            automaticOffset: t('flights.goproOverlayAutomaticOffset', {
               offset: automaticOffset.toFixed(1),
-            })}
-          </div>
-        </div>
-        <div className="grid grid-cols-4 gap-2">
-          {[-1, -0.1, 0.1, 1].map((delta) => (
-            <button
-              key={delta}
-              type="button"
-              onClick={() => adjustOffset(delta)}
-              className="min-h-10 cursor-pointer rounded-lg border border-gray-300 bg-white px-2 font-mono text-sm font-medium transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-gray-600 dark:bg-gray-900 dark:hover:bg-gray-800"
-              aria-label={t('flights.goproOverlayAdjustOffset', {
-                offset: delta,
-              })}
-            >
-              {delta > 0 ? '+' : ''}
-              {delta} s
-            </button>
-          ))}
-        </div>
-        <fieldset className="space-y-2">
-          <legend className="text-xs font-medium text-gray-500 dark:text-gray-400">
-            {t('flights.goproOverlayAlignmentTargetLabel')}
-          </legend>
-          <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-gray-300 dark:border-gray-600">
-            {(['start', 'end'] as const).map((target) => (
-              <button
-                key={target}
-                type="button"
-                onClick={() => selectAlignmentTarget(target)}
-                disabled={target === 'end' && previewEndTime <= 0}
-                aria-pressed={alignmentTarget === target}
-                className={`min-h-10 cursor-pointer px-2 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50 ${target === 'end' ? 'border-l border-gray-300 dark:border-gray-600' : ''} ${alignmentTarget === target ? 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100' : 'bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800'}`}
-              >
-                {t(
-                  target === 'start'
-                    ? 'flights.goproOverlayAlignmentTargetStart'
-                    : 'flights.goproOverlayAlignmentTargetEnd'
-                )}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <button
-          type="button"
-          onClick={() => void alignGpxAtCurrentVideoTime()}
-          className="min-h-10 w-full cursor-pointer rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-sm font-medium text-sky-800 transition-colors hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-200 dark:hover:bg-sky-950/50"
-        >
-          {t(
-            alignmentTarget === 'start'
-              ? 'flights.goproOverlayAlignGpxStart'
-              : 'flights.goproOverlayAlignGpxEnd'
-          )}
-        </button>
+            }),
+            alignTarget: t('flights.goproOverlayAlignmentTargetLabel'),
+            start: t('flights.goproOverlayAlignmentTargetStart'),
+            end: t('flights.goproOverlayAlignmentTargetEnd'),
+            alignStart: t('flights.goproOverlayAlignGpxStart'),
+            alignEnd: t('flights.goproOverlayAlignGpxEnd'),
+            adjustOffset: (delta) =>
+              t('flights.goproOverlayAdjustOffset', { offset: delta }),
+          }}
+        />
       </div>
     </div>
   );

@@ -1,11 +1,11 @@
-import preview from '../.storybook/preview';
+import preview from '../../../.storybook/preview';
 import {
   OverlayLayoutReader,
   type OverlayLayoutGroupBackground,
 } from './OverlayLayoutReader';
-import { getTelemetryLayoutGroupBounds } from './layout/groups';
-import { parseTelemetryLayoutXml } from './layout/parseXml';
-import parapenteLayoutXml from './fixtures/parapente-layout.xml?raw';
+import { getTelemetryLayoutGroupBounds } from '../../layout/groups';
+import { parseTelemetryLayoutXml } from '../../layout/parseXml';
+import parapenteLayoutXml from '../../fixtures/parapente-layout.xml?raw';
 
 const cards = parseTelemetryLayoutXml(parapenteLayoutXml);
 

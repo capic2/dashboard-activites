@@ -10,7 +10,7 @@ import {
   TrendingUp,
   Wind,
 } from 'lucide-react';
-import type { TelemetryIconName } from './telemetryLayout';
+import type { TelemetryIconName } from '../../telemetry/layout';
 
 const ICONS = {
   mountain: Mountain,

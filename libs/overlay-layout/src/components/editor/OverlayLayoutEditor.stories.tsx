@@ -1,12 +1,12 @@
 import { ArrowLeft, Flag, Gauge } from 'lucide-react';
-import preview from '../.storybook/preview';
+import preview from '../../../.storybook/preview';
 import { expect, fn } from 'storybook/test';
-import fr from '../../../apps/parapente-frontend/src/locales/fr/translation.json';
+import fr from '../../../../../apps/parapente-frontend/src/locales/fr/translation.json';
 import {
   DEFAULT_FLIGHT_TELEMETRY_LAYOUT,
   type TelemetryLayout,
-} from './telemetryLayout';
-import { METRIC_LABELS, type MetricKey } from './telemetryMetrics';
+} from '../../telemetry/layout';
+import { METRIC_LABELS, type MetricKey } from '../../telemetry/metrics';
 import {
   OverlayLayoutEditor,
   type OverlayLayoutEditorServices,

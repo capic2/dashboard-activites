@@ -6,7 +6,7 @@ import type {
   TelemetryPipVideoSource,
   TelemetryPipActionDefinition,
   TelemetryWidgetVariant,
-} from '../telemetryLayout';
+} from '../../telemetry/layout';
 
 export interface OverlayLayoutEditorTelemetryPoint {
   timestamp: number;

@@ -27,6 +27,7 @@ import { WindIndicator } from '../common/WindIndicator';
 import type { BestSpotResult } from '@dashboard-parapente/shared-types';
 import { weatherCardClassName } from './weatherUi';
 import { getSiteDisplayName } from '../../lib/siteDisplay';
+import { tv } from 'tailwind-variants';
 import {
   BEST_SPOT_RADIUS_OPTIONS_KM,
   DEFAULT_BEST_SPOT_RADIUS_KM,
@@ -54,30 +55,69 @@ interface BestSpotSuggestionProps {
   className?: string;
 }
 
+type ScoreTone = 'excellent' | 'good' | 'moderate' | 'low';
+
+const scoreBackgroundStyles = tv({
+  variants: {
+    tone: {
+      excellent: 'bg-emerald-500',
+      good: 'bg-sky-500',
+      moderate: 'bg-amber-500',
+      low: 'bg-red-500',
+    },
+  },
+});
+
+const scoreTextStyles = tv({
+  variants: {
+    tone: {
+      excellent: 'text-emerald-600 dark:text-emerald-400',
+      good: 'text-sky-600 dark:text-sky-400',
+      moderate: 'text-amber-600 dark:text-amber-400',
+      low: 'text-red-600 dark:text-red-400',
+    },
+  },
+});
+
+const scoreRingStyles = tv({
+  variants: {
+    tone: {
+      excellent: 'ring-emerald-200 dark:ring-emerald-800',
+      good: 'ring-sky-200 dark:ring-sky-800',
+      moderate: 'ring-amber-200 dark:ring-amber-800',
+      low: 'ring-red-200 dark:ring-red-800',
+    },
+  },
+});
+
+const verdictBadgeStyles = tv({
+  variants: {
+    tone: {
+      excellent:
+        'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+      good: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300',
+      moderate:
+        'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+      low: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+    },
+  },
+});
+
 /** Returns color classes based on Para-Index score */
 function getScoreColor(score: number) {
-  if (score >= 70)
-    return {
-      bg: 'bg-emerald-500',
-      text: 'text-emerald-600 dark:text-emerald-400',
-      ring: 'ring-emerald-200 dark:ring-emerald-800',
-    };
-  if (score >= 50)
-    return {
-      bg: 'bg-sky-500',
-      text: 'text-sky-600 dark:text-sky-400',
-      ring: 'ring-sky-200 dark:ring-sky-800',
-    };
-  if (score >= 30)
-    return {
-      bg: 'bg-amber-500',
-      text: 'text-amber-600 dark:text-amber-400',
-      ring: 'ring-amber-200 dark:ring-amber-800',
-    };
+  const tone: ScoreTone =
+    score >= 70
+      ? 'excellent'
+      : score >= 50
+        ? 'good'
+        : score >= 30
+          ? 'moderate'
+          : 'low';
+
   return {
-    bg: 'bg-red-500',
-    text: 'text-red-600 dark:text-red-400',
-    ring: 'ring-red-200 dark:ring-red-800',
+    bg: scoreBackgroundStyles({ tone }),
+    text: scoreTextStyles({ tone }),
+    ring: scoreRingStyles({ tone }),
   };
 }
 
@@ -88,46 +128,41 @@ function getVerdict(paraIndex: number, verdict?: string) {
     if (v === 'EXCELLENT' || v === 'EXCELLENTES')
       return {
         label: 'Excellent',
-        className:
-          'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+        className: verdictBadgeStyles({ tone: 'excellent' }),
       };
     if (v === 'BON' || v === 'BONNES')
       return {
         label: 'Bon',
-        className:
-          'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300',
+        className: verdictBadgeStyles({ tone: 'good' }),
       };
     if (v === 'MOYEN' || v === 'MOYENNES')
       return {
         label: 'Moyen',
-        className:
-          'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+        className: verdictBadgeStyles({ tone: 'moderate' }),
       };
     return {
       label: 'Limite',
-      className: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+      className: verdictBadgeStyles({ tone: 'low' }),
     };
   }
   if (paraIndex >= 70)
     return {
       label: 'Excellent',
-      className:
-        'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+      className: verdictBadgeStyles({ tone: 'excellent' }),
     };
   if (paraIndex >= 50)
     return {
       label: 'Bon',
-      className: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300',
+      className: verdictBadgeStyles({ tone: 'good' }),
     };
   if (paraIndex >= 30)
     return {
       label: 'Moyen',
-      className:
-        'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+      className: verdictBadgeStyles({ tone: 'moderate' }),
     };
   return {
     label: 'Limite',
-    className: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+    className: verdictBadgeStyles({ tone: 'low' }),
   };
 }
 

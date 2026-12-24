@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { tv } from 'tailwind-variants';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { ChevronRight, RefreshCw } from 'lucide-react';
@@ -33,6 +34,11 @@ import WeatherSearchResultPanel from '../components/weather/WeatherSearchResultP
 import WeatherStickySelectionBar, {
   type WeatherSelectionTab,
 } from '../components/weather/WeatherStickySelectionBar';
+
+const weatherRefreshIconStyles = tv({
+  base: 'h-4 w-4',
+  variants: { refreshing: { true: 'animate-spin', false: '' } },
+});
 import { BestSpotSuggestion } from '../components/weather/BestSpotSuggestion';
 import FlightDecisionCockpit from '../components/weather/FlightDecisionCockpit';
 import AirspaceConstraintsPanel from '../components/weather/AirspaceConstraintsPanel';
@@ -638,7 +644,9 @@ export default function WeatherPage() {
         className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-black text-sky-700 shadow-sm transition-colors hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-900/60"
       >
         <RefreshCw
-          className={`h-4 w-4 ${isForceRefreshing ? 'animate-spin' : ''}`}
+          className={weatherRefreshIconStyles({
+            refreshing: isForceRefreshing,
+          })}
           aria-hidden="true"
         />
         {isForceRefreshing

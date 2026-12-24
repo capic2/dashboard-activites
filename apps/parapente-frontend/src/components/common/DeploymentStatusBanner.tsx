@@ -3,6 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { parseApiUtcDate } from '../../lib/date';
 import { useDeploymentDrainStatus } from '../../hooks/admin/useDeploymentDrainStatus';
 import { useAuthStore } from '../../stores/authStore';
+import { tv } from 'tailwind-variants';
+
+const deploymentBannerStyles = tv({
+  base: 'block rounded-2xl border p-4 shadow-md',
+  variants: {
+    deploying: {
+      true: 'border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/40',
+      false:
+        'border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40',
+    },
+  },
+});
 
 export default function DeploymentStatusBanner() {
   const { t } = useTranslation();
@@ -43,11 +55,7 @@ export default function DeploymentStatusBanner() {
     <output
       aria-live="polite"
       aria-labelledby="deployment-status-title"
-      className={`block rounded-2xl border p-4 shadow-md ${
-        isDeploying
-          ? 'border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/40'
-          : 'border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40'
-      }`}
+      className={deploymentBannerStyles({ deploying: isDeploying })}
     >
       <span className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <span className="block">

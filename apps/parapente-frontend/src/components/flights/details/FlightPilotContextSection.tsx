@@ -1,6 +1,18 @@
 import { useState } from 'react';
 import { TextArea, TextField } from 'react-aria-components';
 import { Button } from '@dashboard-parapente/core/Button/Button';
+import { tv } from 'tailwind-variants';
+
+const flightTagStyles = tv({
+  base: 'cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500',
+  variants: {
+    selected: {
+      true: 'border-sky-600 bg-sky-600 text-white',
+      false:
+        'border-slate-300 bg-white text-slate-700 hover:border-sky-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
+    },
+  },
+});
 
 const FLIGHT_TAGS = [
   'vol tranquille',
@@ -53,7 +65,7 @@ export function FlightPilotContextSection({
               type="button"
               onClick={() => toggleTag(tag)}
               aria-pressed={selected}
-              className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${selected ? 'border-sky-600 bg-sky-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-sky-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200'}`}
+              className={flightTagStyles({ selected })}
             >
               {tag}
             </button>

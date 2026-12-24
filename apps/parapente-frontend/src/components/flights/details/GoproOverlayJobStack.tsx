@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Layers3 } from 'lucide-react';
+import { tv } from 'tailwind-variants';
 import type { GoproOverlayJob } from '../../../hooks/gopro/useGoproOverlay';
 import type { Flight } from '../../../types';
 import { FlightMediaThumbnail } from './FlightMediaThumbnail';
@@ -21,6 +22,11 @@ const previewCardClasses = [
   'inset-x-0 top-0 rotate-12 group-hover:rotate-[16deg]',
 ];
 
+const jobStackStyles = tv({
+  base: 'order-5 min-w-0',
+  variants: { expanded: { true: 'sm:col-span-2 2xl:col-span-3', false: '' } },
+});
+
 export function GoproOverlayJobStack({
   jobs,
   youtubeUploadFlight,
@@ -36,9 +42,7 @@ export function GoproOverlayJobStack({
   const panelId = 'gopro-overlay-job-stack-panel';
 
   return (
-    <div
-      className={`order-5 min-w-0 ${isExpanded ? 'sm:col-span-2 2xl:col-span-3' : ''}`}
-    >
+    <div className={jobStackStyles({ expanded: isExpanded })}>
       {isCollapsed ? (
         <button
           type="button"

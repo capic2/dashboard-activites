@@ -25,8 +25,6 @@ from rq.job import Job
 from sqlalchemy import inspect, select
 from sqlalchemy.orm import Session
 
-from versioning import get_version_payload
-
 from .config import settings
 from .database import Base, engine, get_db
 from .media import (
@@ -59,6 +57,7 @@ from .youtube import (
     start_authorization,
 )
 from .timeutils import format_gpx_datetime, parse_gpx_datetime
+from .version import get_app_version
 
 app = FastAPI(title="Dashboard Karting", version="0.1.0")
 logger = logging.getLogger(__name__)
@@ -82,11 +81,6 @@ with engine.begin() as connection:
             )
 settings.output_root.mkdir(parents=True, exist_ok=True)
 settings.import_root.mkdir(parents=True, exist_ok=True)
-
-
-def get_app_version() -> dict[str, int | str | None]:
-    """Return the shared API deployment version used by every frontend."""
-    return get_version_payload()
 
 
 def get_session(db: Session, session_id: str) -> KartingSession:

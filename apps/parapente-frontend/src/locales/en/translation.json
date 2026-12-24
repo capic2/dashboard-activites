@@ -1588,6 +1588,7 @@
     "goproOverlayGpxPosition": "GPX position",
     "goproOverlayGpxDate": "GPX date",
     "goproOverlayOutsideTrack": "Outside GPX track",
+    "goproOverlayCalibrationLabel": "Telemetry calibration",
     "goproOverlayEffectiveOffset": "Total offset",
     "goproOverlayAutomaticOffset": "Automatic alignment: {{offset}} s",
     "goproOverlayAlignmentTargetLabel": "Alignment target",

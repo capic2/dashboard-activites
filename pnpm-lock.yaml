@@ -636,6 +636,9 @@ importers:
 
   libs/overlay-layout:
     dependencies:
+      '@dashboard-activites/telemetry-sync':
+        specifier: workspace:*
+        version: link:../telemetry-sync
       '@dashboard-parapente/design-system':
         specifier: workspace:*
         version: link:../design-system

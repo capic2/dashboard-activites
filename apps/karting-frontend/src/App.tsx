@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { api, type AppVersion, type KartingSession, type OverlayMetricWidget, type OverlayWidget } from './api';
 import { DEFAULT_OVERLAY_LAYOUT, OVERLAY_METRICS, YoutubeOverlayPreview } from './YoutubeOverlayPreview';
+import { TelemetryCalibrationPanel } from '@dashboard-activites/overlay-layout/telemetry-calibration';
 import type { GlobalOverlayLayout } from './api';
 import { createTelemetryPipLayout } from '@dashboard-activites/overlay-layout';
 import { MediaWorkflow } from './MediaWorkflow';
@@ -19,6 +20,7 @@ import { GlobalOverlayLayoutPage } from './pages/GlobalOverlayLayoutPage';
 import { KartingSidebar } from './components/common/KartingSidebar';
 import { WorkspaceHeader } from './components/common/WorkspaceHeader';
 import { appPathForView, appViewFromPath, type AppView } from './app/navigation';
+import { kartingResources } from './i18n/resources';
 const isBusy = (session: KartingSession) => ['queued', 'processing'].includes(session.render_status) || ['queued', 'uploading'].includes(session.youtube_status);
 
 function App() {
@@ -73,6 +75,7 @@ function App() {
   const [telemetryPoints, setTelemetryPoints] = useState<import('./api').TelemetryPoint[]>([]);
   const [telemetryError, setTelemetryError] = useState('');
   const [previewValues, setPreviewValues] = useState<Record<string, number | string>>({});
+  const [previewVideoSeconds, setPreviewVideoSeconds] = useState(0);
   const [layoutEditorOpen, setLayoutEditorOpen] = useState(false);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [savingOverlay, setSavingOverlay] = useState(false);
@@ -147,7 +150,13 @@ function App() {
       setLayoutScope(hasSessionLayout || currentSelected.main_video_source !== null ? 'session' : 'global');
     }
   }
+  const handleCalibrationTelemetry = useCallback((values: Record<string, number | string>, seconds: number) => { setPreviewValues(values); setPreviewVideoSeconds(seconds); }, []);
   const handlePreviewTelemetry = useCallback((values: Record<string, number | string>) => setPreviewValues(values), []);
+  const firstTelemetryTimestamp = telemetryPoints[0]?.timestamp;
+  const lastTelemetryTimestamp = telemetryPoints[telemetryPoints.length - 1]?.timestamp;
+  const telemetryDuration = firstTelemetryTimestamp && lastTelemetryTimestamp
+    ? Math.max(0, (Date.parse(lastTelemetryTimestamp) - Date.parse(firstTelemetryTimestamp)) / 1000)
+    : 0;
 
   useEffect(() => {
     if (!layoutEditorOpen) return;
@@ -421,12 +430,12 @@ function App() {
     }
   }
 
-  async function persistSourceSettings(sourceUrl = youtubeSourceUrl.trim()) {
+  async function persistSourceSettings(sourceUrl = youtubeSourceUrl.trim(), offsetValue = Number(overlayOffset) || 0) {
     if (!selected) return;
     const startedGpxRevision = gpxRevision.current.get(selected.id) ?? 0;
     const updated = await api.videoOverlay(selected.id, {
       youtube_source_url: sourceUrl || null,
-      gpx_offset_seconds: Number(overlayOffset) || 0,
+      gpx_offset_seconds: offsetValue,
     });
     applySessionResponse(updated, startedGpxRevision);
     return updated;
@@ -477,11 +486,16 @@ function App() {
     }
   }
 
-  async function saveVideoOverlay(sourceUrl = youtubeSourceUrl.trim()) {
+  async function saveVideoOverlay(sourceUrl = youtubeSourceUrl.trim(), offsetValue?: number) {
+    if (videoOverlaySaveInFlight.current || sessionLayoutRemovalInFlight.current) {
+      setToast('Un enregistrement vidéo est déjà en cours. Réessaie après sa fin.');
+      return;
+    }
+    videoOverlaySaveInFlight.current = true;
     const savingSessionId = selected?.id;
     setSavingOverlay(true);
     try {
-      await persistSourceSettings(sourceUrl);
+      await persistSourceSettings(sourceUrl, offsetValue);
       setToast('Source YouTube et décalage enregistrés');
       if (sourceUrl && savingSessionId && selectedIdRef.current === savingSessionId && activeSessionTabRef.current === 'video') {
         setCalibrationStepCollapsed(true);
@@ -489,7 +503,10 @@ function App() {
       }
     }
     catch (error) { setToast((error as Error).message); }
-    finally { setSavingOverlay(false); }
+    finally {
+      videoOverlaySaveInFlight.current = false;
+      setSavingOverlay(false);
+    }
   }
 
   async function saveLayoutConfiguration(sourceUrl = youtubeSourceUrl.trim()) {
@@ -703,13 +720,23 @@ function App() {
               <div className="video-toolbar"><div className="video-title"><span className="record-dot" /> <b>{selected.title.replaceAll('_', ' ')}</b><span className="chip">CALAGE VIDÉO</span></div><button className="icon-button" onClick={() => setToast('La vidéo de calage reste en lecture seule')} title="Informations fichier"><Settings2 size={16} /></button></div>
               <div className="overlay-workspace-grid"><div className="overlay-workspace-video">
               {stepYoutubeUrl
-                ? <YoutubeOverlayPreview key={`calibration-${stepYoutubeUrl}`} url={stepYoutubeUrl} points={telemetryPoints} offsetSeconds={Number(overlayOffset) || 0} layout={overlayLayout} showOverlay={false} onTelemetryValues={handlePreviewTelemetry} />
+                ? <YoutubeOverlayPreview key={`calibration-${stepYoutubeUrl}`} url={stepYoutubeUrl} points={telemetryPoints} offsetSeconds={Number(overlayOffset) || 0} layout={overlayLayout} showOverlay={false} onTelemetryValues={handleCalibrationTelemetry} />
                 : <div className="video-empty"><Play size={28} /><b>Aucune vidéo YouTube disponible</b><span>Publie une vidéo depuis l’étape 1 pour préparer la session.</span></div>}
               <div className="video-meta"><span><Film size={13} /> Source YouTube · aperçu vidéo</span><span><Activity size={13} /> {telemetryPoints.length ? `${telemetryPoints.length} points MyChron` : 'Sync OSV + MyChron'}</span></div>
               </div><div className="overlay-workspace-controls">
               {stepYoutubeUrl && <div className="overlay-live-readouts" aria-label="Télémétrie synchronisée">
                 {['speed', 'rpm', 'gear', 'lap', 'lap_time', 'engine_temp', 'heart_rate'].map(metric => <div className="overlay-live-readout" key={metric}><span>{OVERLAY_METRICS.find(item => item.id === metric)?.label}</span><b>{displayTelemetryValue(previewValues, metric)}</b></div>)}
               </div>}
+              {stepYoutubeUrl && <TelemetryCalibrationPanel
+                metrics={[]}
+                sourceTime={previewVideoSeconds}
+                telemetryDuration={telemetryDuration}
+                disabled={savingOverlay}
+                offset={Number(overlayOffset) || 0}
+                onOffsetChange={value => setOverlayOffset(value.toFixed(1))}
+                onAlign={value => saveVideoOverlay(stepYoutubeUrl, value)}
+                labels={{ ...kartingResources.fr.calibration, automaticOffset: kartingResources.fr.calibration.automaticOffset(0) }}
+              />}
               <div className="overlay-config">
                 <label><span>GPX COMPLÉMENTAIRE · CARDIOFRÉQUENCEMÈTRE</span><select value={selected.gpx_path || ''} disabled={gpxCandidatesLoading || gpxSourceSaving || exportStarting || ['queued', 'processing'].includes(selected.render_status) || ['queued', 'uploading'].includes(selected.youtube_status)} onChange={event => void saveGpxSource(event.target.value)}><option value="">{gpxCandidatesLoading ? 'Chargement des GPX…' : gpxSourceSaving ? 'Enregistrement…' : 'Aucun GPX'}</option>{selected.gpx_path && !gpxCandidatesLoading && !gpxCandidates.some(candidate => candidate.path === selected.gpx_path) && <option value={selected.gpx_path}>{selected.gpx_path} · fichier introuvable</option>}{gpxCandidates.map(candidate => <option key={candidate.path} value={candidate.path}>{candidate.name}</option>)}</select></label>
                 <label><span>URL DE LA VIDÉO YOUTUBE · {mediaYoutubeUrl ? 'CHOISIE AUTOMATIQUEMENT' : 'SOURCE MANUELLE'}</span><input value={mediaYoutubeUrl || youtubeSourceUrl} onChange={event => setYoutubeSourceUrl(event.target.value)} readOnly={Boolean(mediaYoutubeUrl)} placeholder="https://www.youtube.com/watch?v=…" /></label>

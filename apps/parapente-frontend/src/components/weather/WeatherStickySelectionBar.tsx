@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, MapPin, Search, X } from 'lucide-react';
+import { tv } from 'tailwind-variants';
 import {
   Tab,
   TabList,
@@ -12,6 +13,11 @@ import { getSiteDisplayName } from '../../lib/siteDisplay';
 import CityWeatherSearch, { type CityWeatherTarget } from './CityWeatherSearch';
 
 export type WeatherSelectionTab = 'favorites' | 'search';
+
+const selectionChevronStyles = tv({
+  base: 'h-4 w-4 transition-transform',
+  variants: { open: { true: 'rotate-180', false: '' } },
+});
 
 type WeatherStickySelectionBarProps = {
   activeWeatherName?: string;
@@ -194,7 +200,7 @@ export default function WeatherStickySelectionBar({
             ? t('weather.sticky.change')
             : t('weather.sticky.choose')}
           <ChevronDown
-            className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+            className={selectionChevronStyles({ open: isOpen })}
             aria-hidden="true"
           />
         </button>

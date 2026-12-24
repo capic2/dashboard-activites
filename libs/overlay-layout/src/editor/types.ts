@@ -93,5 +93,8 @@ export interface OverlayLayoutEditorServices {
     valuePrefix?: string;
     variant: TelemetryWidgetVariant;
     color: string;
+    accelerationX?: number | null;
+    accelerationY?: number | null;
+    accelerationZ?: number | null;
   }) => ReactNode;
 }

@@ -239,26 +239,29 @@ export const Karting = meta.story({
   args: { karting: true, saveLayout: fn() },
 });
 
-Karting.test(
-  'saves the layout when the save button is clicked',
-  async ({ args, canvas, userEvent }) => {
-    const saveButton = canvas.getByRole('button', { name: /enregistrer/iu });
-    await userEvent.click(saveButton);
-    await expect(args.saveLayout).toHaveBeenCalledOnce();
-    saveButton.focus();
-    await userEvent.keyboard('{Enter}');
-    await expect(args.saveLayout).toHaveBeenCalledTimes(2);
-    await userEvent.keyboard(' ');
-    await expect(args.saveLayout).toHaveBeenCalledTimes(3);
-  }
-);
+Karting.test('saves the layout when the save button is clicked', async ({
+  args,
+  canvas,
+  userEvent,
+}) => {
+  const saveButton = canvas.getByRole('button', { name: /enregistrer/iu });
+  await userEvent.click(saveButton);
+  await expect(args.saveLayout).toHaveBeenCalledOnce();
+  saveButton.focus();
+  await userEvent.keyboard('{Enter}');
+  await expect(args.saveLayout).toHaveBeenCalledTimes(2);
+  await userEvent.keyboard(' ');
+  await expect(args.saveLayout).toHaveBeenCalledTimes(3);
+});
 
 export const KartingWithLegacyNullName = meta.story({
   name: 'Karting · ancien nom nul',
   args: {
     karting: true,
     layoutOverride: kartingLayout.map((item, index) =>
-      index === 0 ? ({ ...item, name: null } as unknown as typeof item) : item
+      index === 0
+        ? ({ ...item, name: null } as unknown as (typeof item))
+        : item
     ),
     saveLayout: fn(),
   },
@@ -267,9 +270,7 @@ export const KartingWithLegacyNullName = meta.story({
 KartingWithLegacyNullName.test(
   'saves layouts containing a legacy null name',
   async ({ args, canvas, userEvent }) => {
-    await userEvent.click(
-      canvas.getByRole('button', { name: /enregistrer/iu })
-    );
+    await userEvent.click(canvas.getByRole('button', { name: /enregistrer/iu }));
     await expect(args.saveLayout).toHaveBeenCalledOnce();
   }
 );

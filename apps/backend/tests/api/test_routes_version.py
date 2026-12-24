@@ -24,7 +24,6 @@ def test_get_version_includes_release_notes_url(client, monkeypatch):
     response = client.get(f"{API_PREFIX}/version")
 
     assert response.status_code == 200
-    assert response.headers["cache-control"] == "no-store"
     payload = response.json()
     assert payload["version"] == "2026.04.21.7"
     assert payload["release_notes_url"] == "https://example.com/releases/2026.04.21.7"

@@ -18,6 +18,7 @@ import type {
 } from './api';
 import { api } from './api';
 import {
+  getAccelerationAxisValue,
   normalizedMetricValue,
   OVERLAY_METRICS,
 } from './YoutubeOverlayPreview';
@@ -299,6 +300,9 @@ function toTelemetryData(
       lon: point.longitude ?? 0,
       elevation: point.elevation ?? 0,
       segment: 0,
+      acceleration_x_g: getAccelerationAxisValue(point.values, 'x'),
+      acceleration_y_g: getAccelerationAxisValue(point.values, 'y'),
+      acceleration_z_g: getAccelerationAxisValue(point.values, 'z'),
       values: point.values,
     })),
     source: 'gpx',
@@ -642,6 +646,9 @@ export function GlobalOverlayLayoutEditor({
             valuePrefix,
             variant,
             color,
+            accelerationX,
+            accelerationY,
+            accelerationZ,
           }) => {
             const resolvedVariant = normalizedVariant(
               metric,
@@ -693,6 +700,9 @@ export function GlobalOverlayLayoutEditor({
                     valuePrefix={valuePrefix}
                     variant={resolvedVariant}
                     maximum={metricMaximum(metric)}
+                    accelerationX={accelerationX}
+                    accelerationY={accelerationY}
+                    accelerationZ={accelerationZ}
                   />
                 </div>
               </div>

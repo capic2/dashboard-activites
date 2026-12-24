@@ -4,6 +4,7 @@ import {
   type HighlightVideoJob,
 } from '@dashboard-parapente/shared-types';
 import { ChevronDown } from 'lucide-react';
+import { tv } from 'tailwind-variants';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parseApiUtcDate } from '../../../lib/date';
@@ -21,6 +22,11 @@ import {
   OperationProgressBar,
   OperationTimeline,
 } from '../../common/OperationTimeline';
+
+const generationLogsChevronStyles = tv({
+  base: 'size-4 text-slate-500 transition-transform dark:text-slate-400',
+  variants: { open: { true: 'rotate-180', false: '' } },
+});
 
 type FlightGenerationLogsPanelProps = {
   videoJobId?: string | null;
@@ -340,7 +346,7 @@ function LogSourceCard({
           )}
           <ChevronDown
             aria-hidden="true"
-            className={`size-4 text-slate-500 transition-transform dark:text-slate-400 ${isOpen ? 'rotate-180' : ''}`}
+            className={generationLogsChevronStyles({ open: isOpen })}
           />
         </div>
       </button>

@@ -7,6 +7,7 @@ import {
   Text as AriaText,
 } from 'react-aria-components';
 import type { ComponentProps, ReactNode } from 'react';
+import { tv } from 'tailwind-variants';
 import { twMerge } from 'tailwind-merge';
 import {
   choiceDescriptionClassName,
@@ -16,6 +17,19 @@ import {
   fieldErrorClassName,
   fieldLabelClassName,
 } from '../formStyles';
+
+const radioOptionsStyles = tv({
+  base: 'flex gap-3',
+  variants: {
+    orientation: {
+      horizontal: 'flex-row flex-wrap',
+      vertical: 'flex-col',
+    },
+  },
+  defaultVariants: {
+    orientation: 'vertical',
+  },
+});
 
 export interface RadioGroupOption {
   value: string;
@@ -56,9 +70,7 @@ export function RadioGroup({
       className={twMerge(fieldContainerClassName, className)}
     >
       <AriaLabel className={fieldLabelClassName}>{label}</AriaLabel>
-      <div
-        className={`flex gap-3 ${orientation === 'horizontal' ? 'flex-row flex-wrap' : 'flex-col'}`}
-      >
+      <div className={radioOptionsStyles({ orientation })}>
         {options.map((option) => (
           <AriaRadioField
             key={option.value}

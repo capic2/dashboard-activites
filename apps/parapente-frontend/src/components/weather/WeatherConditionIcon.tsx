@@ -7,6 +7,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { tv } from 'tailwind-variants';
 
 interface WeatherConditionIconProps {
   precipitationMm?: number | null;
@@ -34,14 +35,28 @@ const getWeatherCondition = (
   return 'sunny';
 };
 
-const CONDITION_VISUALS = {
-  sunny: { Icon: Sun, color: 'text-amber-500' },
-  partlyCloudy: { Icon: CloudSun, color: 'text-sky-500' },
-  cloudy: { Icon: Cloud, color: 'text-slate-500 dark:text-slate-300' },
-  drizzle: { Icon: CloudDrizzle, color: 'text-cyan-600 dark:text-cyan-300' },
-  rain: { Icon: CloudRain, color: 'text-blue-600 dark:text-blue-300' },
-  unknown: { Icon: CircleHelp, color: 'text-slate-400 dark:text-slate-500' },
-} satisfies Record<WeatherCondition, { Icon: typeof Sun; color: string }>;
+const CONDITION_ICONS = {
+  sunny: Sun,
+  partlyCloudy: CloudSun,
+  cloudy: Cloud,
+  drizzle: CloudDrizzle,
+  rain: CloudRain,
+  unknown: CircleHelp,
+} satisfies Record<WeatherCondition, typeof Sun>;
+
+const conditionIconStyles = tv({
+  base: 'inline-flex shrink-0',
+  variants: {
+    condition: {
+      sunny: 'text-amber-500',
+      partlyCloudy: 'text-sky-500',
+      cloudy: 'text-slate-500 dark:text-slate-300',
+      drizzle: 'text-cyan-600 dark:text-cyan-300',
+      rain: 'text-blue-600 dark:text-blue-300',
+      unknown: 'text-slate-400 dark:text-slate-500',
+    },
+  },
+});
 
 export default function WeatherConditionIcon({
   precipitationMm,
@@ -50,11 +65,11 @@ export default function WeatherConditionIcon({
 }: WeatherConditionIconProps) {
   const { t } = useTranslation();
   const condition = getWeatherCondition(precipitationMm, cloudCoverPercent);
-  const { Icon, color } = CONDITION_VISUALS[condition];
+  const Icon = CONDITION_ICONS[condition];
   const label = t(`weather.conditions.${condition}`);
 
   return (
-    <span title={label} className={`inline-flex shrink-0 ${color}`}>
+    <span title={label} className={conditionIconStyles({ condition })}>
       <Icon className={className} aria-hidden="true" />
       <span className="sr-only">{label}</span>
     </span>

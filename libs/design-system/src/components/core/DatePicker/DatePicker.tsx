@@ -18,7 +18,21 @@ import {
 import type { DateValue } from 'react-aria-components';
 import { parseDate } from '@internationalized/date';
 import { useTranslation } from 'react-i18next';
+import { tv } from 'tailwind-variants';
 import { getToday } from '../../../utils/dateUtils';
+
+const calendarCellStyles = tv({
+  base: 'w-9 h-9 flex items-center justify-center text-sm cursor-pointer rounded-full outline-none transition-colors text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 selected:bg-sky-500 selected:text-white selected:hover:bg-sky-600 disabled:text-gray-300 dark:disabled:text-gray-600 disabled:cursor-default outside-month:text-gray-300 dark:outside-month:text-gray-600 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1',
+  variants: {
+    today: {
+      true: 'font-bold text-sky-600 dark:text-sky-400',
+      false: '',
+    },
+  },
+  defaultVariants: {
+    today: false,
+  },
+});
 
 function getCalendarValue(value: string): DateValue | null {
   if (!value) {
@@ -145,15 +159,9 @@ export function DatePicker({ label, value, onChange }: DatePickerProps) {
                 {(date) => (
                   <CalendarCell
                     date={date}
-                    className={`w-9 h-9 flex items-center justify-center text-sm cursor-pointer rounded-full outline-none transition-colors
-                      text-gray-900 dark:text-gray-100
-                      hover:bg-gray-100 dark:hover:bg-gray-700
-                      selected:bg-sky-500 selected:text-white selected:hover:bg-sky-600
-                      disabled:text-gray-300 dark:disabled:text-gray-600 disabled:cursor-default
-                      outside-month:text-gray-300 dark:outside-month:text-gray-600
-                      focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1
-                      ${!calendarValue && date.toString() === todayDate ? 'font-bold text-sky-600 dark:text-sky-400' : ''}
-                    `}
+                    className={calendarCellStyles({
+                      today: !calendarValue && date.toString() === todayDate,
+                    })}
                   />
                 )}
               </CalendarGridBody>

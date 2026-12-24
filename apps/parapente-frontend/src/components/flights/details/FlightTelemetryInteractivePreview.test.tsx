@@ -104,6 +104,7 @@ vi.mock('../../../stores/authStore', () => ({
 vi.mock('./FlightOverlayPlayer', () => ({
   FlightOverlayPlayer: ({
     onTimeChange,
+    getFlightTime,
     overlayContent,
     pips,
     syncOffsetSeconds,
@@ -111,6 +112,7 @@ vi.mock('./FlightOverlayPlayer', () => ({
     youtubeUrl,
   }: {
     onTimeChange?: (time: number) => void;
+    getFlightTime?: (cameraTime: number) => number;
     overlayContent?: React.ReactNode;
     pips?: {
       id: string;
@@ -148,6 +150,14 @@ vi.mock('./FlightOverlayPlayer', () => ({
       ))}
       <div data-testid="player-sync-offset" data-offset={syncOffsetSeconds} />
       <div data-testid="player-pip-offset" data-offset={pipOffsetSeconds} />
+      <div
+        data-testid="player-flight-time-at-180"
+        data-time={getFlightTime?.(180)}
+      />
+      <div
+        data-testid="player-flight-time-at-179"
+        data-time={getFlightTime?.(179)}
+      />
       <div data-testid="player-youtube-main" data-url={youtubeUrl} />
       {overlayContent}
     </>
@@ -370,6 +380,11 @@ describe('FlightTelemetryInteractivePreview', () => {
             source_start_seconds: 1020,
             duration_seconds: 180,
           },
+          {
+            preview_start_seconds: 180,
+            source_start_seconds: 2040,
+            duration_seconds: 180,
+          },
         ],
       },
       alignment: {
@@ -449,13 +464,21 @@ describe('FlightTelemetryInteractivePreview', () => {
     expect(screen.getByTestId('telemetry-overlay')).toBeInTheDocument();
     expect(
       screen.getByTestId('telemetry-overlay').getAttribute('data-video-time')
-    ).toBe('1200');
+    ).toBe('2040');
     expect(
       screen.getByTestId('telemetry-overlay').getAttribute('data-offset')
     ).toBe('30.9');
     expect(screen.getByTestId('player-pip-offset')).toHaveAttribute(
       'data-offset',
       '30.9'
+    );
+    expect(screen.getByTestId('player-flight-time-at-180')).toHaveAttribute(
+      'data-time',
+      '2009.1'
+    );
+    expect(screen.getByTestId('player-flight-time-at-179')).toHaveAttribute(
+      'data-time',
+      '1168.1'
     );
     expect(
       screen

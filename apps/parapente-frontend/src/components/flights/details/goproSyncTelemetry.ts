@@ -1,22 +1,13 @@
 import type { GeoPoint } from '../../../types/flight';
 
+export { telemetryTimestampAtVideoTime } from '@dashboard-activites/telemetry-sync';
+
 export type GoproSyncTelemetry = GeoPoint & { speedKmh: number };
 
 const EARTH_RADIUS_M = 6_371_000;
 type TelemetrySample = Pick<GeoPoint, 'lat' | 'lon' | 'timestamp'> & {
   speed_kmh?: number | null;
 };
-
-export function telemetryTimestampAtVideoTime(
-  timelineStartTimestamp: number,
-  sourceVideoTimeSeconds: number,
-  manualOffsetSeconds: number
-) {
-  return (
-    timelineStartTimestamp +
-    (sourceVideoTimeSeconds - manualOffsetSeconds) * 1000
-  );
-}
 
 function distanceMeters(first: TelemetrySample, second: TelemetrySample) {
   const toRadians = Math.PI / 180;

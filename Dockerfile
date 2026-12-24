@@ -20,6 +20,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml nx.json tsconfig.base.json 
 COPY libs/shared-types/package.json ./libs/shared-types/package.json
 COPY libs/design-system/package.json ./libs/design-system/package.json
 COPY libs/overlay-layout/package.json ./libs/overlay-layout/package.json
+COPY libs/telemetry-sync/package.json ./libs/telemetry-sync/package.json
 COPY apps/parapente-frontend/package.json ./apps/parapente-frontend/package.json
 COPY apps/karting-frontend/package.json ./apps/karting-frontend/package.json
 
@@ -30,6 +31,7 @@ RUN pnpm install --frozen-lockfile --config.enable-global-virtual-store=false
 COPY libs/shared-types ./libs/shared-types
 COPY libs/design-system ./libs/design-system
 COPY libs/overlay-layout ./libs/overlay-layout
+COPY libs/telemetry-sync ./libs/telemetry-sync
 COPY apps/parapente-frontend ./apps/parapente-frontend
 COPY apps/karting-frontend ./apps/karting-frontend
 

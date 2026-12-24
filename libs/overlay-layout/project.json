@@ -29,6 +29,12 @@
         "command": "tsc --noEmit -p libs/overlay-layout/tsconfig.json && tsc --noEmit -p libs/overlay-layout/tsconfig.storybook.json"
       }
     },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config libs/overlay-layout/vitest.config.ts --project storybook"
+      }
+    },
     "storybook": {
       "executor": "nx:run-commands",
       "options": {

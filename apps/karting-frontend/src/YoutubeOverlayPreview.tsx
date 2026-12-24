@@ -168,6 +168,14 @@ export const OVERLAY_METRICS = [
     factor: 1,
     unit: 'bpm',
   },
+  {
+    id: 'g_force',
+    label: 'Force G',
+    keys: ['g force'],
+    factor: 1,
+    unit: 'G',
+    max: 3,
+  },
 ] as const;
 
 export function formatKartingTelemetryValue(
@@ -288,6 +296,28 @@ export function normalizedMetricValue(
   if (!metric) return { value: null, label: metricId };
   const normalize = (name: string) =>
     name.toLowerCase().replace(/[_-]/g, ' ').replace(/\s+/g, ' ').trim();
+  const acceleration = (axis: 'x' | 'y' | 'z') =>
+    getAccelerationAxisValue(values, axis);
+  const accelerationX = acceleration('x');
+  const accelerationY = acceleration('y');
+  const accelerationZ = acceleration('z');
+  if (metricId === 'g_force') {
+    const hasPlanarAxes = accelerationX !== null && accelerationY !== null;
+    const magnitude = hasPlanarAxes
+      ? Math.hypot(accelerationX, accelerationY)
+      : null;
+    return {
+      value: magnitude,
+      displayValue:
+        magnitude === null ? '—' : magnitude.toLocaleString('fr-FR', { maximumFractionDigits: 1 }),
+      label: metric.label,
+      unit: metric.unit,
+      maximum: 'max' in metric ? metric.max : undefined,
+      accelerationX,
+      accelerationY,
+      accelerationZ,
+    };
+  }
   const metricKeys = new Set<string>(metric.keys.map(normalize));
   const key = Object.keys(values).find(
     (name) => metricKeys.has(normalize(name)) && values[name] !== ''
@@ -298,6 +328,9 @@ export function normalizedMetricValue(
       label: metric.label,
       unit: metric.unit,
       maximum: 'max' in metric ? metric.max : undefined,
+      accelerationX,
+      accelerationY,
+      accelerationZ,
     };
   const raw = values[key];
   const isKartingSpeed =
@@ -318,7 +351,25 @@ export function normalizedMetricValue(
     label: metric.label,
     unit: metric.unit,
     maximum: 'max' in metric ? metric.max : undefined,
+    accelerationX,
+    accelerationY,
+    accelerationZ,
   };
+}
+
+export function getAccelerationAxisValue(
+  values: Record<string, number | string>,
+  axis: 'x' | 'y' | 'z'
+): number | null {
+  const normalize = (name: string) =>
+    name.toLowerCase().replace(/[_-]/g, ' ').replace(/\s+/g, ' ').trim();
+  const aliases = new Set([axis, `acceleration ${axis}`, `accel ${axis}`]);
+  const key = Object.keys(values).find((name) => aliases.has(normalize(name)));
+  const raw = key ? values[key] : undefined;
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+  if (typeof raw !== 'string' || raw.trim() === '') return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function normalizedVariant(

@@ -20,11 +20,19 @@ import { KartingSidebar } from './components/common/KartingSidebar';
 import { WorkspaceHeader } from './components/common/WorkspaceHeader';
 import { appPathForView, appViewFromPath, type AppView } from './app/navigation';
 const isBusy = (session: KartingSession) => ['queued', 'processing'].includes(session.render_status) || ['queued', 'uploading'].includes(session.youtube_status);
-const clientVersion = import.meta.env.VITE_APP_VERSION || '0.1.0';
 
 function App() {
   const [user, setUser] = useState<string | null>(null);
   const [sessions, setSessions] = useState<KartingSession[]>([]);
+  const [gpxCandidates, setGpxCandidates] = useState<{ path: string; name: string }[]>([]);
+  const [gpxCandidatesLoading, setGpxCandidatesLoading] = useState(false);
+  const [gpxSourceSaving, setGpxSourceSaving] = useState(false);
+  const [exportStarting, setExportStarting] = useState(false);
+  const sessionOperation = useRef<'gpx' | 'export' | null>(null);
+  const gpxRevision = useRef(new Map<string, number>());
+  const loadRevision = useRef(0);
+  const loadInFlight = useRef<Promise<void> | null>(null);
+  const queuedLoad = useRef<Promise<void> | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedIdRef = useRef<string | null>(selectedId);
   const sessionsRef = useRef(sessions);
@@ -76,6 +84,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [appVersion, setAppVersion] = useState<AppVersion | null>(null);
   const [availableVersion, setAvailableVersion] = useState<string | null>(null);
+  const initialVersionRef = useRef<string | null>(null);
   const [activeSessionTab, setActiveSessionTab] = useState<'summary' | 'video'>('summary');
   const activeSessionTabRef = useRef(activeSessionTab);
   const [activeView, setActiveViewState] = useState<AppView>(() => appViewFromPath(window.location.pathname));
@@ -89,6 +98,35 @@ function App() {
   };
   const selected = sessions.find(item => item.id === selectedId) ?? sessions[0] ?? null;
   const calibrationStepComplete = Boolean(selected?.youtube_source_url?.trim());
+
+  function applySessionResponse(updated: KartingSession, startedGpxRevision?: number, preserveGpx = false, preserveUnrelated = false) {
+    setSessions(rows => rows.map(row => {
+      if (row.id !== updated.id) return row;
+      const gpxChangedWhileSaving = startedGpxRevision !== undefined
+        && (gpxRevision.current.get(updated.id) ?? 0) !== startedGpxRevision;
+      if (preserveUnrelated) {
+        return {
+          ...row,
+          gpx_path: updated.gpx_path,
+          render_status: updated.render_status,
+          render_progress: updated.render_progress,
+          render_message: updated.render_message,
+          output_url: updated.output_url,
+        };
+      }
+      if (gpxChangedWhileSaving) {
+        return {
+          ...updated,
+          gpx_path: row.gpx_path,
+          render_status: row.render_status,
+          render_progress: row.render_progress,
+          render_message: row.render_message,
+          output_url: row.output_url,
+        };
+      }
+      return preserveGpx ? { ...updated, gpx_path: row.gpx_path } : updated;
+    }));
+  }
 
   useEffect(() => {
     if (!calibrationStepComplete) setCalibrationStepCollapsed(false);
@@ -120,23 +158,62 @@ function App() {
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [layoutEditorOpen]);
 
-  const load = useCallback(async () => {
-    try {
-      const [rows, youtube] = await Promise.all([api.sessions(), api.youtube()]);
-      setSessions(rows); setConnected(youtube.connected);
-      setSelectedId(current => current && rows.some(row => row.id === current) ? current : rows[0]?.id ?? null);
-    } catch (e) {
-      if ((e as Error).message.includes('Connexion') || (e as Error).message.includes('Session expirée')) setUser(null);
-      else setToast((e as Error).message);
-    } finally { setLoading(false); }
+  const load = useCallback((isPoll = false): Promise<void> => {
+    if (loadInFlight.current) {
+      if (isPoll) return loadInFlight.current;
+      if (queuedLoad.current) return queuedLoad.current;
+      const current = loadInFlight.current;
+      const followUp = current.then(() => {
+        if (queuedLoad.current === followUp) queuedLoad.current = null;
+        return load();
+      });
+      queuedLoad.current = followUp;
+      return followUp;
+    }
+    const requestRevision = ++loadRevision.current;
+    const gpxRevisions = new Map(gpxRevision.current);
+    const request = (async () => {
+      try {
+        const [rows, youtube] = await Promise.all([api.sessions(), api.youtube()]);
+        if (requestRevision !== loadRevision.current) return;
+        setSessions(currentRows => rows.map(row => {
+          const startedAt = gpxRevisions.get(row.id) ?? 0;
+          const changedDuringRequest = (gpxRevision.current.get(row.id) ?? 0) !== startedAt;
+          const current = currentRows.find(currentRow => currentRow.id === row.id);
+          return changedDuringRequest && current ? {
+            ...row,
+            gpx_path: current.gpx_path,
+            render_status: current.render_status,
+            render_progress: current.render_progress,
+            render_message: current.render_message,
+            output_url: current.output_url,
+          } : row;
+        }));
+        setConnected(youtube.connected);
+        setSelectedId(current => current && rows.some(row => row.id === current) ? current : rows[0]?.id ?? null);
+      } catch (e) {
+        if ((e as Error).message.includes('Connexion') || (e as Error).message.includes('Session expirée')) setUser(null);
+        else setToast((e as Error).message);
+      } finally { setLoading(false); }
+    })();
+    loadInFlight.current = request;
+    void request.finally(() => {
+      if (loadInFlight.current === request) loadInFlight.current = null;
+    });
+    return request;
   }, []);
 
   useEffect(() => {
     let active = true;
     const checkVersion = () => api.version().then(version => {
       if (!active) return;
+      initialVersionRef.current ??= version.version;
       setAppVersion(version);
-      setAvailableVersion(isNewerVersion(version.version, clientVersion) ? version.version : null);
+      setAvailableVersion(
+        isNewerVersion(version.version, initialVersionRef.current)
+          ? version.version
+          : null
+      );
     }).catch(() => {
       if (active) setAppVersion(null);
     });
@@ -151,29 +228,32 @@ function App() {
 
   useEffect(() => {
     if (!user) return;
-    const timer = window.setInterval(() => { if (sessions.some(isBusy)) load(); }, 2500);
+    const timer = window.setInterval(() => { if (sessions.some(isBusy)) load(true); }, 2500);
     return () => window.clearInterval(timer);
   }, [user, sessions, load]);
 
   useEffect(() => {
     setActiveSessionTab('summary');
-    if (!selected) return;
+    setGpxCandidates([]);
+    if (!selected) {
+      setGpxCandidatesLoading(false);
+      return;
+    }
     let active = true;
+    setGpxCandidatesLoading(true);
     api.candidates(selected.id).then(async found => {
+      if (active) setGpxCandidates(found.gpxs);
       if (active && !selected.osv_paths.length && found.osvs[0]) {
+        const startedGpxRevision = gpxRevision.current.get(selected.id) ?? 0;
         const updated = await api.sources(selected.id, {
           video_path: selected.video_path,
           osv_paths: [found.osvs[0].path],
           csv_path: selected.csv_path,
         });
-        setSessions(rows => rows.map(row => row.id === updated.id ? {
-          ...row,
-          video_path: updated.video_path,
-          osv_paths: updated.osv_paths,
-          csv_path: updated.csv_path,
-        } : row));
+        applySessionResponse(updated, startedGpxRevision);
       }
-    }).catch(e => { if (active) setToast((e as Error).message); });
+    }).catch(e => { if (active) setToast((e as Error).message); })
+      .finally(() => { if (active) setGpxCandidatesLoading(false); });
     setYoutubeTitle(selected.youtube_title || selected.title);
     setYoutubeSourceUrl(selected.youtube_source_url || '');
     setOverlayOffset(String(selected.gpx_offset_seconds ?? 0));
@@ -278,7 +358,7 @@ function App() {
       }
     });
     return () => { active = false; };
-  }, [selected?.id, selected?.csv_path, selected?.osv_paths.join('|')]);
+  }, [selected?.id, selected?.csv_path, selected?.gpx_path, selected?.osv_paths.join('|')]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -318,13 +398,37 @@ function App() {
     finally { setImportBusy(false); }
   }
 
+  async function saveGpxSource(gpxPath: string) {
+    if (!selected || sessionOperation.current) {
+      if (sessionOperation.current === 'export') {
+        setToast('Attendez le démarrage du rendu ou de l’envoi avant de changer le GPX');
+      }
+      return;
+    }
+    sessionOperation.current = 'gpx';
+    setGpxSourceSaving(true);
+    try {
+      const updated = await api.sources(selected.id, {
+        gpx_path: gpxPath || null,
+      });
+      gpxRevision.current.set(updated.id, (gpxRevision.current.get(updated.id) ?? 0) + 1);
+      applySessionResponse(updated, undefined, false, true);
+      setToast(gpxPath ? 'GPX associé et BPM ajoutés à la télémétrie' : 'GPX supplémentaire retiré');
+    } catch (error) { setToast((error as Error).message); }
+    finally {
+      sessionOperation.current = null;
+      setGpxSourceSaving(false);
+    }
+  }
+
   async function persistSourceSettings(sourceUrl = youtubeSourceUrl.trim()) {
     if (!selected) return;
+    const startedGpxRevision = gpxRevision.current.get(selected.id) ?? 0;
     const updated = await api.videoOverlay(selected.id, {
       youtube_source_url: sourceUrl || null,
       gpx_offset_seconds: Number(overlayOffset) || 0,
     });
-    setSessions(rows => rows.map(row => row.id === updated.id ? updated : row));
+    applySessionResponse(updated, startedGpxRevision);
     return updated;
   }
 
@@ -342,6 +446,7 @@ function App() {
         throw new Error(sessionLayoutLoadError || 'Attends le chargement du layout avant de continuer.');
       }
       const savingSessionId = selected.id;
+      const startedGpxRevision = gpxRevision.current.get(savingSessionId) ?? 0;
       let updated: KartingSession | undefined;
       if (layoutScope === 'global') {
         if (globalSaveInFlight.current) {
@@ -364,7 +469,7 @@ function App() {
         updated = await api.videoOverlay(savingSessionId, { youtube_source_url: sourceUrl || null, main_video_source: mainVideoSource, layout_id: layoutId, overlay_layout: overlayLayout, gpx_offset_seconds: Number(overlayOffset) || 0 });
       }
       if (updated) {
-        setSessions(rows => rows.map(row => row.id === updated!.id ? updated! : row));
+        applySessionResponse(updated, startedGpxRevision);
       }
       return updated;
     } finally {
@@ -401,6 +506,7 @@ function App() {
       return;
     }
     const removingSessionId = selected.id;
+    const startedGpxRevision = gpxRevision.current.get(removingSessionId) ?? 0;
     sessionLayoutRemovalInFlight.current = removingSessionId;
     setSavingOverlay(true);
     try {
@@ -411,7 +517,7 @@ function App() {
         overlay_layout: [],
         gpx_offset_seconds: selected.gpx_offset_seconds,
       });
-      setSessions(rows => rows.map(row => row.id === updated.id ? updated : row));
+      applySessionResponse(updated, startedGpxRevision);
       if (selectedIdRef.current === removingSessionId) {
         sessionLayoutLoadRevision.current += 1;
         sessionLayoutLoadedKey.current = null;
@@ -477,8 +583,15 @@ function App() {
 
   async function render(sourceUrl = youtubeSourceUrl.trim()) {
     if (!selected) return;
+    if (sessionOperation.current) {
+      setToast('Attendez la fin de l’enregistrement GPX avant de lancer le rendu');
+      return;
+    }
+    sessionOperation.current = 'export';
+    setExportStarting(true);
     try { await persistVideoOverlay(sourceUrl); await api.render(selected.id, { publish_to_youtube: false }); await load(); setToast('Rendu ajouté à la file'); }
     catch (e) { setToast((e as Error).message); }
+    finally { sessionOperation.current = null; setExportStarting(false); }
   }
 
   async function connectYoutube() {
@@ -496,6 +609,12 @@ function App() {
 
   async function upload(sourceUrl: string | null = youtubeSourceUrl.trim()) {
     if (!selected) return;
+    if (sessionOperation.current) {
+      setToast('Attendez la fin de l’enregistrement GPX avant de lancer l’envoi');
+      return;
+    }
+    sessionOperation.current = 'export';
+    setExportStarting(true);
     try {
       if (sourceUrl) {
         await persistVideoOverlay(sourceUrl);
@@ -508,6 +627,7 @@ function App() {
       setUploadOpen(false); await load();
     }
     catch (e) { setToast((e as Error).message); }
+    finally { sessionOperation.current = null; setExportStarting(false); }
   }
 
   if (!user) return <Login appVersion={appVersion} onLogin={() => { setLoading(true); api.me().then(r => { setUser(r.email); load(); }).catch(() => setLoading(false)); }} />;
@@ -553,7 +673,7 @@ function App() {
               <button id="session-tab-video" role="tab" aria-selected={activeSessionTab === 'video'} aria-controls="session-panel-video" className={`flex min-h-[35px] flex-1 items-center justify-center gap-2 rounded-md border px-3 py-2 text-[11px] font-semibold transition-colors ${activeSessionTab === 'video' ? 'border-[#3e4930] bg-[#252b1f] text-[#c8f05a]' : 'border-transparent text-[#9da297] hover:bg-[#20241e] hover:text-[#e8ecdf]'}`} onClick={() => setActiveSessionTab('video')}><Film size={14} /> Médias</button>
             </div>
             {activeSessionTab === 'summary' ? <div id="session-panel-summary" role="tabpanel" aria-labelledby="session-tab-summary" className="grid min-w-0 gap-3">
-              <RunDetails key={selected.id} session={selected} onSaved={updated => { setSessions(rows => rows.map(row => row.id === updated.id ? updated : row)); setToast('Date, heure et circuit enregistrés'); }} onError={message => setToast(message)} />
+              <RunDetails key={selected.id} session={selected} onSaved={updated => { applySessionResponse(updated, undefined, true); setToast('Date, heure et circuit enregistrés'); }} onError={message => setToast(message)} />
               <SessionSummary
                 session={selected}
                 telemetryPoints={telemetryPoints}
@@ -588,9 +708,10 @@ function App() {
               <div className="video-meta"><span><Film size={13} /> Source YouTube · aperçu vidéo</span><span><Activity size={13} /> {telemetryPoints.length ? `${telemetryPoints.length} points MyChron` : 'Sync OSV + MyChron'}</span></div>
               </div><div className="overlay-workspace-controls">
               {stepYoutubeUrl && <div className="overlay-live-readouts" aria-label="Télémétrie synchronisée">
-                {['speed', 'rpm', 'gear', 'lap', 'lap_time', 'engine_temp'].map(metric => <div className="overlay-live-readout" key={metric}><span>{OVERLAY_METRICS.find(item => item.id === metric)?.label}</span><b>{displayTelemetryValue(previewValues, metric)}</b></div>)}
+                {['speed', 'rpm', 'gear', 'lap', 'lap_time', 'engine_temp', 'heart_rate'].map(metric => <div className="overlay-live-readout" key={metric}><span>{OVERLAY_METRICS.find(item => item.id === metric)?.label}</span><b>{displayTelemetryValue(previewValues, metric)}</b></div>)}
               </div>}
               <div className="overlay-config">
+                <label><span>GPX COMPLÉMENTAIRE · CARDIOFRÉQUENCEMÈTRE</span><select value={selected.gpx_path || ''} disabled={gpxCandidatesLoading || gpxSourceSaving || exportStarting || ['queued', 'processing'].includes(selected.render_status) || ['queued', 'uploading'].includes(selected.youtube_status)} onChange={event => void saveGpxSource(event.target.value)}><option value="">{gpxCandidatesLoading ? 'Chargement des GPX…' : gpxSourceSaving ? 'Enregistrement…' : 'Aucun GPX'}</option>{selected.gpx_path && !gpxCandidatesLoading && !gpxCandidates.some(candidate => candidate.path === selected.gpx_path) && <option value={selected.gpx_path}>{selected.gpx_path} · fichier introuvable</option>}{gpxCandidates.map(candidate => <option key={candidate.path} value={candidate.path}>{candidate.name}</option>)}</select></label>
                 <label><span>URL DE LA VIDÉO YOUTUBE · {mediaYoutubeUrl ? 'CHOISIE AUTOMATIQUEMENT' : 'SOURCE MANUELLE'}</span><input value={mediaYoutubeUrl || youtubeSourceUrl} onChange={event => setYoutubeSourceUrl(event.target.value)} readOnly={Boolean(mediaYoutubeUrl)} placeholder="https://www.youtube.com/watch?v=…" /></label>
                 <label><span>DÉCALAGE DE SYNCHRO (S)</span><input type="number" step="0.1" value={overlayOffset} onChange={event => setOverlayOffset(event.target.value)} /></label>
                 <button className="secondary small" onClick={() => saveVideoOverlay(stepYoutubeUrl)} disabled={savingOverlay}>{savingOverlay ? 'Enregistrement…' : 'Enregistrer la configuration'}</button>
@@ -704,13 +825,13 @@ function App() {
 
             <div className="action-grid">
               <div className="panel render-card"><div className="action-icon lime"><Gauge size={18} /></div><div className="action-copy"><div className="eyebrow">INCRUSTATION KARTING</div><h3>Créer la vidéo embarquée</h3><p>Vitesse, tours, régime moteur et données disponibles du MyChron.</p></div>
-                {['queued', 'processing'].includes(selected.render_status) ? <div className="job-state"><div className="job-line"><span>{selected.render_message || 'Rendu en cours'}</span><strong>{selected.render_progress}%</strong></div><div className="progress"><i style={{ width: `${Math.max(4, selected.render_progress)}%` }} /></div><button className="text-button danger" onClick={() => api.cancelRender(selected.id).then(load)}>Annuler le rendu</button></div>
+                {['queued', 'processing'].includes(selected.render_status) ? <div className="job-state"><div className="job-line"><span>{selected.render_message || 'Rendu en cours'}</span><strong>{selected.render_progress}%</strong></div><div className="progress"><i style={{ width: `${Math.max(4, selected.render_progress)}%` }} /></div><button className="text-button danger" onClick={() => api.cancelRender(selected.id).then(() => load())}>Annuler le rendu</button></div>
                   : selected.render_status === 'completed' && selected.output_url ? <div className="render-ready"><span className="status-ok"><Check size={13} /> PRÊT</span><a className="secondary small" href={selected.output_url} download><ArrowDownToLine size={14} /> Télécharger</a><button className="primary small" onClick={() => { setUploadSourceUrl(null); setUploadOpen(true); }} disabled={!connected}><SquarePlay size={14} /> Envoyer sur YouTube</button></div>
                     : <button className="primary action-button" onClick={stepYoutubeUrl && connected ? () => { setUploadSourceUrl(stepYoutubeUrl); setUploadOpen(true); } : () => render(stepYoutubeUrl)} disabled={!canRender || ['queued', 'processing'].includes(selected.render_status)}><Clapperboard size={16} /> {selected.render_status === 'failed' ? 'Relancer l’export' : stepYoutubeUrl && connected ? 'Exporter et publier sur YouTube' : 'Générer le rendu'} <ArrowRightIcon /></button>}
                 {selected.render_status === 'failed' && <div className="inline-error">{selected.render_message}</div>}
               </div>
               <div className="panel youtube-card"><div className="action-icon red"><SquarePlay size={18} /></div><div className="action-copy"><div className="eyebrow">PUBLICATION</div><h3>Chaîne YouTube</h3><p>{connected ? 'La même chaîne que le dashboard parapente.' : 'Autorise ta chaîne pour envoyer les rendus.'}</p></div>
-                {selected.youtube_status === 'uploading' || selected.youtube_status === 'queued' ? <div className="job-state"><div className="job-line"><span>{selected.youtube_status === 'queued' && selected.youtube_source_url && ['queued', 'processing'].includes(selected.render_status) ? 'Export vidéo avant publication' : selected.youtube_status === 'queued' ? 'En attente d’envoi' : 'Envoi en cours'}</span><strong>{selected.youtube_progress}%</strong></div><div className="progress red-progress"><i style={{ width: `${Math.max(4, selected.youtube_progress)}%` }} /></div><button className="text-button danger" onClick={() => api.cancelUpload(selected.id).then(load)}>Annuler l’envoi</button></div>
+                {selected.youtube_status === 'uploading' || selected.youtube_status === 'queued' ? <div className="job-state"><div className="job-line"><span>{selected.youtube_status === 'queued' && selected.youtube_source_url && ['queued', 'processing'].includes(selected.render_status) ? 'Export vidéo avant publication' : selected.youtube_status === 'queued' ? 'En attente d’envoi' : 'Envoi en cours'}</span><strong>{selected.youtube_progress}%</strong></div><div className="progress red-progress"><i style={{ width: `${Math.max(4, selected.youtube_progress)}%` }} /></div><button className="text-button danger" onClick={() => api.cancelUpload(selected.id).then(() => load())}>Annuler l’envoi</button></div>
                   : selected.youtube_status === 'uploaded' && selected.youtube_video_id ? <div className="render-ready"><span className="status-ok"><Check size={13} /> EN LIGNE</span><a className="secondary small" href={`https://www.youtube.com/watch?v=${selected.youtube_video_id}`} target="_blank" rel="noreferrer">Voir la vidéo ↗</a><a className="secondary small" href={`https://studio.youtube.com/video/${selected.youtube_video_id}/edit`} target="_blank" rel="noreferrer">Modifier dans Studio ↗</a></div>
                     : <button className="secondary action-button" onClick={connected ? () => { setUploadSourceUrl(null); setUploadOpen(true); } : connectYoutube} disabled={connected && selected.render_status !== 'completed'}><SquarePlay size={16} /> {connected ? 'Préparer la publication' : 'Connecter YouTube'} <ArrowRightIcon /></button>}
                 {selected.youtube_status === 'failed' && <div className="inline-error">{selected.youtube_error}</div>}

@@ -1,5 +1,6 @@
 import { ArrowLeft, Flag, Gauge } from 'lucide-react';
 import preview from '../.storybook/preview';
+import { expect, fn } from 'storybook/test';
 import fr from '../../../apps/parapente-frontend/src/locales/fr/translation.json';
 import {
   DEFAULT_FLIGHT_TELEMETRY_LAYOUT,
@@ -119,7 +120,8 @@ const kartingLayout: TelemetryLayout = [
 
 function makeServices(
   layout: TelemetryLayout,
-  metricOptions: readonly { id: string; label: string }[]
+  metricOptions: readonly { id: string; label: string }[],
+  saveLayout: OverlayLayoutEditorServices['saveLayout']['mutateAsync']
 ) {
   const services: OverlayLayoutEditorServices = {
     layoutQuery: {
@@ -130,7 +132,7 @@ function makeServices(
     telemetryData,
     saveLayout: {
       isPending: false,
-      mutateAsync: () => Promise.resolve(undefined),
+      mutateAsync: saveLayout,
     },
     resetLayout: { mutateAsync: () => Promise.resolve(undefined) },
     toast: { success: () => undefined, error: () => undefined },
@@ -147,17 +149,23 @@ function makeServices(
 function EditorPage({
   flightId,
   karting = false,
+  layoutOverride,
+  saveLayout = () => Promise.resolve(undefined),
 }: {
   flightId?: string;
   karting?: boolean;
+  layoutOverride?: TelemetryLayout;
+  saveLayout?: OverlayLayoutEditorServices['saveLayout']['mutateAsync'];
 }) {
-  const layout = karting
-    ? kartingLayout
-    : (DEFAULT_FLIGHT_TELEMETRY_LAYOUT.map((item) =>
-        Object.assign({}, item)
-      ) as TelemetryLayout);
+  const layout =
+    layoutOverride ??
+    (karting
+      ? kartingLayout
+      : (DEFAULT_FLIGHT_TELEMETRY_LAYOUT.map((item) =>
+          Object.assign({}, item)
+        ) as TelemetryLayout));
   const metrics = karting ? kartingMetrics : parapenteMetrics;
-  const services = makeServices(layout, metrics);
+  const services = makeServices(layout, metrics, saveLayout);
   const ThemeIcon = karting ? Flag : Gauge;
 
   return (
@@ -228,5 +236,41 @@ export const Parapente = meta.story({
 
 export const Karting = meta.story({
   name: 'Karting · thème course',
-  args: { karting: true },
+  args: { karting: true, saveLayout: fn() },
 });
+
+Karting.test('saves the layout when the save button is clicked', async ({
+  args,
+  canvas,
+  userEvent,
+}) => {
+  const saveButton = canvas.getByRole('button', { name: /enregistrer/iu });
+  await userEvent.click(saveButton);
+  await expect(args.saveLayout).toHaveBeenCalledOnce();
+  saveButton.focus();
+  await userEvent.keyboard('{Enter}');
+  await expect(args.saveLayout).toHaveBeenCalledTimes(2);
+  await userEvent.keyboard(' ');
+  await expect(args.saveLayout).toHaveBeenCalledTimes(3);
+});
+
+export const KartingWithLegacyNullName = meta.story({
+  name: 'Karting · ancien nom nul',
+  args: {
+    karting: true,
+    layoutOverride: kartingLayout.map((item, index) =>
+      index === 0
+        ? ({ ...item, name: null } as unknown as (typeof item))
+        : item
+    ),
+    saveLayout: fn(),
+  },
+});
+
+KartingWithLegacyNullName.test(
+  'saves layouts containing a legacy null name',
+  async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /enregistrer/iu }));
+    await expect(args.saveLayout).toHaveBeenCalledOnce();
+  }
+);

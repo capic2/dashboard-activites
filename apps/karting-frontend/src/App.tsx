@@ -20,7 +20,6 @@ import { KartingSidebar } from './components/common/KartingSidebar';
 import { WorkspaceHeader } from './components/common/WorkspaceHeader';
 import { appPathForView, appViewFromPath, type AppView } from './app/navigation';
 const isBusy = (session: KartingSession) => ['queued', 'processing'].includes(session.render_status) || ['queued', 'uploading'].includes(session.youtube_status);
-const clientVersion = import.meta.env.VITE_APP_VERSION || '0.1.0';
 
 function App() {
   const [user, setUser] = useState<string | null>(null);
@@ -76,6 +75,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [appVersion, setAppVersion] = useState<AppVersion | null>(null);
   const [availableVersion, setAvailableVersion] = useState<string | null>(null);
+  const initialVersionRef = useRef<string | null>(null);
   const [activeSessionTab, setActiveSessionTab] = useState<'summary' | 'video'>('summary');
   const activeSessionTabRef = useRef(activeSessionTab);
   const [activeView, setActiveViewState] = useState<AppView>(() => appViewFromPath(window.location.pathname));
@@ -135,8 +135,13 @@ function App() {
     let active = true;
     const checkVersion = () => api.version().then(version => {
       if (!active) return;
+      initialVersionRef.current ??= version.version;
       setAppVersion(version);
-      setAvailableVersion(isNewerVersion(version.version, clientVersion) ? version.version : null);
+      setAvailableVersion(
+        isNewerVersion(version.version, initialVersionRef.current)
+          ? version.version
+          : null
+      );
     }).catch(() => {
       if (active) setAppVersion(null);
     });

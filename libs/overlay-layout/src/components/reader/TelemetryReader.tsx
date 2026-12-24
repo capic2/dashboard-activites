@@ -3,12 +3,12 @@ import {
   OverlayLayoutReader,
   type OverlayMetricValue,
 } from './OverlayLayoutReader';
-import type { FlightTelemetryLayoutItem } from './layout/types';
-import type { OverlayLayoutSize } from './layoutGeometry';
+import type { FlightTelemetryLayoutItem } from '../../layout/types';
+import type { OverlayLayoutSize } from '../../layout/geometry';
 import {
   loadYoutubeIframeApi,
   type YoutubeIframePlayer,
-} from './SynchronizedYoutubePip';
+} from '../video/SynchronizedYoutubePip';
 
 export type TelemetryReaderMedia =
   | { kind: 'youtube'; videoId: string; title: string }

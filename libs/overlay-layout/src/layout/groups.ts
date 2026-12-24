@@ -1,4 +1,4 @@
-import { alignOverlayLayoutElements, getOverlayLayoutBounds } from '../layoutGeometry';
+import { alignOverlayLayoutElements, getOverlayLayoutBounds } from './geometry';
 import { TELEMETRY_PIP_VIDEO_SOURCES } from './types';
 import type {
   FlightTelemetryLayoutItemBase,

@@ -63,29 +63,29 @@ import {
   type FlightTelemetryTextLayout,
   type TelemetryAlignmentDirection,
   type TelemetryWidgetVariant,
-} from './telemetryLayout';
-import { TelemetryLayoutIcon } from './TelemetryLayoutIcon';
+} from '../../telemetry/layout';
+import { TelemetryLayoutIcon } from '../telemetry/TelemetryLayoutIcon';
 import {
   getForceRoseAccessibleLabel,
   TelemetrySpeedometer,
-} from './TelemetrySpeedometer';
+} from '../telemetry/TelemetrySpeedometer';
 import {
   METRIC_KEYS as METRICS,
   METRIC_LABELS,
   formatTelemetryValue,
   getTelemetryMetricValue,
   type MetricKey as Metric,
-} from './telemetryMetrics';
+} from '../../telemetry/metrics';
 
 import type {
   OverlayLayoutEditorServices,
   OverlayLayoutEditorTelemetryData,
-} from './editor/types';
+} from './types';
 export type {
   OverlayLayoutEditorServices,
   OverlayLayoutEditorTelemetryData,
   OverlayLayoutEditorTelemetryPoint,
-} from './editor/types';
+} from './types';
 import {
   clamp,
   compressBackgroundImage,
@@ -100,7 +100,7 @@ import {
   MIN_ITEM_WIDTH,
   SNAP_THRESHOLD,
   type DragMode,
-} from './editor/helpers';
+} from './helpers';
 
 export function OverlayLayoutEditor({
   flightId,

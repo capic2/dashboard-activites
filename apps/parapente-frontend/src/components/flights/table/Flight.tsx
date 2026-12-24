@@ -17,12 +17,24 @@ import {
   Wand2,
 } from 'lucide-react';
 import { formatMediaProgressLabel } from './mediaProgress';
+import { tv } from 'tailwind-variants';
 import type { FlightSummary } from '@dashboard-parapente/shared-types';
 import {
   formatAltitudeMeters,
   formatDistanceKm,
   useAppSettingsStore,
 } from '../../../stores/appSettingsStore';
+
+const youtubeStatusBadgeStyles = tv({
+  base: 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium',
+  variants: {
+    failed: {
+      true: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100',
+      false:
+        'border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200',
+    },
+  },
+});
 import { isGoproOverlayInProgress } from '../../../lib/flightMediaState';
 import { getFlightGpxProvider } from '../../../lib/flightGpxProvider';
 
@@ -336,7 +348,9 @@ export function Flight({
                 isYoutubeUploadFailed) && (
                 <span
                   aria-live={isYoutubeUploadRunning ? 'polite' : undefined}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${isYoutubeUploadFailed ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100' : 'border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200'}`}
+                  className={youtubeStatusBadgeStyles({
+                    failed: isYoutubeUploadFailed,
+                  })}
                 >
                   <Play className="h-3 w-3" aria-hidden="true" />
                   {isYoutubeUploadFailed

@@ -14,6 +14,69 @@ import { WindIndicatorCompact } from '../common/WindIndicator';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { Check, ChevronDown, Layers, MapPin, Mountain } from 'lucide-react';
 import { getSiteDisplayName } from '../../lib/siteDisplay';
+import { tv } from 'tailwind-variants';
+
+const orientationTriggerStyles = tv({
+  base: 'flex h-full w-full cursor-pointer flex-col items-start gap-2 rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500',
+  variants: {
+    selected: {
+      true: 'border-sky-500 bg-gradient-to-br from-sky-600 to-sky-800 text-white shadow-md shadow-sky-900/20',
+      false:
+        'border-slate-200 bg-white text-slate-900 hover:border-sky-300 hover:bg-sky-50/70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-sky-700 dark:hover:bg-sky-950/30',
+    },
+  },
+});
+
+const orientationTextStyles = tv({
+  base: 'mt-1 flex flex-wrap items-center gap-2 text-xs',
+  variants: {
+    selected: {
+      true: 'text-sky-100',
+      false: 'text-slate-500 dark:text-slate-400',
+    },
+  },
+});
+
+const orientationOptionStyles = tv({
+  base: 'flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500',
+  variants: {
+    selected: {
+      true: 'border-sky-500 bg-sky-600 text-white shadow-sm shadow-sky-900/20 dark:border-sky-400 dark:bg-sky-600',
+      false:
+        'border-sky-200 bg-white text-slate-900 shadow-sm shadow-sky-900/10 hover:border-sky-500 hover:bg-white dark:border-cyan-300 dark:bg-white dark:text-slate-950 dark:hover:border-sky-700 dark:hover:bg-white',
+    },
+  },
+});
+
+const orientationOptionDetailStyles = tv({
+  base: 'mt-0.5 flex flex-wrap items-center gap-2 text-xs',
+  variants: {
+    selected: {
+      true: 'text-sky-100',
+      false: 'text-slate-600',
+    },
+  },
+});
+
+const orientationOptionMetricStyles = tv({
+  base: 'mt-1 text-xs font-semibold',
+  variants: {
+    selected: {
+      true: 'text-sky-100',
+      false: 'text-slate-700',
+    },
+  },
+});
+
+const orientationChevronStyles = tv({
+  base: 'h-4 w-4 shrink-0 transition-transform',
+  variants: {
+    open: {
+      true: 'rotate-180',
+      false: '',
+    },
+  },
+});
 
 interface MultiOrientationSelectorProps {
   sites: Site[]; // All variants of this site (different orientations)
@@ -102,11 +165,7 @@ export function MultiOrientationSelector({
       {/* Main button */}
       <Button
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex h-full w-full cursor-pointer flex-col items-start gap-2 rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
-          hasSelectedSite
-            ? 'border-sky-500 bg-gradient-to-br from-sky-600 to-sky-800 text-white shadow-md shadow-sky-900/20'
-            : 'border-slate-200 bg-white text-slate-900 hover:border-sky-300 hover:bg-sky-50/70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-sky-700 dark:hover:bg-sky-950/30'
-        }`}
+        className={orientationTriggerStyles({ selected: hasSelectedSite })}
       >
         <div className="flex w-full items-start justify-between gap-2">
           <div className="min-w-0">
@@ -114,11 +173,7 @@ export function MultiOrientationSelector({
               {displayName}
             </span>
             <span
-              className={`mt-1 flex flex-wrap items-center gap-2 text-xs ${
-                hasSelectedSite
-                  ? 'text-sky-100'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
+              className={orientationTextStyles({ selected: hasSelectedSite })}
             >
               <span className="inline-flex items-center gap-1">
                 <Layers className="h-3 w-3" aria-hidden="true" />
@@ -133,7 +188,7 @@ export function MultiOrientationSelector({
             </span>
           </div>
           <ChevronDown
-            className={`h-4 w-4 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+            className={orientationChevronStyles({ open: isOpen })}
             aria-hidden="true"
           />
         </div>
@@ -170,18 +225,14 @@ export function MultiOrientationSelector({
                 <Button
                   key={site.id}
                   onClick={() => handleSelect(site.id)}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
-                    isSelected
-                      ? 'border-sky-500 bg-sky-600 text-white shadow-sm shadow-sky-900/20 dark:border-sky-400 dark:bg-sky-600'
-                      : 'border-sky-200 bg-white text-slate-900 shadow-sm shadow-sky-900/10 hover:border-sky-500 hover:bg-white dark:border-cyan-300 dark:bg-white dark:text-slate-950 dark:hover:border-sky-700 dark:hover:bg-white'
-                  }`}
+                  className={orientationOptionStyles({ selected: isSelected })}
                 >
                   <div className="flex flex-col items-start">
                     <span className="text-sm font-bold">{shortName}</span>
                     <span
-                      className={`mt-0.5 flex flex-wrap items-center gap-2 text-xs ${
-                        isSelected ? 'text-sky-100' : 'text-slate-600'
-                      }`}
+                      className={orientationOptionDetailStyles({
+                        selected: isSelected,
+                      })}
                     >
                       <span>{site.orientation || 'N/A'}</span>
                       {site.elevation_m && <span>{site.elevation_m}m</span>}
@@ -189,9 +240,9 @@ export function MultiOrientationSelector({
                     </span>
                     {weather?.paraIndex !== undefined && (
                       <span
-                        className={`mt-1 text-xs font-semibold ${
-                          isSelected ? 'text-sky-100' : 'text-slate-700'
-                        }`}
+                        className={orientationOptionMetricStyles({
+                          selected: isSelected,
+                        })}
                       >
                         {t('weather.paraIndex')}: {weather.paraIndex}
                       </span>

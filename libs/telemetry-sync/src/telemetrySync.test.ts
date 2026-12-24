@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createTelemetrySync,
+  manualOffsetForTimelinePointAtSourceTime,
   telemetryRecordAtTimestamp,
   sourceTimeAtPreviewTime,
   telemetryTimestampAtVideoTime,
@@ -33,6 +34,15 @@ describe('sourceTimeAtPreviewTime', () => {
 describe('telemetryTimestampAtVideoTime', () => {
   it('applies the video offset from the telemetry timeline origin', () => {
     expect(telemetryTimestampAtVideoTime(1_000_000, 37, 6.6)).toBe(1_030_400);
+  });
+});
+
+describe('manualOffsetForTimelinePointAtSourceTime', () => {
+  it('preserves legacy start and end alignment math with automatic offsets', () => {
+    expect(manualOffsetForTimelinePointAtSourceTime(42.5, -156, 0)).toBe(198.5);
+    expect(manualOffsetForTimelinePointAtSourceTime(642.5, -156, 600)).toBe(
+      198.5
+    );
   });
 });
 

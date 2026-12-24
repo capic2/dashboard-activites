@@ -68,6 +68,64 @@ vi.mock('../../../hooks/flights/useYoutubeUpload', () => ({
 }));
 
 describe('GoproOverlaySyncPreview calibration mapping', () => {
+  it('aligns from the media element current time even before a timeupdate render', async () => {
+    hooks.preview = {
+      video: {
+        duration_seconds: 60,
+        start_time: '1970-01-01T00:16:40.000Z',
+        preview_target_end_seconds: 60,
+        preview_segments: [
+          {
+            preview_start_seconds: 0,
+            source_start_seconds: 100,
+            duration_seconds: 60,
+          },
+        ],
+        preview_status: 'ready',
+        preview_available_duration_seconds: 60,
+        preview_requested_duration_seconds: 60,
+        preview_max_duration_seconds: 180,
+      },
+      gpx: {
+        start_time: '1970-01-01T00:16:40.000Z',
+        end_time: '1970-01-01T00:17:00.000Z',
+        duration_seconds: 20,
+        enrichment_status: 'ready',
+        coordinates: [],
+      },
+      alignment: {
+        automatic_offset_seconds: -3,
+        manual_offset_seconds: 0,
+        effective_offset_seconds: -3,
+      },
+      overlay: { status: 'ready' },
+    } as GoproOverlayPreview;
+    const onOffsetSave = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <GoproOverlaySyncPreview
+        flightId="flight-1"
+        offset="0"
+        onOffsetChange={vi.fn()}
+        onOffsetSave={onOffsetSave}
+      />
+    );
+
+    const camera = screen.getByLabelText(
+      'flights.goproOverlayCameraPreview'
+    ) as HTMLVideoElement;
+    Object.defineProperty(camera, 'currentTime', {
+      configurable: true,
+      value: 16.6,
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'flights.goproOverlayAlignGpxStart' })
+    );
+
+    await waitFor(() => expect(onOffsetSave).toHaveBeenCalledWith('119.6'));
+  });
+
   it('keeps seek controls enabled on the local fallback after YouTube fails', async () => {
     const youtubeUrl = 'https://www.youtube.com/watch?v=calibration';
     hooks.youtubeAssociations = [{ url: youtubeUrl, title: 'Flight - pilote' }];

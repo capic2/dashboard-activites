@@ -25,7 +25,10 @@ import {
   telemetryTimestampAtVideoTime,
 } from './goproSyncTelemetry';
 import { getYoutubeVideoId } from '../../../lib/youtube';
-import { sourceTimeAtPreviewTime } from '@dashboard-activites/telemetry-sync';
+import {
+  manualOffsetForTimelinePointAtSourceTime,
+  sourceTimeAtPreviewTime,
+} from '@dashboard-activites/telemetry-sync';
 
 interface YoutubePlayer {
   destroy: () => void;
@@ -110,7 +113,11 @@ export function manualOffsetForGpxStartAtVideoTime(
   sourceVideoTime: number,
   automaticOffset: number
 ) {
-  return sourceVideoTime - automaticOffset;
+  return manualOffsetForTimelinePointAtSourceTime(
+    sourceVideoTime,
+    automaticOffset,
+    0
+  );
 }
 
 export function manualOffsetForGpxEndAtVideoTime(
@@ -118,7 +125,11 @@ export function manualOffsetForGpxEndAtVideoTime(
   automaticOffset: number,
   gpxDuration: number
 ) {
-  return sourceVideoTime - gpxDuration - automaticOffset;
+  return manualOffsetForTimelinePointAtSourceTime(
+    sourceVideoTime,
+    automaticOffset,
+    gpxDuration
+  );
 }
 
 export function calibrationTelemetryTimestampAtVideoTime(
@@ -495,11 +506,26 @@ export function GoproOverlaySyncPreview({
   };
 
   const alignGpxAtCurrentVideoTime = async () => {
+    const currentPlayerTime =
+      youtubeId && !youtubeFailed
+        ? youtubeRef.current?.getCurrentTime()
+        : cameraRef.current?.currentTime;
+    const playerTime =
+      typeof currentPlayerTime === 'number' &&
+      Number.isFinite(currentPlayerTime)
+        ? currentPlayerTime
+        : videoTime;
+    const currentSourceVideoTime = youtubeId
+      ? playerTime
+      : sourceTimeAtPreviewTime(playerTime, previewSegments);
     const nextOffset = (
       alignmentTarget === 'start'
-        ? manualOffsetForGpxStartAtVideoTime(sourceVideoTime, automaticOffset)
+        ? manualOffsetForGpxStartAtVideoTime(
+            currentSourceVideoTime,
+            automaticOffset
+          )
         : manualOffsetForGpxEndAtVideoTime(
-            sourceVideoTime,
+            currentSourceVideoTime,
             automaticOffset,
             gpxDuration
           )

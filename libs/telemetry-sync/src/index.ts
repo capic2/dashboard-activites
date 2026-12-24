@@ -1,6 +1,7 @@
 export {
   createTelemetrySync,
   interpolateTelemetryRecord,
+  manualOffsetForTimelinePointAtSourceTime,
   telemetryRecordAtTimestamp,
   telemetrySampleBracket,
   sourceTimeAtPreviewTime,

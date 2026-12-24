@@ -427,16 +427,18 @@ export function OverlayLayoutEditor({
       return;
     }
     const invalidName = layout.find(
-      (item) => item.name !== undefined && item.name.length > 100
+      (item) => typeof item.name === 'string' && item.name.length > 100
     );
     const invalidGroupName = layout.find(
       (item) =>
-        (item.groupName !== undefined && item.groupName.length > 100) ||
-        (item.parentGroupName !== undefined &&
+        (typeof item.groupName === 'string' && item.groupName.length > 100) ||
+        (typeof item.parentGroupName === 'string' &&
           item.parentGroupName.length > 100)
     );
     const emptyText = layout.find(
-      (item) => item.type === 'text' && item.content.trim().length === 0
+      (item) =>
+        item.type === 'text' &&
+        (typeof item.content !== 'string' || item.content.trim().length === 0)
     );
     let xmlLength: number;
     try {
@@ -521,11 +523,13 @@ export function OverlayLayoutEditor({
         layout.every(
           (widget) => widget.type !== 'widget' || widget.metric !== candidate.id
         )
-      )?.id ?? METRICS.find((candidate) =>
+      )?.id ??
+      METRICS.find((candidate) =>
         layout.every(
           (widget) => widget.type !== 'widget' || widget.metric !== candidate
         )
-      ) ?? METRICS[0];
+      ) ??
+      METRICS[0];
     const { x, y } = getTelemetryLayoutInsertionPosition(
       layout.length,
       307.2,
@@ -1111,12 +1115,7 @@ export function OverlayLayoutEditor({
       toast.error(message);
       return;
     }
-    const blob = new Blob(
-      [
-        xml,
-      ],
-      { type: 'application/xml' }
-    );
+    const blob = new Blob([xml], { type: 'application/xml' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -1137,7 +1136,10 @@ export function OverlayLayoutEditor({
 
   if (layoutQuery.isError && !layoutQuery.data) {
     return (
-      <div role="alert" className="rounded-2xl border border-red-300 bg-white p-8 text-center dark:border-red-800 dark:bg-gray-800">
+      <div
+        role="alert"
+        className="rounded-2xl border border-red-300 bg-white p-8 text-center dark:border-red-800 dark:bg-gray-800"
+      >
         <p>{t('telemetryLayout.loadError')}</p>
         {layoutQuery.refetch && (
           <Button onPress={() => void layoutQuery.refetch?.()}>
@@ -1259,31 +1261,34 @@ export function OverlayLayoutEditor({
               {t('telemetryLayout.gpxError')}
             </span>
           )}
-          {services.showBackgroundImageControls !== false && <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 font-medium dark:border-slate-600">
-            <ImageIcon className="h-4 w-4" />
-            {t('telemetryLayout.backgroundImage')}
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(event) =>
-                void handleBackgroundImage(event.target.files?.[0])
-              }
-            />
-          </label>}
-          {services.showBackgroundImageControls !== false && backgroundImage && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onPress={() => {
-                markLayoutDirty();
-                setBackgroundImage(undefined);
-              }}
-            >
-              <Trash2 className="h-4 w-4" />
-              {t('telemetryLayout.removeBackground')}
-            </Button>
+          {services.showBackgroundImageControls !== false && (
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 font-medium dark:border-slate-600">
+              <ImageIcon className="h-4 w-4" />
+              {t('telemetryLayout.backgroundImage')}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(event) =>
+                  void handleBackgroundImage(event.target.files?.[0])
+                }
+              />
+            </label>
           )}
+          {services.showBackgroundImageControls !== false &&
+            backgroundImage && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onPress={() => {
+                  markLayoutDirty();
+                  setBackgroundImage(undefined);
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+                {t('telemetryLayout.removeBackground')}
+              </Button>
+            )}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -1384,8 +1389,7 @@ export function OverlayLayoutEditor({
                     pipActions.length === 0 ||
                     (services.maxVisiblePips !== undefined &&
                       layout.filter(
-                        (item) =>
-                          item.type === 'pip' && item.visible !== false
+                        (item) => item.type === 'pip' && item.visible !== false
                       ).length >= services.maxVisiblePips)
                   }
                   className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 outline-none hover:bg-slate-100 focus:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-slate-700 dark:focus:bg-slate-700"
@@ -1502,30 +1506,34 @@ export function OverlayLayoutEditor({
           {saveError}
         </p>
       )}
-      {services.showMainVideoSourceSelector !== false && <label className="flex max-w-md flex-col gap-1 text-sm">
-        <span className="font-medium text-slate-700 dark:text-slate-200">
-          {t('telemetryLayout.mainVideoSource')}
-        </span>
-        <select
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:border-slate-600 dark:bg-slate-900 dark:text-white"
-          value={mainVideoSource}
-          onChange={(event) => {
-            markLayoutDirty();
-            setMainVideoSource(event.target.value as TelemetryMainVideoSource);
-          }}
-        >
-          <option value="auto">{t('telemetryLayout.mainVideoAuto')}</option>
-          {pipVideoSources.map((source) => {
-            const [sourceType, role] = source.split(':');
-            const translationKey = `${sourceType}${role[0].toUpperCase()}${role.slice(1)}`;
-            return (
-              <option key={source} value={source}>
-                {t(`telemetryLayout.${translationKey}`)}
-              </option>
-            );
-          })}
-        </select>
-      </label>}
+      {services.showMainVideoSourceSelector !== false && (
+        <label className="flex max-w-md flex-col gap-1 text-sm">
+          <span className="font-medium text-slate-700 dark:text-slate-200">
+            {t('telemetryLayout.mainVideoSource')}
+          </span>
+          <select
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+            value={mainVideoSource}
+            onChange={(event) => {
+              markLayoutDirty();
+              setMainVideoSource(
+                event.target.value as TelemetryMainVideoSource
+              );
+            }}
+          >
+            <option value="auto">{t('telemetryLayout.mainVideoAuto')}</option>
+            {pipVideoSources.map((source) => {
+              const [sourceType, role] = source.split(':');
+              const translationKey = `${sourceType}${role[0].toUpperCase()}${role.slice(1)}`;
+              return (
+                <option key={source} value={source}>
+                  {t(`telemetryLayout.${translationKey}`)}
+                </option>
+              );
+            })}
+          </select>
+        </label>
+      )}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 rounded-2xl border border-slate-700 bg-slate-950 p-3 shadow-xl">
           <div className="max-w-full overflow-auto">
@@ -1637,7 +1645,8 @@ export function OverlayLayoutEditor({
                           previewPoint ?? null,
                           previewTelemetry,
                           item.metric
-                        ) ?? getTelemetryMetricValue(
+                        ) ??
+                        getTelemetryMetricValue(
                           previewPoint ?? null,
                           previewTelemetry,
                           item.metric,
@@ -1742,7 +1751,11 @@ export function OverlayLayoutEditor({
                         )}
                         <span
                           className="mt-1 block truncate font-mono font-bold"
-                          style={{ fontSize: '1em', color: item.type === 'widget' ? item.color : undefined }}
+                          style={{
+                            fontSize: '1em',
+                            color:
+                              item.type === 'widget' ? item.color : undefined,
+                          }}
                         >
                           {item.valuePrefix ?? ''}
                           {formatTelemetryValue(value, '')}
@@ -2105,9 +2118,7 @@ export function OverlayLayoutEditor({
                 <div className="font-semibold text-accent">
                   {t('telemetryLayout.selectedGroup')}
                 </div>
-                <div className="mt-1 text-accent">
-                  {selectedGroupName}
-                </div>
+                <div className="mt-1 text-accent">{selectedGroupName}</div>
               </div>
               <label className="block text-sm">
                 <span className="mb-1 block text-slate-600 dark:text-slate-300">
@@ -2130,108 +2141,117 @@ export function OverlayLayoutEditor({
                   }
                 />
               </label>
-              {services.showGroupAppearanceControls !== false && <>
-              <label className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-slate-600 dark:text-slate-300">
-                  {t('telemetryLayout.groupBackgroundColor')}
-                </span>
-                <input
-                  aria-label={t('telemetryLayout.groupBackgroundColor')}
-                  className="h-9 w-14 cursor-pointer rounded border border-slate-300 bg-white p-1 dark:border-slate-600 dark:bg-slate-900"
-                  type="color"
-                  value={selectedGroupStyle?.groupBackgroundColor ?? '#38bdf8'}
-                  onChange={(event) =>
-                    setLayout((current) =>
-                      current.map((item) =>
-                        item.groupId === selectedGroupId
-                          ? {
-                              ...item,
-                              groupBackgroundColor: event.target.value,
-                            }
-                          : item.parentGroupId === selectedGroupId
-                            ? {
-                                ...item,
-                                parentGroupBackgroundColor: event.target.value,
-                              }
-                            : item
-                      )
-                    )
-                  }
-                />
-              </label>
-              <label className="block text-sm">
-                <span className="mb-1 flex justify-between text-slate-600 dark:text-slate-300">
-                  <span>{t('telemetryLayout.groupBorderRadius')}</span>
-                  <span>
-                    {Math.round(selectedGroupStyle?.groupBorderRadius ?? 12)} px
-                  </span>
-                </span>
-                <input
-                  aria-label={t('telemetryLayout.groupBorderRadius')}
-                  className="w-full accent-accent"
-                  type="range"
-                  min="0"
-                  max="120"
-                  value={selectedGroupStyle?.groupBorderRadius ?? 12}
-                  onChange={(event) =>
-                    setLayout((current) =>
-                      current.map((item) =>
-                        item.groupId === selectedGroupId
-                          ? {
-                              ...item,
-                              groupBorderRadius: Number(event.target.value),
-                            }
-                          : item.parentGroupId === selectedGroupId
-                            ? {
-                                ...item,
-                                parentGroupBorderRadius: Number(
-                                  event.target.value
-                                ),
-                              }
-                            : item
-                      )
-                    )
-                  }
-                />
-              </label>
-              <label className="block text-sm">
-                <span className="mb-1 flex justify-between text-slate-600 dark:text-slate-300">
-                  <span>{t('telemetryLayout.groupBackgroundOpacity')}</span>
-                  <span>{Math.round(selectedGroupOpacity * 100)}%</span>
-                </span>
-                <input
-                  aria-label={t('telemetryLayout.groupBackgroundOpacity')}
-                  className="w-full accent-accent"
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={Math.round(selectedGroupOpacity * 100)}
-                  onChange={(event) =>
-                    setLayout((current) =>
-                      current.map((item) =>
-                        item.groupId === selectedGroupId
-                          ? {
-                              ...item,
-                              groupBackgroundColor:
-                                item.groupBackgroundColor ?? '#38bdf8',
-                              groupBackgroundOpacity:
-                                Number(event.target.value) / 100,
-                            }
-                          : item.parentGroupId === selectedGroupId
-                            ? {
-                                ...item,
-                                parentGroupBackgroundColor:
-                                  item.parentGroupBackgroundColor ?? '#38bdf8',
-                                parentGroupBackgroundOpacity:
-                                  Number(event.target.value) / 100,
-                              }
-                            : item
-                      )
-                    )
-                  }
-                />
-              </label>
-              </>}
+              {services.showGroupAppearanceControls !== false && (
+                <>
+                  <label className="flex items-center justify-between gap-3 text-sm">
+                    <span className="text-slate-600 dark:text-slate-300">
+                      {t('telemetryLayout.groupBackgroundColor')}
+                    </span>
+                    <input
+                      aria-label={t('telemetryLayout.groupBackgroundColor')}
+                      className="h-9 w-14 cursor-pointer rounded border border-slate-300 bg-white p-1 dark:border-slate-600 dark:bg-slate-900"
+                      type="color"
+                      value={
+                        selectedGroupStyle?.groupBackgroundColor ?? '#38bdf8'
+                      }
+                      onChange={(event) =>
+                        setLayout((current) =>
+                          current.map((item) =>
+                            item.groupId === selectedGroupId
+                              ? {
+                                  ...item,
+                                  groupBackgroundColor: event.target.value,
+                                }
+                              : item.parentGroupId === selectedGroupId
+                                ? {
+                                    ...item,
+                                    parentGroupBackgroundColor:
+                                      event.target.value,
+                                  }
+                                : item
+                          )
+                        )
+                      }
+                    />
+                  </label>
+                  <label className="block text-sm">
+                    <span className="mb-1 flex justify-between text-slate-600 dark:text-slate-300">
+                      <span>{t('telemetryLayout.groupBorderRadius')}</span>
+                      <span>
+                        {Math.round(
+                          selectedGroupStyle?.groupBorderRadius ?? 12
+                        )}{' '}
+                        px
+                      </span>
+                    </span>
+                    <input
+                      aria-label={t('telemetryLayout.groupBorderRadius')}
+                      className="w-full accent-accent"
+                      type="range"
+                      min="0"
+                      max="120"
+                      value={selectedGroupStyle?.groupBorderRadius ?? 12}
+                      onChange={(event) =>
+                        setLayout((current) =>
+                          current.map((item) =>
+                            item.groupId === selectedGroupId
+                              ? {
+                                  ...item,
+                                  groupBorderRadius: Number(event.target.value),
+                                }
+                              : item.parentGroupId === selectedGroupId
+                                ? {
+                                    ...item,
+                                    parentGroupBorderRadius: Number(
+                                      event.target.value
+                                    ),
+                                  }
+                                : item
+                          )
+                        )
+                      }
+                    />
+                  </label>
+                  <label className="block text-sm">
+                    <span className="mb-1 flex justify-between text-slate-600 dark:text-slate-300">
+                      <span>{t('telemetryLayout.groupBackgroundOpacity')}</span>
+                      <span>{Math.round(selectedGroupOpacity * 100)}%</span>
+                    </span>
+                    <input
+                      aria-label={t('telemetryLayout.groupBackgroundOpacity')}
+                      className="w-full accent-accent"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={Math.round(selectedGroupOpacity * 100)}
+                      onChange={(event) =>
+                        setLayout((current) =>
+                          current.map((item) =>
+                            item.groupId === selectedGroupId
+                              ? {
+                                  ...item,
+                                  groupBackgroundColor:
+                                    item.groupBackgroundColor ?? '#38bdf8',
+                                  groupBackgroundOpacity:
+                                    Number(event.target.value) / 100,
+                                }
+                              : item.parentGroupId === selectedGroupId
+                                ? {
+                                    ...item,
+                                    parentGroupBackgroundColor:
+                                      item.parentGroupBackgroundColor ??
+                                      '#38bdf8',
+                                    parentGroupBackgroundOpacity:
+                                      Number(event.target.value) / 100,
+                                  }
+                                : item
+                          )
+                        )
+                      }
+                    />
+                  </label>
+                </>
+              )}
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 {t('telemetryLayout.groupSelectionHint')}
               </p>
@@ -2377,7 +2397,9 @@ export function OverlayLayoutEditor({
                             const translationKey = `${sourceType}${role[0].toUpperCase()}${role.slice(1)}`;
                             return (
                               <option key={source} value={source}>
-                                {services.pipVideoSourceLabels?.[source as TelemetryPipVideoSource] ?? t(`telemetryLayout.${translationKey}`)}
+                                {services.pipVideoSourceLabels?.[
+                                  source as TelemetryPipVideoSource
+                                ] ?? t(`telemetryLayout.${translationKey}`)}
                               </option>
                             );
                           })}
@@ -2392,7 +2414,8 @@ export function OverlayLayoutEditor({
                           value={selected.action}
                           onChange={(event) =>
                             updateItem(selected.id, {
-                              action: event.target.value as FlightTelemetryPipLayout['action'],
+                              action: event.target
+                                .value as FlightTelemetryPipLayout['action'],
                             })
                           }
                         >
@@ -2432,10 +2455,13 @@ export function OverlayLayoutEditor({
                           })
                         }
                       >
-                        {(services.metricOptions ?? METRICS.map((metric) => ({
-                          id: metric,
-                          label: t(`flights.${METRIC_LABELS[metric]}`),
-                        }))).map((metric) => (
+                        {(
+                          services.metricOptions ??
+                          METRICS.map((metric) => ({
+                            id: metric,
+                            label: t(`flights.${METRIC_LABELS[metric]}`),
+                          }))
+                        ).map((metric) => (
                           <option key={metric.id} value={metric.id}>
                             {metric.label}
                           </option>
@@ -2729,65 +2755,75 @@ export function OverlayLayoutEditor({
                     />
                     {t('telemetryLayout.transparentBackground')}
                   </label>
-                  {services.showFieldAppearanceControls !== false && <>
-                  <label className="flex items-center justify-between gap-3 text-sm">
-                    <span className="text-slate-600 dark:text-slate-300">
-                      {t('telemetryLayout.fieldBackgroundColor')}
-                    </span>
-                    <input
-                      aria-label={t('telemetryLayout.fieldBackgroundColor')}
-                      className="h-9 w-14 cursor-pointer rounded border border-slate-300 bg-white p-1 dark:border-slate-600 dark:bg-slate-900"
-                      type="color"
-                      value={selected.backgroundColor ?? '#020617'}
-                      onChange={(event) =>
-                        updateItem(selected.id, {
-                          transparent: false,
-                          backgroundColor: event.target.value,
-                          backgroundOpacity: selected.backgroundOpacity ?? 0.85,
-                        })
-                      }
-                    />
-                  </label>
-                  <label className="block text-sm">
-                    <span className="mb-1 flex justify-between text-slate-600 dark:text-slate-300">
-                      <span>{t('telemetryLayout.fieldBackgroundOpacity')}</span>
-                      <span>
-                        {Math.round((selected.backgroundOpacity ?? 0.85) * 100)}
-                        %
-                      </span>
-                    </span>
-                    <input
-                      aria-label={t('telemetryLayout.fieldBackgroundOpacity')}
-                      className="w-full accent-accent"
-                      type="range"
-                      min="0"
-                      max="100"
-                      value={Math.round(
-                        (selected.backgroundOpacity ?? 0.85) * 100
-                      )}
-                      onChange={(event) =>
-                        updateItem(selected.id, {
-                          transparent: false,
-                          backgroundColor:
-                            selected.backgroundColor ?? '#020617',
-                          backgroundOpacity: Number(event.target.value) / 100,
-                        })
-                      }
-                    />
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={selected.border === true}
-                      onChange={(event) =>
-                        updateItem(selected.id, {
-                          border: event.target.checked,
-                        })
-                      }
-                    />
-                    {t('telemetryLayout.showBorder')}
-                  </label>
-                  </>}
+                  {services.showFieldAppearanceControls !== false && (
+                    <>
+                      <label className="flex items-center justify-between gap-3 text-sm">
+                        <span className="text-slate-600 dark:text-slate-300">
+                          {t('telemetryLayout.fieldBackgroundColor')}
+                        </span>
+                        <input
+                          aria-label={t('telemetryLayout.fieldBackgroundColor')}
+                          className="h-9 w-14 cursor-pointer rounded border border-slate-300 bg-white p-1 dark:border-slate-600 dark:bg-slate-900"
+                          type="color"
+                          value={selected.backgroundColor ?? '#020617'}
+                          onChange={(event) =>
+                            updateItem(selected.id, {
+                              transparent: false,
+                              backgroundColor: event.target.value,
+                              backgroundOpacity:
+                                selected.backgroundOpacity ?? 0.85,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="block text-sm">
+                        <span className="mb-1 flex justify-between text-slate-600 dark:text-slate-300">
+                          <span>
+                            {t('telemetryLayout.fieldBackgroundOpacity')}
+                          </span>
+                          <span>
+                            {Math.round(
+                              (selected.backgroundOpacity ?? 0.85) * 100
+                            )}
+                            %
+                          </span>
+                        </span>
+                        <input
+                          aria-label={t(
+                            'telemetryLayout.fieldBackgroundOpacity'
+                          )}
+                          className="w-full accent-accent"
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={Math.round(
+                            (selected.backgroundOpacity ?? 0.85) * 100
+                          )}
+                          onChange={(event) =>
+                            updateItem(selected.id, {
+                              transparent: false,
+                              backgroundColor:
+                                selected.backgroundColor ?? '#020617',
+                              backgroundOpacity:
+                                Number(event.target.value) / 100,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={selected.border === true}
+                          onChange={(event) =>
+                            updateItem(selected.id, {
+                              border: event.target.checked,
+                            })
+                          }
+                        />
+                        {t('telemetryLayout.showBorder')}
+                      </label>
+                    </>
+                  )}
                   <div className="grid grid-cols-2 gap-3">
                     {(
                       [

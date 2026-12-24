@@ -10,7 +10,9 @@ export interface TelemetryCalibrationMetric {
 export interface TelemetryCalibrationPanelProps {
   metrics: readonly TelemetryCalibrationMetric[];
   sourceTime: number;
+  getSourceTime?: () => number;
   telemetryDuration: number;
+  disabled?: boolean;
   automaticOffset?: number;
   offset: number;
   onOffsetChange: (offset: number) => void;
@@ -25,6 +27,8 @@ export interface TelemetryCalibrationPanelProps {
     alignStart: string;
     alignEnd: string;
     unavailable: string;
+    adjustOffset: (delta: number) => string;
+    sectionLabel: string;
   }>;
   className?: string;
 }
@@ -33,7 +37,9 @@ export interface TelemetryCalibrationPanelProps {
 export function TelemetryCalibrationPanel({
   metrics,
   sourceTime,
+  getSourceTime,
   telemetryDuration,
+  disabled = false,
   automaticOffset = 0,
   offset,
   onOffsetChange,
@@ -47,7 +53,7 @@ export function TelemetryCalibrationPanel({
     onOffsetChange(Number((offset + delta).toFixed(1)));
   const align = () => {
     const next = manualOffsetForTimelinePointAtSourceTime(
-      sourceTime,
+      getSourceTime?.() ?? sourceTime,
       automaticOffset,
       target === 'start' ? 0 : telemetryDuration
     );
@@ -58,7 +64,7 @@ export function TelemetryCalibrationPanel({
   return (
     <section
       className={`space-y-3 ${className ?? ''}`}
-      aria-label="Calage télémétrie"
+      aria-label={labels?.sectionLabel ?? 'Calage télémétrie'}
     >
       {metrics.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
@@ -95,6 +101,8 @@ export function TelemetryCalibrationPanel({
             key={delta}
             type="button"
             onClick={() => adjust(delta)}
+            disabled={disabled}
+            aria-label={labels?.adjustOffset?.(delta)}
             className="min-h-10 rounded-lg border border-gray-300 bg-white px-2 font-mono text-sm font-medium hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-900 dark:hover:bg-gray-800"
           >
             {delta > 0 ? '+' : ''}
@@ -117,7 +125,7 @@ export function TelemetryCalibrationPanel({
                     setTarget(value);
                     onTargetChange?.(value);
                   }}
-                  disabled={value === 'end' && telemetryDuration <= 0}
+                  disabled={disabled || (value === 'end' && telemetryDuration <= 0)}
                   aria-pressed={target === value}
                   className="min-h-10 px-2 text-sm font-medium disabled:opacity-50"
                 >
@@ -131,7 +139,7 @@ export function TelemetryCalibrationPanel({
           <button
             type="button"
             onClick={align}
-            disabled={target === 'end' && telemetryDuration <= 0}
+            disabled={disabled || (target === 'end' && telemetryDuration <= 0)}
             className="min-h-10 w-full rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-sm font-medium text-sky-800 hover:bg-sky-100 disabled:opacity-50 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-200"
           >
             {target === 'start'

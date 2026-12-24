@@ -35,6 +35,10 @@
     "./telemetry-reader": {
       "types": "./src/components/reader/TelemetryReader.tsx",
       "import": "./src/components/reader/TelemetryReader.tsx"
+    },
+    "./telemetry-calibration": {
+      "types": "./src/components/reader/TelemetryCalibrationPanel.tsx",
+      "import": "./src/components/reader/TelemetryCalibrationPanel.tsx"
     }
   },
   "main": "./src/index.ts",

@@ -25,7 +25,7 @@ import {
 } from './goproSyncTelemetry';
 import { getYoutubeVideoId } from '../../../lib/youtube';
 import { sourceTimeAtPreviewTime } from '@dashboard-activites/telemetry-sync';
-import { TelemetryCalibrationPanel } from '@dashboard-activites/overlay-layout';
+import { TelemetryCalibrationPanel } from '@dashboard-activites/overlay-layout/telemetry-calibration';
 import { manualOffsetForTimelinePointAtSourceTime } from '@dashboard-activites/telemetry-sync';
 
 interface YoutubePlayer {
@@ -812,6 +812,20 @@ export function GoproOverlaySyncPreview({
         <TelemetryCalibrationPanel
           metrics={[]}
           sourceTime={sourceVideoTime}
+          getSourceTime={() => {
+            const currentPlayerTime =
+              youtubeId && !youtubeFailed
+                ? youtubeRef.current?.getCurrentTime()
+                : cameraRef.current?.currentTime;
+            const playerTime =
+              typeof currentPlayerTime === 'number' &&
+              Number.isFinite(currentPlayerTime)
+                ? currentPlayerTime
+                : videoTime;
+            return youtubeId
+              ? playerTime
+              : sourceTimeAtPreviewTime(playerTime, previewSegments);
+          }}
           telemetryDuration={gpxDuration}
           automaticOffset={automaticOffset}
           offset={displayOffset}
@@ -822,6 +836,7 @@ export function GoproOverlaySyncPreview({
           onAlign={(next) => onOffsetSave(next.toFixed(1))}
           onTargetChange={selectAlignmentTarget}
           labels={{
+            sectionLabel: t('flights.goproOverlayCalibrationLabel'),
             effectiveOffset: t('flights.goproOverlayEffectiveOffset'),
             automaticOffset: t('flights.goproOverlayAutomaticOffset', {
               offset: automaticOffset.toFixed(1),
@@ -831,6 +846,8 @@ export function GoproOverlaySyncPreview({
             end: t('flights.goproOverlayAlignmentTargetEnd'),
             alignStart: t('flights.goproOverlayAlignGpxStart'),
             alignEnd: t('flights.goproOverlayAlignGpxEnd'),
+            adjustOffset: (delta) =>
+              t('flights.goproOverlayAdjustOffset', { offset: delta }),
           }}
         />
       </div>

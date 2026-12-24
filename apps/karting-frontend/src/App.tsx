@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { api, type AppVersion, type KartingSession, type OverlayMetricWidget, type OverlayWidget } from './api';
 import { DEFAULT_OVERLAY_LAYOUT, OVERLAY_METRICS, YoutubeOverlayPreview } from './YoutubeOverlayPreview';
-import { TelemetryCalibrationPanel } from '@dashboard-activites/overlay-layout';
+import { TelemetryCalibrationPanel } from '@dashboard-activites/overlay-layout/telemetry-calibration';
 import type { GlobalOverlayLayout } from './api';
 import { createTelemetryPipLayout } from '@dashboard-activites/overlay-layout';
 import { MediaWorkflow } from './MediaWorkflow';
@@ -20,6 +20,7 @@ import { GlobalOverlayLayoutPage } from './pages/GlobalOverlayLayoutPage';
 import { KartingSidebar } from './components/common/KartingSidebar';
 import { WorkspaceHeader } from './components/common/WorkspaceHeader';
 import { appPathForView, appViewFromPath, type AppView } from './app/navigation';
+import { kartingResources } from './i18n/resources';
 const isBusy = (session: KartingSession) => ['queued', 'processing'].includes(session.render_status) || ['queued', 'uploading'].includes(session.youtube_status);
 
 function App() {
@@ -486,6 +487,11 @@ function App() {
   }
 
   async function saveVideoOverlay(sourceUrl = youtubeSourceUrl.trim(), offsetValue?: number) {
+    if (videoOverlaySaveInFlight.current || sessionLayoutRemovalInFlight.current) {
+      setToast('Un enregistrement vidéo est déjà en cours. Réessaie après sa fin.');
+      return;
+    }
+    videoOverlaySaveInFlight.current = true;
     const savingSessionId = selected?.id;
     setSavingOverlay(true);
     try {
@@ -497,7 +503,10 @@ function App() {
       }
     }
     catch (error) { setToast((error as Error).message); }
-    finally { setSavingOverlay(false); }
+    finally {
+      videoOverlaySaveInFlight.current = false;
+      setSavingOverlay(false);
+    }
   }
 
   async function saveLayoutConfiguration(sourceUrl = youtubeSourceUrl.trim()) {
@@ -722,10 +731,11 @@ function App() {
                 metrics={[]}
                 sourceTime={previewVideoSeconds}
                 telemetryDuration={telemetryDuration}
+                disabled={savingOverlay}
                 offset={Number(overlayOffset) || 0}
                 onOffsetChange={value => setOverlayOffset(value.toFixed(1))}
                 onAlign={value => saveVideoOverlay(stepYoutubeUrl, value)}
-                labels={{ effectiveOffset: 'Décalage effectif', automaticOffset: 'Décalage automatique : 0,0 s', alignTarget: 'Aligner la télémétrie sur', start: 'Début GPX / CSV', end: 'Fin GPX / CSV', alignStart: 'Aligner le début', alignEnd: 'Aligner la fin' }}
+                labels={{ ...kartingResources.fr.calibration, automaticOffset: kartingResources.fr.calibration.automaticOffset(0) }}
               />}
               <div className="overlay-config">
                 <label><span>GPX COMPLÉMENTAIRE · CARDIOFRÉQUENCEMÈTRE</span><select value={selected.gpx_path || ''} disabled={gpxCandidatesLoading || gpxSourceSaving || exportStarting || ['queued', 'processing'].includes(selected.render_status) || ['queued', 'uploading'].includes(selected.youtube_status)} onChange={event => void saveGpxSource(event.target.value)}><option value="">{gpxCandidatesLoading ? 'Chargement des GPX…' : gpxSourceSaving ? 'Enregistrement…' : 'Aucun GPX'}</option>{selected.gpx_path && !gpxCandidatesLoading && !gpxCandidates.some(candidate => candidate.path === selected.gpx_path) && <option value={selected.gpx_path}>{selected.gpx_path} · fichier introuvable</option>}{gpxCandidates.map(candidate => <option key={candidate.path} value={candidate.path}>{candidate.name}</option>)}</select></label>

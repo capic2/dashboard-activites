@@ -520,6 +520,7 @@ export function OverlayLayoutEditor({
     const id = `field-${Date.now()}-${widgetIdCounter.current++}`;
     const metric =
       services.metricOptions?.find((candidate) =>
+        candidate.id !== 'g_force' &&
         layout.every(
           (widget) => widget.type !== 'widget' || widget.metric !== candidate.id
         )
@@ -1718,6 +1719,9 @@ export function OverlayLayoutEditor({
                       valuePrefix: item.valuePrefix,
                       variant: item.variant,
                       color: item.color ?? '#ffffff',
+                      accelerationX: previewPoint?.acceleration_x_g,
+                      accelerationY: previewPoint?.acceleration_y_g,
+                      accelerationZ: previewPoint?.acceleration_z_g,
                     }) ?? (
                       <TelemetrySpeedometer
                         metric={item.metric as Metric}
@@ -2434,10 +2438,21 @@ export function OverlayLayoutEditor({
                           })
                         }
                       >
-                        {(services.metricOptions ?? METRICS.map((metric) => ({
-                          id: metric,
-                          label: t(`flights.${METRIC_LABELS[metric]}`),
-                        }))).map((metric) => (
+                        {(services.metricOptions ??
+                          METRICS.map((metric) => ({
+                            id: metric,
+                            label: t(`flights.${METRIC_LABELS[metric]}`),
+                          })))
+                          .filter((metric) => {
+                            if (selected.variant === 'force_rose') {
+                              return metric.id === 'g_force';
+                            }
+                            return (
+                              metric.id !== 'g_force' ||
+                              metric.id === selected.metric
+                            );
+                          })
+                          .map((metric) => (
                           <option key={metric.id} value={metric.id}>
                             {metric.label}
                           </option>
@@ -2473,19 +2488,22 @@ export function OverlayLayoutEditor({
                       <select
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
                         value={selected.variant ?? 'value'}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          const variant = event.target
+                            .value as TelemetryWidgetVariant;
                           updateItem(selected.id, {
-                            variant: event.target
-                              .value as TelemetryWidgetVariant,
-                            ...(event.target.value === 'force_rose'
+                            variant,
+                            ...(variant === 'force_rose'
                               ? {
                                   metric: 'g_force' as const,
                                   clickAction: 'none' as const,
                                   longPressAction: 'none' as const,
                                 }
-                              : {}),
-                          })
-                        }
+                              : selected.metric === 'g_force'
+                                ? { metric: 'speed' as const }
+                                : {}),
+                          });
+                        }}
                       >
                         {(
                           [

@@ -31,6 +31,7 @@ _WIDGET_VARIANTS = {
     "bar",
     "chart",
     "asi",
+    "force_rose",
 }
 METRIC_LABELS = {
     "speed": "VITESSE",
@@ -41,6 +42,7 @@ METRIC_LABELS = {
     "engine_temp": "TEMP. MOTEUR",
     "exhaust_temp": "TEMP. ÉCHAPPEMENT",
     "heart_rate": "FRÉQUENCE CARDIAQUE",
+    "g_force": "FORCE G",
 }
 METRIC_UNITS = {
     "speed": "km/h",
@@ -81,8 +83,12 @@ def validate_overlay_layout(layout: list[dict[str, Any]]) -> list[dict[str, Any]
             raise ValueError("Identifiant de widget invalide")
         if not isinstance(item_type, str) or item_type not in {"widget", "text", "icon", "pip"}:
             raise ValueError("Type d’élément de layout invalide")
-        if item_type == "widget" and metric not in METRIC_XML_NAMES:
+        variant = item.get("variant")
+        is_force_rose = item_type == "widget" and variant == "force_rose"
+        if item_type == "widget" and metric not in METRIC_XML_NAMES and not is_force_rose:
             raise ValueError("Mesure de télémétrie invalide")
+        if is_force_rose:
+            metric = "g_force"
         if item_type == "text" and not isinstance(item.get("content", ""), str):
             raise ValueError("Texte de layout invalide")
         if item_type == "icon" and not isinstance(item.get("icon", ""), str):
@@ -168,9 +174,8 @@ def validate_overlay_layout(layout: list[dict[str, Any]]) -> list[dict[str, Any]
                     "show_label": item.get("show_label", True) is not False,
                     "show_unit": item.get("show_unit", True) is not False,
                     "variant": (
-                        item.get("variant")
-                        if isinstance(item.get("variant"), str)
-                        and item["variant"] in _WIDGET_VARIANTS
+                        variant
+                        if isinstance(variant, str) and variant in _WIDGET_VARIANTS
                         else "value"
                     ),
                     "value_prefix": str(item.get("value_prefix", ""))[:64],
@@ -284,7 +289,71 @@ def overlay_layout_xml(layout: list[dict[str, Any]]) -> bytes:
                     },
                 ).text = item["icon"]
             continue
-        metric, units = METRIC_XML_NAMES[item["metric"]]
+        metric, units = METRIC_XML_NAMES.get(item["metric"], (None, None))
+        if item["variant"] == "force_rose":
+            widget_x = min(item["x"], 1920 - item["width"])
+            widget_y = min(item["y"], 1080 - item["height"])
+            parent = root
+            content_x = widget_x
+            content_y = widget_y
+            if item["background"]:
+                parent = ET.SubElement(
+                    root,
+                    "frame",
+                    {
+                        "x": str(widget_x),
+                        "y": str(widget_y),
+                        "width": str(item["width"]),
+                        "height": str(item["height"]),
+                        "cr": "12",
+                        "bg": "7,9,8,205",
+                        "outline": "200,240,100,170",
+                        "name": f"frame_{item['id']}",
+                    },
+                )
+                content_x = 0
+                content_y = 0
+            label_height = (
+                min(
+                    max(10, round(item["size"] * 0.28)),
+                    max(1, item["height"] // 3),
+                )
+                if item["show_label"]
+                else 0
+            )
+            size = min(item["width"], max(1, item["height"] - label_height))
+            if item["show_label"]:
+                ET.SubElement(
+                    parent,
+                    "component",
+                    {
+                        "type": "text",
+                        "x": str(content_x),
+                        "y": str(content_y),
+                        "size": str(label_height),
+                        "rgb": "212,223,202",
+                        "align": item["text_align"],
+                        "name": f"label_{item['id']}",
+                    },
+                ).text = (
+                    item.get("name") or METRIC_LABELS["g_force"]
+                )
+            x = content_x + max(0, (item["width"] - size) // 2)
+            y = content_y + label_height + max(0, (item["height"] - label_height - size) // 2)
+            ET.SubElement(
+                parent,
+                "component",
+                {
+                    "type": "gforce_circle",
+                    "x": str(x),
+                    "y": str(y),
+                    "size": str(size),
+                    "max_g": "3",
+                },
+            )
+            continue
+        if metric is None:
+            raise ValueError("Mesure de télémétrie invalide")
         if item["metric"] == "lap_time":
             metric = "laptime_str"
         rgb = ",".join(str(int(item["color"][index : index + 2], 16)) for index in (1, 3, 5))

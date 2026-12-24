@@ -17,9 +17,15 @@ import {
   getScoreCategory,
 } from '../../types/emagram';
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { tv } from 'tailwind-variants';
 import { parseApiUtcDate } from '../../lib/date';
 import { getApiUrlWithSearchParams } from '../../lib/api';
 import { useAuthStore } from '../../stores/authStore';
+
+const emagramRefreshIconStyles = tv({
+  base: 'inline-block',
+  variants: { refreshing: { true: 'animate-spin', false: '' } },
+});
 import { AnnotatedEmagramLightbox } from './AnnotatedEmagramLightbox';
 import { EmagramExplanationTooltip } from './EmagramExplanationTooltip';
 import {
@@ -418,7 +424,7 @@ export default function EmagramWidget({
             aria-label="Réessayer"
           >
             <span
-              className={`text-base ${isRefreshing ? 'animate-spin inline-block' : ''}`}
+              className={`text-base ${emagramRefreshIconStyles({ refreshing: isRefreshing })}`}
             >
               🔄
             </span>
@@ -446,7 +452,7 @@ export default function EmagramWidget({
             aria-label="Actualiser"
           >
             <span
-              className={`text-lg ${isRefreshing ? 'animate-spin inline-block' : ''}`}
+              className={`text-lg ${emagramRefreshIconStyles({ refreshing: isRefreshing })}`}
             >
               🔄
             </span>
@@ -480,7 +486,7 @@ export default function EmagramWidget({
             aria-label="Réessayer"
           >
             <span
-              className={`text-base ${isRefreshing ? 'animate-spin inline-block' : ''}`}
+              className={`text-base ${emagramRefreshIconStyles({ refreshing: isRefreshing })}`}
             >
               🔄
             </span>
@@ -557,7 +563,7 @@ export default function EmagramWidget({
             aria-label="Actualiser"
           >
             <span
-              className={`text-base ${isRefreshing ? 'animate-spin inline-block' : ''}`}
+              className={`text-base ${emagramRefreshIconStyles({ refreshing: isRefreshing })}`}
             >
               🔄
             </span>

@@ -15,6 +15,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { useFlightStats } from '../../hooks/flights/useFlights';
 import { parseApiLocalDate } from '../../lib/date';
+import { tv } from 'tailwind-variants';
 
 const iconClass = 'h-5 w-5';
 
@@ -25,22 +26,35 @@ interface StatCardProps {
   tone: 'sky' | 'emerald' | 'amber' | 'violet';
 }
 
-const toneClasses: Record<StatCardProps['tone'], string> = {
-  sky: 'bg-sky-100 text-sky-700 ring-sky-200 dark:bg-sky-900/40 dark:text-sky-300 dark:ring-sky-800/70',
-  emerald:
-    'bg-emerald-100 text-emerald-700 ring-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300 dark:ring-emerald-800/70',
-  amber:
-    'bg-amber-100 text-amber-700 ring-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:ring-amber-800/70',
-  violet:
-    'bg-violet-100 text-violet-700 ring-violet-200 dark:bg-violet-900/40 dark:text-violet-300 dark:ring-violet-800/70',
-};
+const statIconStyles = tv({
+  base: 'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1',
+  variants: {
+    tone: {
+      sky: 'bg-sky-100 text-sky-700 ring-sky-200 dark:bg-sky-900/40 dark:text-sky-300 dark:ring-sky-800/70',
+      emerald:
+        'bg-emerald-100 text-emerald-700 ring-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300 dark:ring-emerald-800/70',
+      amber:
+        'bg-amber-100 text-amber-700 ring-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:ring-amber-800/70',
+      violet:
+        'bg-violet-100 text-violet-700 ring-violet-200 dark:bg-violet-900/40 dark:text-violet-300 dark:ring-violet-800/70',
+    },
+  },
+});
+
+const refetchIconStyles = tv({
+  base: 'h-4 w-4',
+  variants: {
+    refetching: {
+      true: 'animate-spin',
+      false: '',
+    },
+  },
+});
 
 function StatCard({ icon: Icon, label, value, tone }: StatCardProps) {
   return (
     <div className="group flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/90 p-3 transition-colors hover:border-sky-300 hover:bg-white dark:border-slate-700 dark:bg-slate-950/45 dark:hover:border-sky-700 dark:hover:bg-slate-900/80">
-      <div
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${toneClasses[tone]}`}
-      >
+      <div className={statIconStyles({ tone })}>
         <Icon className={iconClass} aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
@@ -118,7 +132,7 @@ export default function StatsPanel() {
             className="mx-auto"
           >
             <RefreshCw
-              className={`h-4 w-4 ${isRefetching ? 'animate-spin' : ''}`}
+              className={refetchIconStyles({ refetching: isRefetching })}
               aria-hidden="true"
             />
             {t('common.refresh')}

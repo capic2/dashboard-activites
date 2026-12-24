@@ -10,6 +10,12 @@ import { Button } from '@dashboard-parapente/core/Button/Button';
 import { useAppSettingsStore } from '../../stores/appSettingsStore';
 import { Check, MapPin, Mountain, RefreshCw, Search } from 'lucide-react';
 import { getSiteDisplayName } from '../../lib/siteDisplay';
+import { tv } from 'tailwind-variants';
+
+const refreshIconStyles = tv({
+  base: 'h-4 w-4',
+  variants: { refreshing: { true: 'animate-spin', false: '' } },
+});
 
 interface SiteSelectorProps {
   selectedSiteId: string;
@@ -177,7 +183,7 @@ export default function SiteSelector({
           className="mt-3"
         >
           <RefreshCw
-            className={`h-4 w-4 ${isRefetching ? 'animate-spin' : ''}`}
+            className={refreshIconStyles({ refreshing: isRefetching })}
             aria-hidden="true"
           />
           {t('common.refresh')}

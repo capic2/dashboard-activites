@@ -13,6 +13,7 @@ export interface KartingSession {
   duration_seconds: number | null;
   osv_paths: string[];
   csv_path: string | null;
+  gpx_path: string | null;
   video_url: string | null;
   output_url: string | null;
   render_status: 'ready' | 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled';
@@ -78,6 +79,7 @@ export interface Candidates {
   videos: { path: string; name: string }[];
   osvs: { path: string; name: string }[];
   csvs: { path: string; name: string }[];
+  gpxs: { path: string; name: string }[];
 }
 
 export interface MediaVideo {
@@ -154,7 +156,7 @@ export const api = {
   deleteSession: (id: string) => request<void>(`/api/sessions/${id}`, { method: 'DELETE' }),
   importCsv: uploadCsv,
   candidates: (id: string) => request<Candidates>(`/api/sessions/${id}/candidates`),
-  sources: (id: string, data: { video_path: string | null; osv_paths: string[]; csv_path: string | null }) =>
+  sources: (id: string, data: { video_path?: string | null; osv_paths?: string[]; csv_path?: string | null; gpx_path?: string | null }) =>
     request<KartingSession>(`/api/sessions/${id}/sources`, { method: 'PATCH', body: JSON.stringify(data) }),
   sessionDetails: (id: string, data: { run_at: string | null; track: string | null }) =>
     request<KartingSession>(`/api/sessions/${id}/details`, { method: 'PATCH', body: JSON.stringify(data) }),

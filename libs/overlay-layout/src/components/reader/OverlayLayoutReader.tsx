@@ -6,21 +6,21 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { TelemetryLayoutIcon } from './TelemetryLayoutIcon';
-import { TelemetrySpeedometer } from './TelemetrySpeedometer';
-import { formatTelemetryValue } from './telemetryMetrics';
+import { TelemetryLayoutIcon } from '../telemetry/TelemetryLayoutIcon';
+import { TelemetrySpeedometer } from '../telemetry/TelemetrySpeedometer';
+import { formatTelemetryValue } from '../../telemetry/metrics';
 import {
   DEFAULT_OVERLAY_CANVAS,
   resolveOverlayLayoutGeometry,
   type OverlayLayoutElement,
   type OverlayLayoutSize,
-} from './layoutGeometry';
+} from '../../layout/geometry';
 import type {
   FlightTelemetryLayoutItem,
   FlightTelemetryPipLayout,
   TelemetryPipActionDefinition,
   TelemetryPipAction,
-} from './layout/types';
+} from '../../layout/types';
 
 const EMPTY_GROUP_BACKGROUNDS: readonly OverlayLayoutGroupBackground[] = [];
 const EMPTY_METRIC_VALUES: Readonly<Record<string, OverlayMetricValue>> = {};

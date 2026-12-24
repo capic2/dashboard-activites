@@ -1,4 +1,4 @@
-import { DEFAULT_OVERLAY_CANVAS } from '../layoutGeometry';
+import { DEFAULT_OVERLAY_CANVAS } from './geometry';
 
 export type TelemetryInteractionAction = 'none' | 'cycle_metric';
 export type TelemetryPipAction = 'switch_video';

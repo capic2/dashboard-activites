@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Button } from '@dashboard-parapente/design-system/core/button';
+import { Card } from '@dashboard-parapente/design-system/core/card';
 import { tv } from 'tailwind-variants';
 import { manualOffsetForTimelinePointAtSourceTime } from '../telemetrySync';
 
@@ -6,75 +8,19 @@ const calibrationPanel = tv({
   slots: {
     root: 'space-y-3',
     metricGrid: 'grid grid-cols-2 gap-2',
-    metricCard: 'rounded-lg border p-3',
-    metricLabel: 'text-xs',
-    metricValue: 'font-mono text-lg font-semibold',
-    effectiveCard: 'rounded-lg border p-3',
-    effectiveRow: 'flex items-center justify-between gap-3 text-sm',
-    effectiveValue: 'font-mono font-semibold',
-    automaticOffset: 'mt-1 text-xs',
+    metricLabel: 'text-xs text-fg-subtle',
+    metricValue: 'font-mono text-lg font-semibold text-fg',
+    effectiveCard: 'border-accent/30 bg-accent-soft',
+    effectiveRow: 'flex items-center justify-between gap-3 text-sm text-fg',
+    effectiveValue: 'font-mono font-semibold text-accent',
+    automaticOffset: 'mt-1 text-xs text-fg-muted',
     adjustGrid: 'grid grid-cols-4 gap-2',
-    adjustButton:
-      'min-h-10 rounded-lg border px-2 font-mono text-sm font-medium disabled:cursor-not-allowed',
+    adjustButton: 'w-full px-2 font-mono text-sm',
     alignFieldset: 'space-y-2',
-    alignLegend: 'text-xs font-medium',
-    targetGroup: 'grid grid-cols-2 overflow-hidden rounded-lg border',
-    targetButton: 'min-h-10 px-2 text-sm font-medium disabled:opacity-50',
-    alignButton:
-      'min-h-10 w-full rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-50',
-  },
-  variants: {
-    variant: {
-      default: {
-        metricCard:
-          'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900',
-        metricLabel: 'text-gray-500 dark:text-gray-400',
-        effectiveCard:
-          'border-sky-200 bg-sky-50 dark:border-sky-900 dark:bg-sky-950/30',
-        automaticOffset: 'text-gray-600 dark:text-gray-300',
-        adjustButton:
-          'border-gray-300 bg-white hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-900 dark:hover:bg-gray-800',
-        alignLegend: 'text-gray-500 dark:text-gray-400',
-        targetGroup: 'border-gray-300 dark:border-gray-600',
-        alignButton:
-          'border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-200',
-      },
-      dark: {
-        metricCard: 'border-[#343a31] bg-[#171a17]',
-        metricLabel: 'text-[#a6ac9c]',
-        metricValue: 'text-[#e8ecdf]',
-        effectiveCard: 'border-[#3e4930] bg-[#1b1e1a]',
-        effectiveRow: 'text-[#e8ecdf]',
-        effectiveValue: 'text-[#c8f05a]',
-        automaticOffset: 'text-[#a6ac9c]',
-        adjustButton:
-          'border-[#343a31] bg-[#171a17] text-[#e8ecdf] hover:border-[#4b6331] hover:bg-[#20241e] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c8f05a]',
-        alignLegend: 'text-[#a6ac9c]',
-        targetGroup: 'border-[#343a31]',
-        alignButton:
-          'border-[#c8f05a] bg-[#c8f05a] text-[#18210e] hover:bg-[#d7ff70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c8f05a]',
-      },
-    },
-    selected: {
-      true: '',
-      false: '',
-    },
-  },
-  compoundVariants: [
-    {
-      variant: 'dark',
-      selected: true,
-      class: { targetButton: 'bg-[#252b1f] text-[#c8f05a]' },
-    },
-    {
-      variant: 'dark',
-      selected: false,
-      class: { targetButton: 'bg-[#171a17] text-[#a6ac9c] hover:bg-[#20241e]' },
-    },
-  ],
-  defaultVariants: {
-    variant: 'default',
-    selected: false,
+    alignLegend: 'text-xs font-medium text-fg-muted',
+    targetGroup: 'grid grid-cols-2 gap-2',
+    targetButton: 'px-2 text-sm',
+    alignButton: 'w-full',
   },
 });
 
@@ -128,10 +74,13 @@ export function TelemetryCalibrationPanel({
   variant = 'default',
 }: TelemetryCalibrationPanelProps) {
   const [target, setTarget] = useState<'start' | 'end'>('start');
-  const styles = calibrationPanel({ variant });
-  const adjust = (delta: number) =>
+  const styles = calibrationPanel();
+  const adjust = (delta: number) => {
+    if (disabled) return;
     onOffsetChange(Number((offset + delta).toFixed(1)));
+  };
   const align = () => {
+    if (disabled || (target === 'end' && telemetryDuration <= 0)) return;
     const next = manualOffsetForTimelinePointAtSourceTime(
       getSourceTime?.() ?? sourceTime,
       automaticOffset,
@@ -145,20 +94,21 @@ export function TelemetryCalibrationPanel({
     <section
       className={`${styles.root()} ${className ?? ''}`}
       aria-label={labels?.sectionLabel ?? 'Calage télémétrie'}
+      data-activity-theme={variant === 'dark' ? 'karting' : 'parapente'}
     >
       {metrics.length > 0 && (
         <div className={styles.metricGrid()}>
           {metrics.map((metric) => (
-            <div key={metric.id} className={styles.metricCard()}>
+            <Card key={metric.id} padding="sm" className="min-w-0">
               <div className={styles.metricLabel()}>{metric.label}</div>
               <div className={styles.metricValue()}>
                 {metric.value || labels?.unavailable || '—'}
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}
-      <div className={styles.effectiveCard()}>
+      <Card padding="sm" className={styles.effectiveCard()}>
         <div className={styles.effectiveRow()}>
           <span>{labels?.effectiveOffset ?? 'Décalage effectif'}</span>
           <span className={styles.effectiveValue()}>
@@ -169,20 +119,22 @@ export function TelemetryCalibrationPanel({
           {labels?.automaticOffset ??
             `Décalage automatique : ${automaticOffset.toFixed(1)} s`}
         </div>
-      </div>
+      </Card>
       <div className={styles.adjustGrid()}>
         {[-1, -0.1, 0.1, 1].map((delta) => (
-          <button
+          <Button
             key={delta}
             type="button"
-            onClick={() => adjust(delta)}
-            disabled={disabled}
+            onPress={() => adjust(delta)}
             aria-label={labels?.adjustOffset?.(delta)}
+            isDisabled={disabled}
+            variant="outline"
+            size="sm"
             className={styles.adjustButton()}
           >
             {delta > 0 ? '+' : ''}
             {delta} s
-          </button>
+          </Button>
         ))}
       </div>
       {onAlign && (
@@ -193,38 +145,50 @@ export function TelemetryCalibrationPanel({
             </legend>
             <div className={styles.targetGroup()}>
               {(['start', 'end'] as const).map((value) => (
-                <button
+                <Button
                   key={value}
                   type="button"
-                  onClick={() => {
+                  onPress={() => {
+                    if (
+                      disabled ||
+                      (value === 'end' && telemetryDuration <= 0)
+                    ) {
+                      return;
+                    }
                     setTarget(value);
                     onTargetChange?.(value);
                   }}
-                  disabled={
+                  isDisabled={
                     disabled || (value === 'end' && telemetryDuration <= 0)
                   }
                   aria-pressed={target === value}
-                  className={styles.targetButton({
-                    selected: target === value,
-                  })}
+                  variant={target === value ? 'primary' : 'outline'}
+                  size="sm"
+                  fullWidth
+                  className={styles.targetButton()}
                 >
                   {value === 'start'
                     ? (labels?.start ?? 'Début')
                     : (labels?.end ?? 'Fin')}
-                </button>
+                </Button>
               ))}
             </div>
           </fieldset>
-          <button
+          <Button
             type="button"
-            onClick={align}
-            disabled={disabled || (target === 'end' && telemetryDuration <= 0)}
+            onPress={align}
+            isDisabled={
+              disabled || (target === 'end' && telemetryDuration <= 0)
+            }
+            variant="primary"
+            size="sm"
+            fullWidth
             className={styles.alignButton()}
           >
             {target === 'start'
               ? (labels?.alignStart ?? 'Aligner le début')
               : (labels?.alignEnd ?? 'Aligner la fin')}
-          </button>
+          </Button>
         </>
       )}
     </section>

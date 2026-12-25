@@ -8,6 +8,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Input, Label, TextField } from 'react-aria-components';
 import { Button } from '@dashboard-parapente/core/Button/Button';
+import { tv } from 'tailwind-variants';
 import type {
   BackendWeatherResponse,
   LocationSuggestion,
@@ -21,6 +22,25 @@ import {
 } from '../../hooks/weather/useCityWeather';
 import { useCreateSite } from '../../hooks/sites/useSites';
 import type { Site } from '../../types';
+
+const citySearchContainerStyles = tv({
+  variants: {
+    embedded: {
+      true: '',
+      false:
+        'rounded-2xl border border-sky-100 bg-white p-4 shadow-md dark:border-gray-700 dark:bg-gray-800 sm:p-6',
+    },
+  },
+});
+
+const citySearchHeaderStyles = tv({
+  base: 'flex items-start justify-between gap-3',
+  variants: { embedded: { true: '', false: 'mb-4' } },
+});
+
+const citySearchContentStyles = tv({
+  variants: { expanded: { true: 'block sm:block', false: 'hidden sm:block' } },
+});
 
 type SelectedOption =
   | { type: 'city'; location: LocationSuggestion }
@@ -346,16 +366,8 @@ export default function CityWeatherSearch({
   }, [selectedTarget]);
 
   return (
-    <section
-      className={
-        isEmbedded
-          ? ''
-          : 'rounded-2xl border border-sky-100 bg-white p-4 shadow-md dark:border-gray-700 dark:bg-gray-800 sm:p-6'
-      }
-    >
-      <div
-        className={`flex items-start justify-between gap-3 ${isEmbedded ? '' : 'mb-4'}`}
-      >
+    <section className={citySearchContainerStyles({ embedded: isEmbedded })}>
+      <div className={citySearchHeaderStyles({ embedded: isEmbedded })}>
         <div className="min-w-0">
           <p className="text-sm font-bold uppercase tracking-[0.16em] text-sky-700 dark:text-sky-300">
             {t('weather.search.title')}
@@ -377,7 +389,7 @@ export default function CityWeatherSearch({
         </Button>
       </div>
 
-      <div className={`${isExpanded ? 'block' : 'hidden'} sm:block`}>
+      <div className={citySearchContentStyles({ expanded: isExpanded })}>
         <div className="grid gap-3 rounded-2xl border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-950/40 lg:grid-cols-[1fr_auto_auto] lg:items-end">
           <TextField className="relative flex flex-col gap-1">
             <Label className="text-sm font-semibold text-slate-700 dark:text-slate-200">

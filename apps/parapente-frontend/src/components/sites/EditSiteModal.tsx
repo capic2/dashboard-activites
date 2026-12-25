@@ -27,7 +27,7 @@ import type {
   SiteUpdate,
   CreateSiteData,
 } from '@dashboard-parapente/shared-types';
-import { Modal } from '@dashboard-parapente/core/Modal';
+import { Modal } from '@dashboard-parapente/core/Modal/Modal';
 import { getApiErrorMessage } from '../../lib/api';
 import LandingAssociationsManager from './LandingAssociationsManager';
 import {

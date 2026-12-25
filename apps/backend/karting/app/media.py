@@ -13,6 +13,7 @@ from .models import KartingSession
 VIDEO_SUFFIXES = {".mp4", ".mov", ".m4v"}
 OSV_SUFFIX = ".osv"
 CSV_SUFFIX = ".csv"
+GPX_SUFFIX = ".gpx"
 
 
 @lru_cache(maxsize=256)
@@ -158,8 +159,8 @@ def resolve_media_path(relative: str | None) -> Path | None:
     return path
 
 
-def list_files(folder: Path) -> tuple[list[Path], list[Path], list[Path]]:
-    videos, osvs, csvs = [], [], []
+def list_files(folder: Path) -> tuple[list[Path], list[Path], list[Path], list[Path]]:
+    videos, osvs, csvs, gpxs = [], [], [], []
     for entry in folder.iterdir():
         if not entry.is_file() or entry.name.startswith("."):
             continue
@@ -170,7 +171,9 @@ def list_files(folder: Path) -> tuple[list[Path], list[Path], list[Path]]:
             osvs.append(entry)
         elif suffix == CSV_SUFFIX:
             csvs.append(entry)
-    return sorted(videos), sorted(osvs), sorted(csvs)
+        elif suffix == GPX_SUFFIX:
+            gpxs.append(entry)
+    return sorted(videos), sorted(osvs), sorted(csvs), sorted(gpxs)
 
 
 def serialize_session(session: KartingSession) -> dict:
@@ -196,6 +199,7 @@ def serialize_session(session: KartingSession) -> dict:
         "duration_seconds": session_duration_seconds(session),
         "osv_paths": json.loads(session.osv_paths or "[]"),
         "csv_path": session.csv_path,
+        "gpx_path": session.gpx_path,
         "video_url": f"/api/sessions/{session.id}/video" if session.video_path else None,
         "output_url": f"/api/sessions/{session.id}/output" if session.output_path else None,
         "render_status": session.render_status,

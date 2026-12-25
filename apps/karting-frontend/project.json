@@ -23,6 +23,23 @@
       "options": {
           "command": "tsc --noEmit -p apps/karting-frontend/tsconfig.json"
       }
+    },
+    "storybook": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "storybook dev -p 6006",
+        "cwd": "apps/karting-frontend"
+      }
+    },
+    "build-storybook": {
+      "executor": "nx:run-commands",
+      "outputs": [
+        "{workspaceRoot}/dist/storybook/karting-frontend"
+      ],
+      "options": {
+        "command": "storybook build --output-dir ../../dist/storybook/karting-frontend",
+        "cwd": "apps/karting-frontend"
+      }
     }
   }
 }

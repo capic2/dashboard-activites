@@ -6,10 +6,21 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { tv } from 'tailwind-variants';
 import type {
   BackgroundOperation,
   BackgroundOperationStep,
 } from '@dashboard-parapente/shared-types';
+
+const operationProgressStyles = tv({
+  base: 'h-full rounded-full bg-sky-500 transition-[width] duration-300 motion-reduce:transition-none',
+  variants: {
+    indeterminate: {
+      true: 'w-1/3 animate-pulse',
+      false: '',
+    },
+  },
+});
 
 function stepIcon(step: BackgroundOperationStep) {
   if (step.status === 'completed' || step.status === 'skipped') {
@@ -45,7 +56,7 @@ export function OperationProgressBar({
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
       <div
-        className={`h-full rounded-full bg-sky-500 transition-[width] duration-300 motion-reduce:transition-none ${indeterminate ? 'w-1/3 animate-pulse' : ''}`}
+        className={operationProgressStyles({ indeterminate })}
         style={
           indeterminate
             ? undefined

@@ -2,6 +2,18 @@ import { useTranslation } from 'react-i18next';
 import { addDays } from 'date-fns';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { useCurrentTime } from '../../hooks/useCurrentTime';
+import { tv } from 'tailwind-variants';
+
+const dayButtonStyles = tv({
+  base: 'px-3 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap flex-shrink-0 snap-start sm:flex-shrink sm:whitespace-normal',
+  variants: {
+    selected: {
+      true: 'bg-sky-600 text-white shadow-md',
+      false:
+        'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-sky-400 hover:text-sky-600',
+    },
+  },
+});
 
 interface DaySelectorProps {
   selectedDayIndex: number;
@@ -36,11 +48,7 @@ export default function DaySelector({
             type="button"
             onClick={() => onSelectDay(i)}
             aria-pressed={isSelected}
-            className={`px-3 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap flex-shrink-0 snap-start sm:flex-shrink sm:whitespace-normal ${
-              isSelected
-                ? 'bg-sky-600 text-white shadow-md'
-                : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-sky-400 hover:text-sky-600'
-            }`}
+            className={dayButtonStyles({ selected: isSelected })}
           >
             {getDayLabel(i)}
           </Button>

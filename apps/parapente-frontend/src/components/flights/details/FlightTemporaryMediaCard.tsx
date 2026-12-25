@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@dashboard-parapente/core/Button/Button';
-import { Modal } from '@dashboard-parapente/core/Modal';
+import { Modal } from '@dashboard-parapente/core/Modal/Modal';
 import { CircleAlert, Trash2 } from 'lucide-react';
 import type { Flight } from '../../../types';
 import {

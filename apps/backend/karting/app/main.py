@@ -10,7 +10,10 @@ import shutil
 import tempfile
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+from http.client import IncompleteRead
 from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request as URLRequest, urlopen
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
@@ -19,18 +22,20 @@ from fastapi.staticfiles import StaticFiles
 from googleapiclient.errors import HttpError
 from redis.exceptions import RedisError
 from rq.job import Job
-from sqlalchemy import inspect, select
+from sqlalchemy import and_, case, false, or_, select, update
 from sqlalchemy.orm import Session
 
 from .config import settings
-from .database import Base, engine, get_db
+from .database import get_db
 from .media import (
+    GPX_SUFFIX,
     VIDEO_SUFFIXES,
     mychron_metadata,
     relative_path,
     resolve_media_path,
     serialize_session,
 )
+from .gpx_merge import merge_gpx_extensions
 from .models import GlobalOverlayLayout, KartingSession, MediaYoutubeUpload
 from .queueing import redis_connection, render_queue, youtube_queue
 from .schemas import (
@@ -42,8 +47,10 @@ from .schemas import (
     SessionDetailsUpdate,
     SourceUpdate,
     VideoOverlayUpdate,
+    YouTubeSourceTitleResponse,
     YouTubeUploadRequest,
 )
+from .schema_migrations import migrate_schema
 from .security import AuthUser, issue_token, verify_password
 from .youtube import (
     delete_video as delete_youtube_video,
@@ -53,42 +60,13 @@ from .youtube import (
     start_authorization,
 )
 from .timeutils import format_gpx_datetime, parse_gpx_datetime
+from .version import get_app_version
 
 app = FastAPI(title="Dashboard Karting", version="0.1.0")
 logger = logging.getLogger(__name__)
-Base.metadata.create_all(bind=engine)
-# `create_all` does not add columns to an existing SQLite/Postgres table.
-with engine.begin() as connection:
-    columns = {column["name"] for column in inspect(connection).get_columns("karting_sessions")}
-    for column, sql_type in (
-        ("run_at", "VARCHAR(40)"),
-        ("track", "VARCHAR(255)"),
-        ("youtube_source_url", "VARCHAR(512)"),
-        ("main_video_source", "VARCHAR(16)"),
-        ("layout_id", "VARCHAR(255) NOT NULL DEFAULT 'layout_karting_1080.xml'"),
-        ("overlay_layout_json", "TEXT"),
-        ("gpx_offset_seconds", "FLOAT NOT NULL DEFAULT 0"),
-        ("publish_after_render", "BOOLEAN NOT NULL DEFAULT 0"),
-    ):
-        if column not in columns:
-            connection.exec_driver_sql(
-                f"ALTER TABLE karting_sessions ADD COLUMN {column} {sql_type}"
-            )
+migrate_schema()
 settings.output_root.mkdir(parents=True, exist_ok=True)
 settings.import_root.mkdir(parents=True, exist_ok=True)
-
-
-def get_app_version():
-    version = os.getenv("KARTING_DEPLOY_VERSION", "0.1.0").strip() or "0.1.0"
-    parts = version.split(".")
-    build_date = ".".join(parts[:3]) if len(parts) >= 4 else "local"
-    build_number = int(parts[-1]) if parts and parts[-1].isdigit() else 0
-    return {
-        "version": version,
-        "build_date": build_date,
-        "build_number": build_number,
-        "release_notes_url": os.getenv("KARTING_RELEASE_NOTES_URL") or None,
-    }
 
 
 def get_session(db: Session, session_id: str) -> KartingSession:
@@ -452,6 +430,37 @@ def session_detail(session_id: str, _user: str = AuthUser, db: Session = Depends
     return serialize_session(get_session(db, session_id))
 
 
+@app.get(
+    "/api/sessions/{session_id}/youtube-source-title",
+    response_model=YouTubeSourceTitleResponse,
+)
+def youtube_source_title(
+    session_id: str, _user: str = AuthUser, db: Session = Depends(get_db)
+) -> YouTubeSourceTitleResponse:
+    from .youtube import youtube_video_id
+
+    session = get_session(db, session_id)
+    video_id = youtube_video_id(session.youtube_source_url)
+    if not video_id:
+        return YouTubeSourceTitleResponse()
+
+    metadata_url = "https://www.youtube.com/oembed?" + urlencode(
+        {
+            "url": f"https://www.youtube.com/watch?v={video_id}",
+            "format": "json",
+        }
+    )
+    try:
+        with urlopen(URLRequest(metadata_url), timeout=5) as response:
+            metadata = json.loads(response.read())
+    except (IncompleteRead, OSError, TimeoutError, ValueError):
+        logger.info("Could not load YouTube source title for session %s", session_id)
+        return YouTubeSourceTitleResponse()
+
+    title = metadata.get("title") if isinstance(metadata, dict) else None
+    return YouTubeSourceTitleResponse(title=title if isinstance(title, str) else None)
+
+
 @app.delete("/api/sessions/{session_id}", status_code=204)
 def delete_session(session_id: str, _user: str = AuthUser, db: Session = Depends(get_db)):
     session = get_session(db, session_id)
@@ -488,7 +497,7 @@ def source_candidates(session_id: str, _user: str = AuthUser, db: Session = Depe
     root = settings.media_root.resolve()
     if folder != root and root not in folder.parents:
         raise HTTPException(status_code=400, detail="Dossier session invalide")
-    result: dict[str, list[dict[str, str]]] = {"videos": [], "osvs": [], "csvs": []}
+    result: dict[str, list[dict[str, str]]] = {"videos": [], "osvs": [], "csvs": [], "gpxs": []}
     search_root = root if not session.folder else folder
     if search_root.is_dir():
         for current, dirs, files in os.walk(search_root, followlinks=False):
@@ -502,7 +511,13 @@ def source_candidates(session_id: str, _user: str = AuthUser, db: Session = Depe
                 kind = (
                     "videos"
                     if suffix in VIDEO_SUFFIXES
-                    else "osvs" if suffix == ".osv" else "csvs" if suffix == ".csv" else None
+                    else (
+                        "osvs"
+                        if suffix == ".osv"
+                        else (
+                            "csvs" if suffix == ".csv" else "gpxs" if suffix == GPX_SUFFIX else None
+                        )
+                    )
                 )
                 if kind:
                     display_name = path.relative_to(search_root).as_posix()
@@ -519,15 +534,58 @@ def update_sources(
     session_id: str, payload: SourceUpdate, _user: str = AuthUser, db: Session = Depends(get_db)
 ):
     session = get_session(db, session_id)
-    session.video_path = (
-        _validate_relpath(payload.video_path, VIDEO_SUFFIXES) if payload.video_path else None
+    gpx_was_sent = "gpx_path" in payload.model_fields_set
+    updated_gpx_path = (
+        _validate_relpath(payload.gpx_path, {GPX_SUFFIX}) if payload.gpx_path else None
     )
-    session.osv_paths = json.dumps(
-        [_validate_relpath(path, {".osv"}) for path in payload.osv_paths]
+    gpx_changed = (
+        KartingSession.gpx_path.is_distinct_from(updated_gpx_path) if gpx_was_sent else false()
     )
-    session.csv_path = _validate_relpath(payload.csv_path, {".csv"}) if payload.csv_path else None
-    session.updated_at = datetime.now(timezone.utc)
+    render_active = KartingSession.render_status.in_({"queued", "processing"})
+    youtube_active = KartingSession.youtube_status.in_({"queued", "uploading"})
+    invalidate_render = and_(gpx_changed, KartingSession.render_status == "completed")
+    values = {
+        "render_status": case((invalidate_render, "ready"), else_=KartingSession.render_status),
+        "render_progress": case((invalidate_render, 0), else_=KartingSession.render_progress),
+        "render_message": case(
+            (invalidate_render, "Le GPX a changé; un nouveau rendu est nécessaire"),
+            else_=KartingSession.render_message,
+        ),
+        "output_path": case((invalidate_render, None), else_=KartingSession.output_path),
+        "updated_at": datetime.now(timezone.utc),
+    }
+    if "video_path" in payload.model_fields_set:
+        values["video_path"] = (
+            _validate_relpath(payload.video_path, VIDEO_SUFFIXES) if payload.video_path else None
+        )
+    if "osv_paths" in payload.model_fields_set:
+        values["osv_paths"] = json.dumps(
+            [_validate_relpath(path, {".osv"}) for path in payload.osv_paths or []]
+        )
+    if "csv_path" in payload.model_fields_set:
+        values["csv_path"] = (
+            _validate_relpath(payload.csv_path, {".csv"}) if payload.csv_path else None
+        )
+    if gpx_was_sent:
+        values["gpx_path"] = updated_gpx_path
+    result = db.execute(
+        update(KartingSession)
+        .where(
+            KartingSession.id == session_id,
+            or_(
+                ~gpx_changed,
+                and_(~render_active, ~youtube_active),
+            ),
+        )
+        .values(**values)
+    )
+    if result.rowcount == 0:
+        raise HTTPException(
+            status_code=409,
+            detail="Le GPX ne peut pas changer pendant un rendu ou un envoi YouTube actif",
+        )
     db.commit()
+    db.refresh(session)
     return serialize_session(session)
 
 
@@ -653,6 +711,15 @@ def session_telemetry(session_id: str, _user: str = AuthUser, db: Session = Depe
             ) from exc
         if not count or not gpx_path.is_file():
             raise HTTPException(status_code=422, detail="Le CSV MyChron ne contient aucun point")
+        if session.gpx_path:
+            try:
+                source_gpx = resolve_media_path(session.gpx_path)
+                if source_gpx:
+                    merge_gpx_extensions(gpx_path, source_gpx)
+            except (ET.ParseError, OSError, ValueError) as exc:
+                raise HTTPException(
+                    status_code=422, detail=f"Lecture GPX impossible: {exc}"
+                ) from exc
         root = ET.parse(gpx_path).getroot()
         points = []
         start_time = None

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@dashboard-parapente/core/Button/Button';
-import { Modal } from '@dashboard-parapente/core/Modal';
+import { Modal } from '@dashboard-parapente/core/Modal/Modal';
 import { Clipboard, Tv, Upload, X } from 'lucide-react';
 import type { Flight } from '../../../types';
 import {
@@ -17,7 +17,13 @@ import {
   type YoutubeUploadSource,
 } from '../../../hooks/flights/useYoutubeUpload';
 import { useToast } from '../../../hooks/useToast';
+import { tv } from 'tailwind-variants';
 import { getApiErrorMessage } from '../../../lib/api';
+
+const youtubeUploadButtonStyles = tv({
+  base: 'min-h-10 w-full rounded-lg border-red-200 px-3 py-2 text-sm text-red-700 transition-colors hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30',
+  variants: { compact: { true: 'sm:w-auto', false: '' } },
+});
 
 interface FlightYoutubeUploadControlsProps {
   flight: Flight;
@@ -217,7 +223,7 @@ export function FlightYoutubeUploadControls({
     <>
       <Button
         variant="outline"
-        className={`min-h-10 w-full rounded-lg border-red-200 px-3 py-2 text-sm text-red-700 transition-colors hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30 ${compact ? 'sm:w-auto' : ''}`}
+        className={youtubeUploadButtonStyles({ compact })}
         onPress={() => void (isActive ? handleCancel() : handlePrimaryAction())}
         isDisabled={
           connection.isLoading ||

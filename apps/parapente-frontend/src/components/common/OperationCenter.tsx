@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
+import { tv } from 'tailwind-variants';
 import { Bell, CheckCircle2, Square, Trash2, XCircle } from 'lucide-react';
 import {
   Button as AriaButton,
@@ -12,6 +13,16 @@ import {
   Popover,
 } from 'react-aria-components';
 import type { BackgroundOperation } from '@dashboard-parapente/shared-types';
+
+const operationCardStyles = tv({
+  base: 'flex items-start gap-2 rounded-lg border p-3 transition-colors',
+  variants: {
+    unread: {
+      true: 'border-sky-200 bg-sky-50/60 dark:border-sky-800 dark:bg-sky-950/20',
+      false: 'border-slate-200 dark:border-slate-700',
+    },
+  },
+});
 import {
   useCancelOperation,
   useDeleteOperation,
@@ -242,7 +253,9 @@ export function OperationCenter() {
                   return (
                     <div
                       key={operation.operation_id}
-                      className={`flex items-start gap-2 rounded-lg border p-3 transition-colors ${operation.unread ? 'border-sky-200 bg-sky-50/60 dark:border-sky-800 dark:bg-sky-950/20' : 'border-slate-200 dark:border-slate-700'}`}
+                      className={operationCardStyles({
+                        unread: operation.unread,
+                      })}
                     >
                       <AriaButton
                         onPress={() => openOperation(operation)}

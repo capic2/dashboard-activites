@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { tv } from 'tailwind-variants';
 import { Button, Tooltip, TooltipTrigger } from 'react-aria-components';
 import {
   Clock,
@@ -28,6 +29,11 @@ import {
   weatherCardClassName,
   weatherSectionTitleClassName,
 } from './weatherUi';
+
+const forecastRefreshIconStyles = tv({
+  base: 'h-3.5 w-3.5',
+  variants: { refreshing: { true: 'animate-spin', false: '' } },
+});
 
 interface HourlyForecastProps {
   spotId?: string;
@@ -1262,7 +1268,9 @@ export default function HourlyForecast({
               className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 transition-colors hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-900/60"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${isForceRefreshing ? 'animate-spin' : ''}`}
+                className={forecastRefreshIconStyles({
+                  refreshing: isForceRefreshing,
+                })}
                 aria-hidden="true"
               />
               {isForceRefreshing

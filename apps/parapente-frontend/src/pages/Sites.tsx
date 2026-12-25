@@ -1,9 +1,10 @@
 import { useDeferredValue, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { tv } from 'tailwind-variants';
 import { useNavigate } from '@tanstack/react-router';
 import { Input, Label, TextField } from 'react-aria-components';
 import { Button } from '@dashboard-parapente/core/Button/Button';
-import { Modal } from '@dashboard-parapente/core/Modal';
+import { Modal } from '@dashboard-parapente/core/Modal/Modal';
 import {
   ArrowDown,
   ArrowUp,
@@ -23,6 +24,11 @@ import {
 } from '@tanstack/react-table';
 import { sitesQueryOptions, useCreateSite } from '../hooks/sites/useSites';
 import { useUpdateSite, useDeleteSite } from '../hooks/sites/useSiteMutations';
+
+const locationChevronStyles = tv({
+  base: 'h-5 w-5 shrink-0 transition-transform duration-200',
+  variants: { expanded: { true: '', false: '-rotate-90' } },
+});
 import type { Site } from '@dashboard-parapente/shared-types';
 import { SiteCard } from '../components/sites/SiteCard';
 import { EditSiteModal } from '../components/sites/EditSiteModal';
@@ -385,7 +391,9 @@ export const Sites: React.FC = () => {
                         >
                           <ChevronDown
                             aria-hidden="true"
-                            className={`h-5 w-5 shrink-0 transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`}
+                            className={locationChevronStyles({
+                              expanded: isExpanded,
+                            })}
                           />
                           {group.location}
                         </Button>

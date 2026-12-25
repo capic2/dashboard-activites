@@ -1,11 +1,17 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { tv } from 'tailwind-variants';
 import {
   getFinishedActiveFlightIds,
   mergeActiveMediaJobs,
   useActiveFlightMediaJobs,
   useFlightSummaries,
 } from '../hooks/flights/useFlightSummaries';
+
+const currentColumnIconStyles = tv({
+  base: 'h-4 w-4 shrink-0',
+  variants: { current: { true: '', false: 'invisible' } },
+});
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Site } from '../types';
 import type { FlightSummary } from '@dashboard-parapente/shared-types';
@@ -48,7 +54,7 @@ import { CreateSiteModal } from '../components/flights/create-site/CreateSiteMod
 import { FlightsTable } from '../components/flights/table/FlightsTable';
 import { FlightDetails } from '../components/flights/details/FlightDetails';
 import { sitesQueryOptions } from '../hooks/sites/useSites';
-import { Modal } from '@dashboard-parapente/core/Modal';
+import { Modal } from '@dashboard-parapente/core/Modal/Modal';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { useToast } from '../hooks/useToast';
 import { HTTPError } from 'ky';
@@ -203,7 +209,9 @@ function FlightSortMenu({
               >
                 <Check
                   aria-hidden="true"
-                  className={`h-4 w-4 shrink-0 ${isCurrentColumn ? '' : 'invisible'}`}
+                  className={currentColumnIconStyles({
+                    current: isCurrentColumn,
+                  })}
                 />
                 {column.label}
               </MenuItem>

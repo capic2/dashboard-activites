@@ -10,7 +10,7 @@ import {
   Input,
   TextArea,
 } from 'react-aria-components';
-import { Select } from '@dashboard-parapente/core/Select';
+import { Select } from '@dashboard-parapente/core/Select/Select';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import type { YoutubeVideoAssociation } from '@dashboard-parapente/shared-types';
 import type { Key } from 'react-aria-components';

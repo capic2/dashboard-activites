@@ -1,6 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { DatePicker } from '@dashboard-parapente/core/DatePicker/DatePicker';
-import { Select } from '@dashboard-parapente/core/Select';
+import { Select } from '@dashboard-parapente/core/Select/Select';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import type { Site } from '@dashboard-parapente/shared-types';
 import { getSiteDisplayName } from '../../lib/siteDisplay';

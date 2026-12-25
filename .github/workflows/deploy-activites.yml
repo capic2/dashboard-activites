@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 concurrency:
@@ -36,6 +36,10 @@ jobs:
           name="$(jq -er '.Name' <<< "$stack")"
           test "$name" = "dashboard-activites" || { echo "::error::Refusing to update Portainer stack '$name'"; exit 1; }
 
+      - name: Set deployment version
+        id: version
+        run: echo "value=$(date -u +'%Y.%m.%d').${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -53,6 +57,9 @@ jobs:
           file: Dockerfile
           push: true
           build-contexts: gopro-overlay-src=https://github.com/capic2/gopro-dashboard-overlay.git
+          build-args: |
+            BACKEND_DEPLOY_VERSION=${{ steps.version.outputs.value }}
+            BACKEND_RELEASE_NOTES_URL=https://github.com/${{ github.repository }}/releases/tag/deploy/${{ steps.version.outputs.value }}
           secrets: |
             VITE_CESIUM_ION_TOKEN=${{ secrets.VITE_CESIUM_ION_TOKEN }}
           tags: |
@@ -74,6 +81,20 @@ jobs:
             ghcr.io/${{ github.repository }}:frontend-sha-${{ github.sha }}
           cache-from: type=gha,scope=dashboard-activites-frontend
           cache-to: type=gha,scope=dashboard-activites-frontend,mode=max
+
+      - name: Publish deployment release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          set -euo pipefail
+          tag="deploy/${DEPLOY_VERSION}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" \
+              --target "$GITHUB_SHA" \
+              --title "Dashboard Activités ${DEPLOY_VERSION}" \
+              --generate-notes
+          fi
 
       - name: Update the dedicated Portainer stack
         env:

@@ -30,7 +30,7 @@ export function SessionLibrary({ sessions, filtered, selectedId, search, deletin
           </button>
         </div>)}
         {!filtered.length && (sessions.length === 0
-          ? <div className="empty-list"><div className="empty-graphic"><Film size={25} /></div><b>Aucun run importé</b><span>Choisis un export CSV MyChron pour créer ton premier run.</span><button className="secondary small" onClick={onImportClick}>Importer un CSV</button></div>
+          ? <div className="empty-list"><div className="empty-graphic"><Film size={25} /></div><b>Aucun run importé</b><span>Choisis le dossier du run MyChron pour créer ta première session.</span><button className="secondary small" onClick={onImportClick}>Importer un dossier</button></div>
           : <div className="empty-list"><div className="empty-graphic"><Search size={25} /></div><b>Aucun résultat</b><span>Aucun run ne correspond à « {search} ».</span><button className="secondary small" onClick={() => onSearch('')}>Effacer la recherche</button></div>)}
       </div>
       <div className="library-foot"><span className="live-dot" /> Lecture depuis le serveur média</div>

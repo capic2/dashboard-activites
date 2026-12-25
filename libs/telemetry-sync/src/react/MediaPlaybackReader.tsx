@@ -8,7 +8,7 @@ import {
 import {
   loadYoutubeIframeApi,
   type YoutubeIframePlayer,
-} from '../video/SynchronizedYoutubePip';
+} from './youtubeIframeApi';
 import { MediaPlaybackView } from './MediaPlaybackView';
 import type { MediaPlaybackSource } from './MediaPlaybackSurface';
 

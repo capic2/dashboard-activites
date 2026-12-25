@@ -8,6 +8,26 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts"
     },
+    "./layout": {
+      "types": "./src/layout/index.ts",
+      "import": "./src/layout/index.ts"
+    },
+    "./editor": {
+      "types": "./src/editor/index.ts",
+      "import": "./src/editor/index.ts"
+    },
+    "./reader": {
+      "types": "./src/reader/index.ts",
+      "import": "./src/reader/index.ts"
+    },
+    "./telemetry": {
+      "types": "./src/telemetry/index.ts",
+      "import": "./src/telemetry/index.ts"
+    },
+    "./video": {
+      "types": "./src/video/index.ts",
+      "import": "./src/video/index.ts"
+    },
     "./telemetry-layout": {
       "types": "./src/telemetry/layout.ts",
       "import": "./src/telemetry/layout.ts"
@@ -27,10 +47,6 @@
     "./telemetry-speedometer": {
       "types": "./src/components/telemetry/TelemetrySpeedometer.tsx",
       "import": "./src/components/telemetry/TelemetrySpeedometer.tsx"
-    },
-    "./reader": {
-      "types": "./src/components/reader/OverlayLayoutReader.tsx",
-      "import": "./src/components/reader/OverlayLayoutReader.tsx"
     },
     "./telemetry-reader": {
       "types": "./src/components/reader/TelemetryReader.tsx",

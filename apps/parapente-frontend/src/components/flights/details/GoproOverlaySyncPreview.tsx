@@ -25,7 +25,7 @@ import {
 } from './goproSyncTelemetry';
 import { getYoutubeVideoId } from '../../../lib/youtube';
 import { sourceTimeAtPreviewTime } from '@dashboard-activites/telemetry-sync';
-import { TelemetryCalibrationPanel } from '@dashboard-activites/overlay-layout/telemetry-calibration';
+import { TelemetryCalibrationPanel } from '@dashboard-activites/overlay-layout/reader';
 import { manualOffsetForTimelinePointAtSourceTime } from '@dashboard-activites/telemetry-sync';
 
 interface YoutubePlayer {

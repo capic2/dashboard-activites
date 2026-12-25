@@ -1,1 +1,1 @@
-export * from '@dashboard-activites/overlay-layout/telemetry-metrics';
+export * from '@dashboard-activites/overlay-layout/telemetry';

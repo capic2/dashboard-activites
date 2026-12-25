@@ -7,12 +7,12 @@ import {
 } from 'react';
 import {
   loadYoutubeIframeApi,
+  MediaPlaybackView,
+  type MediaPlaybackSource,
   type YoutubeIframePlayer,
-} from './youtubeIframeApi';
-import { MediaPlaybackView } from './MediaPlaybackView';
-import type { MediaPlaybackSource } from './MediaPlaybackSurface';
+} from '@dashboard-activites/telemetry-sync/react';
 
-export type { MediaPlaybackSource } from './MediaPlaybackSurface';
+export type { MediaPlaybackSource } from '@dashboard-activites/telemetry-sync/react';
 
 export interface MediaPlaybackReaderProps {
   media: MediaPlaybackSource;

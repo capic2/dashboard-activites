@@ -46,7 +46,7 @@ const themeMenuItemStyles = tv({
   },
 });
 
-export default function Header() {
+export default function WorkspaceHeader() {
   const { t } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const logout = useAuthStore((s) => s.logout);

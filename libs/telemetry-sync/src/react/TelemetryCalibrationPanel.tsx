@@ -1,7 +1,28 @@
 import { useState } from 'react';
 import { Button } from '@dashboard-parapente/design-system/core/button';
 import { Card } from '@dashboard-parapente/design-system/core/card';
+import { tv } from 'tailwind-variants';
 import { manualOffsetForTimelinePointAtSourceTime } from '../telemetrySync';
+
+const calibrationPanel = tv({
+  slots: {
+    root: 'space-y-3',
+    metricGrid: 'grid grid-cols-2 gap-2',
+    metricLabel: 'text-xs text-fg-subtle',
+    metricValue: 'font-mono text-lg font-semibold text-fg',
+    effectiveCard: 'border-accent/30 bg-accent-soft',
+    effectiveRow: 'flex items-center justify-between gap-3 text-sm text-fg',
+    effectiveValue: 'font-mono font-semibold text-accent',
+    automaticOffset: 'mt-1 text-xs text-fg-muted',
+    adjustGrid: 'grid grid-cols-4 gap-2',
+    adjustButton: 'w-full px-2 font-mono text-sm',
+    alignFieldset: 'space-y-2',
+    alignLegend: 'text-xs font-medium text-fg-muted',
+    targetGroup: 'grid grid-cols-2 gap-2',
+    targetButton: 'px-2 text-sm',
+    alignButton: 'w-full',
+  },
+});
 
 export interface TelemetryCalibrationMetric {
   id: string;
@@ -52,8 +73,8 @@ export function TelemetryCalibrationPanel({
   className,
   variant = 'default',
 }: TelemetryCalibrationPanelProps) {
-  const dark = variant === 'dark';
   const [target, setTarget] = useState<'start' | 'end'>('start');
+  const styles = calibrationPanel();
   const adjust = (delta: number) => {
     if (disabled) return;
     onOffsetChange(Number((offset + delta).toFixed(1)));
@@ -71,45 +92,45 @@ export function TelemetryCalibrationPanel({
 
   return (
     <section
-      className={`space-y-3 ${className ?? ''}`}
+      className={`${styles.root()} ${className ?? ''}`}
       aria-label={labels?.sectionLabel ?? 'Calage télémétrie'}
-      data-activity-theme={dark ? 'karting' : 'parapente'}
+      data-activity-theme={variant === 'dark' ? 'karting' : 'parapente'}
     >
       {metrics.length > 0 && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className={styles.metricGrid()}>
           {metrics.map((metric) => (
             <Card key={metric.id} padding="sm" className="min-w-0">
-              <div className="text-xs text-fg-subtle">{metric.label}</div>
-              <div className="font-mono text-lg font-semibold text-fg">
+              <div className={styles.metricLabel()}>{metric.label}</div>
+              <div className={styles.metricValue()}>
                 {metric.value || labels?.unavailable || '—'}
               </div>
             </Card>
           ))}
         </div>
       )}
-      <Card padding="sm" className="border-accent/30 bg-accent-soft">
-        <div className="flex items-center justify-between gap-3 text-sm text-fg">
+      <Card padding="sm" className={styles.effectiveCard()}>
+        <div className={styles.effectiveRow()}>
           <span>{labels?.effectiveOffset ?? 'Décalage effectif'}</span>
-          <span className="font-mono font-semibold text-accent">
+          <span className={styles.effectiveValue()}>
             {(automaticOffset + offset).toFixed(1)} s
           </span>
         </div>
-        <div className="mt-1 text-xs text-fg-muted">
+        <div className={styles.automaticOffset()}>
           {labels?.automaticOffset ??
             `Décalage automatique : ${automaticOffset.toFixed(1)} s`}
         </div>
       </Card>
-      <div className="grid grid-cols-4 gap-2">
+      <div className={styles.adjustGrid()}>
         {[-1, -0.1, 0.1, 1].map((delta) => (
           <Button
             key={delta}
             type="button"
-            onClick={() => adjust(delta)}
+            onPress={() => adjust(delta)}
             aria-label={labels?.adjustOffset?.(delta)}
             isDisabled={disabled}
             variant="outline"
             size="sm"
-            className="w-full px-2 font-mono text-sm"
+            className={styles.adjustButton()}
           >
             {delta > 0 ? '+' : ''}
             {delta} s
@@ -118,16 +139,16 @@ export function TelemetryCalibrationPanel({
       </div>
       {onAlign && (
         <>
-          <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-fg-muted">
+          <fieldset className={styles.alignFieldset()}>
+            <legend className={styles.alignLegend()}>
               {labels?.alignTarget ?? 'Aligner la télémétrie sur'}
             </legend>
-            <div className="grid grid-cols-2 gap-2">
+            <div className={styles.targetGroup()}>
               {(['start', 'end'] as const).map((value) => (
                 <Button
                   key={value}
                   type="button"
-                  onClick={() => {
+                  onPress={() => {
                     if (
                       disabled ||
                       (value === 'end' && telemetryDuration <= 0)
@@ -144,7 +165,7 @@ export function TelemetryCalibrationPanel({
                   variant={target === value ? 'primary' : 'outline'}
                   size="sm"
                   fullWidth
-                  className="px-2 text-sm"
+                  className={styles.targetButton()}
                 >
                   {value === 'start'
                     ? (labels?.start ?? 'Début')
@@ -155,13 +176,14 @@ export function TelemetryCalibrationPanel({
           </fieldset>
           <Button
             type="button"
-            onClick={align}
+            onPress={align}
             isDisabled={
               disabled || (target === 'end' && telemetryDuration <= 0)
             }
             variant="primary"
             size="sm"
             fullWidth
+            className={styles.alignButton()}
           >
             {target === 'start'
               ? (labels?.alignStart ?? 'Aligner le début')

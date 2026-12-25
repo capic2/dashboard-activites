@@ -16,7 +16,8 @@
     }
   },
   "dependencies": {
-    "@dashboard-parapente/design-system": "workspace:*"
+    "@dashboard-parapente/design-system": "workspace:*",
+    "tailwind-variants": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:"

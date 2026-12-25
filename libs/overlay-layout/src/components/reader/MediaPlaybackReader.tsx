@@ -9,11 +9,8 @@ import {
   loadYoutubeIframeApi,
   type YoutubeIframePlayer,
 } from '../video/SynchronizedYoutubePip';
-import { MediaPlaybackControls } from './MediaPlaybackControls';
-import {
-  MediaPlaybackSurface,
-  type MediaPlaybackSource,
-} from './MediaPlaybackSurface';
+import { MediaPlaybackView } from './MediaPlaybackView';
+import type { MediaPlaybackSource } from './MediaPlaybackSurface';
 
 export type { MediaPlaybackSource } from './MediaPlaybackSurface';
 
@@ -203,41 +200,62 @@ export function MediaPlaybackReader({
             : {}),
         }}
       >
-        <MediaPlaybackSurface
+        <MediaPlaybackView
           media={media}
           videoRef={video}
           youtubeHostRef={youtubeHost}
-          className={
+          surfaceClassName={
             media.kind === 'youtube'
               ? 'youtube-iframe-host pointer-events-none absolute inset-0 h-full w-full'
               : 'youtube-local-video absolute inset-0 h-full w-full object-contain'
           }
-          style={mediaStyle}
-          onLoadedMetadata={(event) => {
-            setTime(event.currentTarget.currentTime);
-            setDuration(event.currentTarget.duration || 0);
+          surfaceStyle={mediaStyle}
+          surfaceProps={{
+            onLoadedMetadata: (event) => {
+              setTime(event.currentTarget.currentTime);
+              setDuration(event.currentTarget.duration || 0);
+            },
+            onTimeUpdate: (event) => {
+              setTime(event.currentTarget.currentTime);
+              setDuration(event.currentTarget.duration || 0);
+            },
+            onSeeked: (event) => setTime(event.currentTarget.currentTime),
+            onPlay: () => setPaused(false),
+            onPlaying: () => {
+              setPaused(false);
+              setPlaying(true);
+            },
+            onWaiting: () => setPlaying(false),
+            onPause: () => {
+              setPaused(true);
+              setPlaying(false);
+            },
+            onEnded: () => {
+              setPaused(true);
+              setPlaying(false);
+            },
           }}
-          onTimeUpdate={(event) => {
-            setTime(event.currentTarget.currentTime);
-            setDuration(event.currentTarget.duration || 0);
+          controls={{
+            className:
+              'absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-5rem)] items-center gap-3 rounded-lg border border-white/20 bg-black/75 px-3 py-2 text-xs text-white shadow-lg',
+            playButtonClassName:
+              'min-w-12 rounded px-1 py-1 font-semibold hover:bg-white/15 disabled:opacity-50',
+            timelineClassName: 'w-[min(34vw,420px)] accent-[#c8f05a]',
+            timeClassName: 'whitespace-nowrap font-mono tabular-nums',
+            currentTime: time,
+            duration,
+            playing: !paused,
+            onTogglePlayback: togglePlayback,
+            onSeek: seek,
+            playLabel: 'Lecture',
+            pauseLabel: 'Mettre en pause',
+            positionLabel: 'Position de la vidéo',
+            disabled: media.kind === 'youtube' && !ready,
+            step: 0.1,
           }}
-          onSeeked={(event) => setTime(event.currentTarget.currentTime)}
-          onPlay={() => setPaused(false)}
-          onPlaying={() => {
-            setPaused(false);
-            setPlaying(true);
-          }}
-          onWaiting={() => setPlaying(false)}
-          onPause={() => {
-            setPaused(true);
-            setPlaying(false);
-          }}
-          onEnded={() => {
-            setPaused(true);
-            setPlaying(false);
-          }}
-        />
-        {children}
+        >
+          {children}
+        </MediaPlaybackView>
       </div>
       {media.kind === 'youtube' && !ready && (
         <div
@@ -260,22 +278,6 @@ export function MediaPlaybackReader({
           )}
         </div>
       )}
-      <MediaPlaybackControls
-        className="absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-5rem)] items-center gap-3 rounded-lg border border-white/20 bg-black/75 px-3 py-2 text-xs text-white shadow-lg"
-        playButtonClassName="min-w-12 rounded px-1 py-1 font-semibold hover:bg-white/15 disabled:opacity-50"
-        timelineClassName="w-[min(34vw,420px)] accent-[#c8f05a]"
-        timeClassName="whitespace-nowrap font-mono tabular-nums"
-        currentTime={time}
-        duration={duration}
-        playing={!paused}
-        onTogglePlayback={togglePlayback}
-        onSeek={seek}
-        playLabel="Lecture"
-        pauseLabel="Mettre en pause"
-        positionLabel="Position de la vidéo"
-        disabled={media.kind === 'youtube' && !ready}
-        step={0.1}
-      />
       <button
         type="button"
         className="absolute bottom-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-md bg-black/70 text-lg text-white shadow hover:bg-black/90"

@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import {
   Activity, ArrowDownToLine, Check, ChevronDown, Clapperboard, Film, Gauge, LoaderCircle, Play,
   Settings2, SquarePlay, Upload, X, Zap,
@@ -24,6 +25,9 @@ import { kartingResources } from './i18n/resources';
 const isBusy = (session: KartingSession) => ['queued', 'processing'].includes(session.render_status) || ['queued', 'uploading'].includes(session.youtube_status);
 
 function App() {
+  const routerLocation = useLocation();
+  const navigate = useNavigate();
+  const activeView = appViewFromPath(routerLocation.pathname);
   const [user, setUser] = useState<string | null>(null);
   const [sessions, setSessions] = useState<KartingSession[]>([]);
   const [gpxCandidates, setGpxCandidates] = useState<{ path: string; name: string }[]>([]);
@@ -90,14 +94,12 @@ function App() {
   const initialVersionRef = useRef<string | null>(null);
   const [activeSessionTab, setActiveSessionTab] = useState<'summary' | 'video'>('summary');
   const activeSessionTabRef = useRef(activeSessionTab);
-  const [activeView, setActiveViewState] = useState<AppView>(() => appViewFromPath(window.location.pathname));
   const activeViewRef = useRef(activeView);
+  activeViewRef.current = activeView;
   activeSessionTabRef.current = activeSessionTab;
   const setActiveView = (view: AppView) => {
-    activeViewRef.current = view;
     const path = appPathForView(view);
-    if (window.location.pathname !== path) window.history.pushState({}, '', path);
-    setActiveViewState(view);
+    if (routerLocation.pathname !== path) void navigate({ to: path });
   };
   const selected = sessions.find(item => item.id === selectedId) ?? sessions[0] ?? null;
   const calibrationStepComplete = Boolean(selected?.youtube_source_url?.trim());
@@ -370,20 +372,10 @@ function App() {
   }, [selected?.id, selected?.csv_path, selected?.gpx_path, selected?.osv_paths.join('|')]);
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    if (params.get('youtube') === 'connected') { setToast('YouTube est connecté'); history.replaceState({}, '', '/'); load(); }
-    if (params.get('youtube') === 'error') { setToast('La connexion YouTube a échoué'); history.replaceState({}, '', '/'); }
-  }, [load]);
-
-  useEffect(() => {
-    const handlePopState = () => {
-      const view = appViewFromPath(window.location.pathname);
-      activeViewRef.current = view;
-      setActiveViewState(view);
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+    const params = new URLSearchParams(routerLocation.searchStr);
+    if (params.get('youtube') === 'connected') { setToast('YouTube est connecté'); void navigate({ to: '/', replace: true }); load(); }
+    if (params.get('youtube') === 'error') { setToast('La connexion YouTube a échoué'); void navigate({ to: '/', replace: true }); }
+  }, [load, routerLocation.searchStr, navigate]);
 
   const filtered = useMemo(() => sessions
     .filter(item => item.title.toLowerCase().includes(search.toLowerCase()))

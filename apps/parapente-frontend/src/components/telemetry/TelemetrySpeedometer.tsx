@@ -1,1 +1,1 @@
-export { getForceRoseAccessibleLabel } from '@dashboard-activites/overlay-layout/telemetry-speedometer';
+export { getForceRoseAccessibleLabel } from '@dashboard-activites/overlay-layout/telemetry';

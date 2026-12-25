@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { TelemetrySpeedometer } from '@dashboard-activites/overlay-layout';
+import { TelemetrySpeedometer } from '@dashboard-activites/overlay-layout/telemetry';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 // oxlint-disable-next-line import/no-unassigned-import
 import '@dashboard-parapente/design-system/themes.css';

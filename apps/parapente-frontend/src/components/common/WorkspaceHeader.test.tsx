@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../../stores/authStore';
 import { useThemeStore } from '../../stores/themeStore';
-import Header from './Header';
+import WorkspaceHeader from './WorkspaceHeader';
 
 vi.mock('./OperationCenter', () => ({
   OperationCenter: () => null,
@@ -149,7 +149,7 @@ vi.mock('react-aria-components', async () => {
   };
 });
 
-describe('Header theme controls', () => {
+describe('WorkspaceHeader theme controls', () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.classList.remove('dark');
@@ -158,7 +158,7 @@ describe('Header theme controls', () => {
   });
 
   it('opens the desktop theme selector and applies dark mode', () => {
-    render(<Header />);
+    render(<WorkspaceHeader />);
     const themeButtons = screen.getAllByRole('button', {
       name: /Theme : Light/u,
     });
@@ -177,7 +177,7 @@ describe('Header theme controls', () => {
   });
 
   it('opens the mobile theme selector and applies auto mode', () => {
-    render(<Header />);
+    render(<WorkspaceHeader />);
     const themeButtons = screen.getAllByRole('button', {
       name: /Theme : Light/u,
     });
@@ -198,7 +198,7 @@ describe('Header theme controls', () => {
   it('does not show a dedicated exports navigation link when authenticated', () => {
     useAuthStore.setState({ isAuthenticated: true, token: 'token' });
 
-    render(<Header />);
+    render(<WorkspaceHeader />);
 
     expect(screen.queryByRole('link', { name: 'Exports' })).toBeNull();
   });

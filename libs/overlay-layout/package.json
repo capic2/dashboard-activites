@@ -8,6 +8,26 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts"
     },
+    "./layout": {
+      "types": "./src/layout/index.ts",
+      "import": "./src/layout/index.ts"
+    },
+    "./editor": {
+      "types": "./src/editor/index.ts",
+      "import": "./src/editor/index.ts"
+    },
+    "./reader": {
+      "types": "./src/reader/index.ts",
+      "import": "./src/reader/index.ts"
+    },
+    "./telemetry": {
+      "types": "./src/telemetry/index.ts",
+      "import": "./src/telemetry/index.ts"
+    },
+    "./video": {
+      "types": "./src/video/index.ts",
+      "import": "./src/video/index.ts"
+    },
     "./telemetry-layout": {
       "types": "./src/telemetry/layout.ts",
       "import": "./src/telemetry/layout.ts"
@@ -28,13 +48,25 @@
       "types": "./src/components/telemetry/TelemetrySpeedometer.tsx",
       "import": "./src/components/telemetry/TelemetrySpeedometer.tsx"
     },
-    "./reader": {
-      "types": "./src/components/reader/OverlayLayoutReader.tsx",
-      "import": "./src/components/reader/OverlayLayoutReader.tsx"
-    },
     "./telemetry-reader": {
       "types": "./src/components/reader/TelemetryReader.tsx",
       "import": "./src/components/reader/TelemetryReader.tsx"
+    },
+    "./media-playback-reader": {
+      "types": "./src/components/reader/MediaPlaybackReader.tsx",
+      "import": "./src/components/reader/MediaPlaybackReader.tsx"
+    },
+    "./media-playback-controls": {
+      "types": "./src/components/reader/MediaPlaybackControls.tsx",
+      "import": "./src/components/reader/MediaPlaybackControls.tsx"
+    },
+    "./media-playback-surface": {
+      "types": "./src/components/reader/MediaPlaybackSurface.tsx",
+      "import": "./src/components/reader/MediaPlaybackSurface.tsx"
+    },
+    "./media-playback-view": {
+      "types": "./src/components/reader/MediaPlaybackView.tsx",
+      "import": "./src/components/reader/MediaPlaybackView.tsx"
     },
     "./telemetry-calibration": {
       "types": "./src/components/reader/TelemetryCalibrationPanel.tsx",

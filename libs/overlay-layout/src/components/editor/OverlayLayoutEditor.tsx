@@ -63,7 +63,7 @@ import {
   type FlightTelemetryTextLayout,
   type TelemetryAlignmentDirection,
   type TelemetryWidgetVariant,
-} from '../../telemetry/layout';
+} from '../../layout';
 import { TelemetryLayoutIcon } from '../telemetry/TelemetryLayoutIcon';
 import {
   getForceRoseAccessibleLabel,

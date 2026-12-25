@@ -1,15 +1,15 @@
 import preview from '../../../.storybook/preview';
-import Header from './Header';
+import WorkspaceHeader from './WorkspaceHeader';
 
 const meta = preview.meta({
-  title: 'Components/Header',
-  component: Header,
+  title: 'Components/WorkspaceHeader',
+  component: WorkspaceHeader,
   parameters: {
     layout: 'fullscreen',
     docs: {
       description: {
         component:
-          'Header component with navigation using Tanstack Router. Demonstrates router integration in Storybook with loaders.',
+          'WorkspaceHeader component with navigation using Tanstack Router. Demonstrates router integration in Storybook with loaders.',
       },
     },
   },

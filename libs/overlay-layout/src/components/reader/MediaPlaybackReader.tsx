@@ -1,0 +1,292 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import {
+  loadYoutubeIframeApi,
+  type YoutubeIframePlayer,
+} from '../video/SynchronizedYoutubePip';
+import { MediaPlaybackView } from './MediaPlaybackView';
+import type { MediaPlaybackSource } from './MediaPlaybackSurface';
+
+export type { MediaPlaybackSource } from './MediaPlaybackSurface';
+
+export interface MediaPlaybackReaderProps {
+  media: MediaPlaybackSource;
+  children?: ReactNode;
+  className?: string;
+  mediaStyle?: CSSProperties;
+  onTimeChange?: (seconds: number) => void;
+  onPlaybackChange?: (playing: boolean) => void;
+}
+
+/** Shared media surface and playback controls for telemetry previews. */
+export function MediaPlaybackReader({
+  media,
+  children,
+  className = '',
+  mediaStyle,
+  onTimeChange,
+  onPlaybackChange,
+}: MediaPlaybackReaderProps) {
+  const preview = useRef<HTMLDivElement>(null);
+  const youtubeHost = useRef<HTMLDivElement>(null);
+  const youtubePlayer = useRef<YoutubeIframePlayer | null>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const onTimeChangeRef = useRef(onTimeChange);
+  const onPlaybackChangeRef = useRef(onPlaybackChange);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [paused, setPaused] = useState(true);
+  const [ready, setReady] = useState(media.kind === 'file');
+  const [fullscreen, setFullscreen] = useState(false);
+  const [playerError, setPlayerError] = useState<string | null>(null);
+  const [retryAttempt, setRetryAttempt] = useState(0);
+  const youtubeId = media.kind === 'youtube' ? media.videoId : undefined;
+  const fileSource = media.kind === 'file' ? media.src : undefined;
+
+  useEffect(() => {
+    setTime(0);
+    setDuration(0);
+    setPlaying(false);
+    setPaused(true);
+    setReady(media.kind === 'file');
+    setPlayerError(null);
+    if (!youtubeId) return;
+    let active = true;
+    let timer: number | undefined;
+    void loadYoutubeIframeApi()
+      .then((YT) => {
+        if (!active || !youtubeHost.current) return;
+        const mount = document.createElement('div');
+        youtubeHost.current.replaceChildren(mount);
+        const player = new YT.Player(mount, {
+          videoId: youtubeId,
+          width: '100%',
+          height: '100%',
+          playerVars: {
+            rel: 0,
+            modestbranding: 1,
+            controls: 0,
+            fs: 0,
+            disablekb: 1,
+          },
+          events: {
+            onReady: () => {
+              if (!active) return;
+              setReady(true);
+              timer = window.setInterval(() => {
+                const current = youtubePlayer.current;
+                if (!current) return;
+                setTime(current.getCurrentTime());
+                setDuration(current.getDuration());
+                const state = current.getPlayerState();
+                setPlaying(state === 1);
+                if (state === 1) setPaused(false);
+                else if (state === 0 || state === 2 || state === -1)
+                  setPaused(true);
+              }, 200);
+            },
+            onError: () => {
+              if (!active) return;
+              setPlayerError('La vidéo YouTube ne peut pas être lue.');
+              setReady(false);
+              setPlaying(false);
+              if (timer !== undefined) window.clearInterval(timer);
+            },
+          },
+        });
+        youtubePlayer.current = player;
+      })
+      .catch(() => {
+        if (active) {
+          setPlayerError('Impossible de charger le lecteur YouTube.');
+          setReady(false);
+        }
+      });
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearInterval(timer);
+      youtubePlayer.current?.destroy();
+      youtubePlayer.current = null;
+    };
+  }, [fileSource, media.kind, retryAttempt, youtubeId]);
+
+  useEffect(() => {
+    onTimeChangeRef.current = onTimeChange;
+  }, [onTimeChange]);
+  useEffect(() => {
+    onPlaybackChangeRef.current = onPlaybackChange;
+  }, [onPlaybackChange]);
+  useEffect(() => {
+    onTimeChangeRef.current?.(time);
+  }, [time]);
+  useEffect(() => {
+    onPlaybackChangeRef.current?.(playing);
+  }, [playing]);
+  useEffect(() => {
+    const handleFullscreenChange = () =>
+      setFullscreen(document.fullscreenElement === preview.current);
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () =>
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  const seek = (seconds: number) => {
+    const next = Math.max(0, Math.min(duration || seconds, seconds));
+    setTime(next);
+    if (media.kind === 'youtube') youtubePlayer.current?.seekTo(next, true);
+    else if (video.current) video.current.currentTime = next;
+  };
+  const togglePlayback = () => {
+    if (media.kind === 'youtube') {
+      if (!ready) return;
+      const currentPlayer = youtubePlayer.current;
+      if (!currentPlayer) return;
+      if (paused) currentPlayer.playVideo();
+      else currentPlayer.pauseVideo();
+      return;
+    }
+    if (!video.current) return;
+    if (paused) void video.current.play();
+    else video.current.pause();
+  };
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement === preview.current)
+      void document.exitFullscreen();
+    else if (preview.current?.requestFullscreen)
+      void preview.current.requestFullscreen();
+  };
+
+  const containerStyle: CSSProperties = fullscreen
+    ? {
+        position: 'fixed',
+        zIndex: 10000,
+        inset: 0,
+        width: '100vw',
+        height: '100dvh',
+        maxWidth: 'none',
+        maxHeight: 'none',
+        aspectRatio: 'auto',
+        display: 'grid',
+        placeItems: 'center',
+        overflow: 'visible',
+        background: '#050606',
+      }
+    : { maxWidth: 'min(100%, 764.44px)', marginInline: 'auto' };
+
+  return (
+    <div
+      ref={preview}
+      className={`youtube-overlay-preview relative aspect-video overflow-hidden bg-black ${className}`}
+      style={containerStyle}
+      aria-label={media.title}
+    >
+      <div
+        className="youtube-overlay-stage absolute inset-0"
+        style={{
+          containerType: 'inline-size',
+          ...(fullscreen
+            ? {
+                position: 'relative',
+                inset: 'auto',
+                width: 'min(100vw, 177.7778dvh)',
+                height: 'min(100dvh, 56.25vw)',
+              }
+            : {}),
+        }}
+      >
+        <MediaPlaybackView
+          media={media}
+          videoRef={video}
+          youtubeHostRef={youtubeHost}
+          surfaceClassName={
+            media.kind === 'youtube'
+              ? 'youtube-iframe-host pointer-events-none absolute inset-0 h-full w-full'
+              : 'youtube-local-video absolute inset-0 h-full w-full object-contain'
+          }
+          surfaceStyle={mediaStyle}
+          surfaceProps={{
+            onLoadedMetadata: (event) => {
+              setTime(event.currentTarget.currentTime);
+              setDuration(event.currentTarget.duration || 0);
+            },
+            onTimeUpdate: (event) => {
+              setTime(event.currentTarget.currentTime);
+              setDuration(event.currentTarget.duration || 0);
+            },
+            onSeeked: (event) => setTime(event.currentTarget.currentTime),
+            onPlay: () => setPaused(false),
+            onPlaying: () => {
+              setPaused(false);
+              setPlaying(true);
+            },
+            onWaiting: () => setPlaying(false),
+            onPause: () => {
+              setPaused(true);
+              setPlaying(false);
+            },
+            onEnded: () => {
+              setPaused(true);
+              setPlaying(false);
+            },
+          }}
+          controls={{
+            className:
+              'absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-5rem)] items-center gap-3 rounded-lg border border-white/20 bg-black/75 px-3 py-2 text-xs text-white shadow-lg',
+            playButtonClassName:
+              'min-w-12 rounded px-1 py-1 font-semibold hover:bg-white/15 disabled:opacity-50',
+            timelineClassName: 'w-[min(34vw,420px)] accent-[#c8f05a]',
+            timeClassName: 'whitespace-nowrap font-mono tabular-nums',
+            currentTime: time,
+            duration,
+            playing: !paused,
+            onTogglePlayback: togglePlayback,
+            onSeek: seek,
+            playLabel: 'Lecture',
+            pauseLabel: 'Mettre en pause',
+            positionLabel: 'Position de la vidéo',
+            disabled: media.kind === 'youtube' && !ready,
+            step: 0.1,
+          }}
+        >
+          {children}
+        </MediaPlaybackView>
+      </div>
+      {media.kind === 'youtube' && !ready && (
+        <div
+          className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded bg-black/75 px-3 py-2 text-xs text-white"
+          role={playerError ? 'alert' : 'status'}
+        >
+          {playerError ? (
+            <span className="flex items-center gap-3">
+              {playerError}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => setRetryAttempt((attempt) => attempt + 1)}
+              >
+                Réessayer
+              </button>
+            </span>
+          ) : (
+            'Chargement de la vidéo…'
+          )}
+        </div>
+      )}
+      <button
+        type="button"
+        className="absolute bottom-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-md bg-black/70 text-lg text-white shadow hover:bg-black/90"
+        onClick={toggleFullscreen}
+        aria-label={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+        title={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+      >
+        {fullscreen ? '⤢' : '⛶'}
+      </button>
+    </div>
+  );
+}

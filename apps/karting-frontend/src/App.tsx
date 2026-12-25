@@ -41,6 +41,7 @@ function App() {
   const queuedLoad = useRef<Promise<void> | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedIdRef = useRef<string | null>(selectedId);
+  const previousSessionIdRef = useRef<string | null>(null);
   const sessionsRef = useRef(sessions);
   selectedIdRef.current = selectedId;
   sessionsRef.current = sessions;
@@ -92,14 +93,17 @@ function App() {
   const [appVersion, setAppVersion] = useState<AppVersion | null>(null);
   const [availableVersion, setAvailableVersion] = useState<string | null>(null);
   const initialVersionRef = useRef<string | null>(null);
-  const [activeSessionTab, setActiveSessionTab] = useState<'summary' | 'video'>('summary');
+  const activeSessionTab = routerLocation.search.tab === 'media' ? 'video' : 'summary';
   const activeSessionTabRef = useRef(activeSessionTab);
   const activeViewRef = useRef(activeView);
   activeViewRef.current = activeView;
   activeSessionTabRef.current = activeSessionTab;
   const setActiveView = (view: AppView) => {
     const path = appPathForView(view);
-    if (routerLocation.pathname !== path) void navigate({ to: path });
+    if (routerLocation.pathname !== path) void navigate({ to: path, search: previous => ({ ...previous, tab: previous.tab ?? 'summary', youtube: previous.youtube }) });
+  };
+  const setActiveSessionTab = (tab: 'summary' | 'video') => {
+    void navigate({ to: routerLocation.pathname, search: { ...routerLocation.search, tab: tab === 'video' ? 'media' : 'summary', youtube: routerLocation.search.youtube } });
   };
   const selected = sessions.find(item => item.id === selectedId) ?? sessions[0] ?? null;
   const calibrationStepComplete = Boolean(selected?.youtube_source_url?.trim());
@@ -244,7 +248,10 @@ function App() {
   }, [user, sessions, load]);
 
   useEffect(() => {
-    setActiveSessionTab('summary');
+    if (previousSessionIdRef.current && selected && previousSessionIdRef.current !== selected.id) {
+      setActiveSessionTab('summary');
+    }
+    previousSessionIdRef.current = selected?.id ?? null;
     setGpxCandidates([]);
     if (!selected) {
       setGpxCandidatesLoading(false);
@@ -269,7 +276,7 @@ function App() {
     setYoutubeSourceUrl(selected.youtube_source_url || '');
     setOverlayOffset(String(selected.gpx_offset_seconds ?? 0));
     return () => { active = false; };
-  }, [selectedId]);
+  }, [selectedId, selected?.id]);
 
   useEffect(() => {
     if (!selected || activeView === 'global-layout') return;
@@ -373,8 +380,8 @@ function App() {
 
   useEffect(() => {
     const params = new URLSearchParams(routerLocation.searchStr);
-    if (params.get('youtube') === 'connected') { setToast('YouTube est connecté'); void navigate({ to: '/', replace: true }); load(); }
-    if (params.get('youtube') === 'error') { setToast('La connexion YouTube a échoué'); void navigate({ to: '/', replace: true }); }
+    if (params.get('youtube') === 'connected') { setToast('YouTube est connecté'); void navigate({ to: '/', search: { tab: routerLocation.search.tab ?? 'summary', youtube: undefined }, replace: true }); load(); }
+    if (params.get('youtube') === 'error') { setToast('La connexion YouTube a échoué'); void navigate({ to: '/', search: { tab: routerLocation.search.tab ?? 'summary', youtube: undefined }, replace: true }); }
   }, [load, routerLocation.searchStr, navigate]);
 
   const filtered = useMemo(() => sessions

@@ -386,12 +386,12 @@ function App() {
     }), [sessions, search]);
 
   async function importCsv(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = '';
-    if (!file) return;
+    if (!files.length) return;
     setImportBusy(true);
     try {
-      const created = await api.importCsv(file);
+      const created = await api.importCsv(files);
       await load();
       setSelectedId(created.id);
       setToast(`Run « ${created.title} » importé`);
@@ -657,7 +657,7 @@ function App() {
     <main className="main-area min-w-0 flex-1">
       <WorkspaceHeader activeView={activeView} onRefresh={load} />
       {activeView === 'sessions' ? <div className="content-wrap">
-        <section className="page-heading"><div><div className="eyebrow">ANALYSE VIDÉO · KARTING</div><h1>Sessions <span>de piste.</span></h1><p>Importe tes runs MyChron, puis associe les médias pour préparer tes vidéos.</p></div><div className="heading-actions"><button className="primary" onClick={() => csvInput.current?.click()} disabled={importBusy}>{importBusy ? <LoaderCircle className="spin" size={17} /> : <Upload size={16} />} Importer un CSV</button><input ref={csvInput} type="file" accept=".csv,text/csv" hidden onChange={importCsv} /></div></section>
+        <section className="page-heading"><div><div className="eyebrow">ANALYSE VIDÉO · KARTING</div><h1>Sessions <span>de piste.</span></h1><p>Importe le dossier d’un run MyChron pour associer ses sources de télémétrie.</p></div><div className="heading-actions"><button className="primary" onClick={() => csvInput.current?.click()} disabled={importBusy}>{importBusy ? <LoaderCircle className="spin" size={17} /> : <Upload size={16} />} Importer le dossier</button><input ref={csvInput} type="file" accept=".csv,text/csv,.gpx,.osv" multiple hidden webkitdirectory="" onChange={importCsv} /></div></section>
         <section className="stat-row">
           <div className="stat-card"><span className="stat-icon"><Film size={16} /></span><div><small>RUNS IMPORTÉS</small><strong>{String(sessions.length).padStart(2, '0')}</strong></div><span className="stat-foot">dans la bibliothèque</span></div>
           <div className="stat-card"><span className="stat-icon amber"><Zap size={16} /></span><div><small>RENDU EN COURS</small><strong>{sessions.filter(session => ['queued', 'processing'].includes(session.render_status)).length.toString().padStart(2, '0')}</strong></div><span className="stat-foot">file vidéo</span></div>
@@ -731,7 +731,7 @@ function App() {
                 labels={{ ...kartingResources.fr.calibration, automaticOffset: kartingResources.fr.calibration.automaticOffset(0) }}
               />}
               <div className="overlay-config">
-                <label><span>GPX COMPLÉMENTAIRE · CARDIOFRÉQUENCEMÈTRE</span><select value={selected.gpx_path || ''} disabled={gpxCandidatesLoading || gpxSourceSaving || exportStarting || ['queued', 'processing'].includes(selected.render_status) || ['queued', 'uploading'].includes(selected.youtube_status)} onChange={event => void saveGpxSource(event.target.value)}><option value="">{gpxCandidatesLoading ? 'Chargement des GPX…' : gpxSourceSaving ? 'Enregistrement…' : 'Aucun GPX'}</option>{selected.gpx_path && !gpxCandidatesLoading && !gpxCandidates.some(candidate => candidate.path === selected.gpx_path) && <option value={selected.gpx_path}>{selected.gpx_path} · fichier introuvable</option>}{gpxCandidates.map(candidate => <option key={candidate.path} value={candidate.path}>{candidate.name}</option>)}</select></label>
+                <label><span>GPX COMPLÉMENTAIRE · CARDIOFRÉQUENCEMÈTRE</span><select value={selected.gpx_path || ''} disabled={gpxCandidatesLoading || gpxSourceSaving || exportStarting || ['queued', 'processing'].includes(selected.render_status) || ['queued', 'uploading'].includes(selected.youtube_status)} onChange={event => void saveGpxSource(event.target.value)}><option value="">{gpxCandidatesLoading ? 'Chargement des GPX…' : gpxSourceSaving ? 'Enregistrement…' : 'Aucun GPX'}</option>{selected.gpx_path && !gpxCandidatesLoading && !gpxCandidates.some(candidate => candidate.path === selected.gpx_path) && <option value={selected.gpx_path}>{selected.gpx_path} · hors dossier ou introuvable</option>}{gpxCandidates.map(candidate => <option key={candidate.path} value={candidate.path}>{candidate.name}</option>)}</select></label>
                 <label><span>URL DE LA VIDÉO YOUTUBE · {mediaYoutubeUrl ? 'CHOISIE AUTOMATIQUEMENT' : 'SOURCE MANUELLE'}</span><input value={mediaYoutubeUrl || youtubeSourceUrl} onChange={event => setYoutubeSourceUrl(event.target.value)} readOnly={Boolean(mediaYoutubeUrl)} placeholder="https://www.youtube.com/watch?v=…" /></label>
                 <label><span>DÉCALAGE DE SYNCHRO (S)</span><input type="number" step="0.1" value={overlayOffset} onChange={event => setOverlayOffset(event.target.value)} /></label>
                 <button className="secondary small" onClick={() => saveVideoOverlay(stepYoutubeUrl)} disabled={savingOverlay}>{savingOverlay ? 'Enregistrement…' : 'Enregistrer la configuration'}</button>
@@ -861,7 +861,7 @@ function App() {
             </>;
             }}</MediaWorkflow>
             </div>}
-          </div> : <div className="panel detail-empty"><div className="empty-graphic"><Film size={28} /></div><h2>Ta prochaine session commence ici.</h2><p>Importe le CSV MyChron du run pour commencer.</p><button className="primary" onClick={() => csvInput.current?.click()}><Upload size={15} /> Importer un CSV</button></div>}
+          </div> : <div className="panel detail-empty"><div className="empty-graphic"><Film size={28} /></div><h2>Ta prochaine session commence ici.</h2><p>Importe le dossier MyChron du run pour commencer.</p><button className="primary" onClick={() => csvInput.current?.click()}><Upload size={15} /> Importer un dossier</button></div>}
         </section>
         <footer className="page-footer"><span>GRIDLINE <i>·</i> SESSION CONTROL</span><span>VIDEO PIPELINE <b className="footer-on">● ONLINE</b></span></footer>
       </div> : activeView === 'settings' ? <SettingsPage onOpenGlobalLayout={() => void openGlobalLayoutPage()} /> : <GlobalOverlayLayoutPage

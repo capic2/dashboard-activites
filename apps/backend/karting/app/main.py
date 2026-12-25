@@ -16,7 +16,17 @@ from urllib.parse import urlencode
 from urllib.request import Request as URLRequest, urlopen
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from googleapiclient.errors import HttpError
@@ -129,29 +139,96 @@ def who_am_i(user: str = AuthUser):
 
 @app.post("/api/import/csv")
 async def import_csv(
-    file: UploadFile = File(...), _user: str = AuthUser, db: Session = Depends(get_db)
+    file: UploadFile | None = File(default=None),
+    files: list[UploadFile] | None = File(default=None),
+    relative_paths: list[str] | None = Form(default=None),
+    _user: str = AuthUser,
+    db: Session = Depends(get_db),
 ):
-    filename = Path(file.filename or "").name
-    if not filename or Path(filename).suffix.lower() != ".csv":
+    session_folder = ""
+    csv_file = file
+    csv_relative_path = ""
+    folder_files: list[tuple[UploadFile, str]] = []
+
+    if files:
+        if not relative_paths or len(files) != len(relative_paths):
+            raise HTTPException(status_code=400, detail="Dossier de session invalide")
+        for uploaded_file, relative_name in zip(files, relative_paths, strict=True):
+            if not relative_name or relative_name.startswith(("/", "\\")) or "\\" in relative_name:
+                raise HTTPException(status_code=400, detail="Chemin de fichier invalide")
+            relative = Path(relative_name)
+            if any(part in {"", ".", ".."} for part in relative.parts):
+                raise HTTPException(status_code=400, detail="Chemin de fichier invalide")
+            suffix = relative.suffix.lower()
+            if suffix not in {".csv", ".gpx", ".osv"}:
+                continue
+            folder_files.append((uploaded_file, relative.as_posix()))
+
+        csv_files = [
+            (uploaded_file, relative_name)
+            for uploaded_file, relative_name in folder_files
+            if Path(relative_name).suffix.lower() == ".csv"
+        ]
+        if len(csv_files) != 1:
+            raise HTTPException(
+                status_code=400, detail="Sélectionnez un dossier contenant un seul CSV MyChron"
+            )
+        csv_file, csv_relative_path = csv_files[0]
+        session_folder = ""
+    elif file:
+        csv_relative_path = Path(file.filename or "").name
+        csv_file = file
+
+    filename = Path(csv_relative_path or "").name
+    if not csv_file or not filename or Path(filename).suffix.lower() != ".csv":
         raise HTTPException(status_code=400, detail="Sélectionnez un fichier CSV MyChron")
-    content = await file.read(50 * 1024 * 1024 + 1)
-    if not content:
-        raise HTTPException(status_code=400, detail="Le fichier CSV est vide")
-    if len(content) > 50 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Le fichier CSV dépasse 50 Mo")
 
     session_id = str(uuid4())
-    stored_path = settings.import_root / f"{session_id}.csv"
-    stored_path.write_bytes(content)
+    stored_dir = settings.import_root / session_id
+    if folder_files:
+        total_size = 0
+        csv_path = ""
+        validated_files: list[tuple[str, bytes]] = []
+        for uploaded_file, relative_name in folder_files:
+            content = await uploaded_file.read(50 * 1024 * 1024 + 1)
+            total_size += len(content)
+            if total_size > 50 * 1024 * 1024:
+                raise HTTPException(status_code=413, detail="Le dossier de session dépasse 50 Mo")
+            if relative_name == csv_relative_path and not content:
+                raise HTTPException(status_code=400, detail="Le fichier CSV est vide")
+            destination = (stored_dir / relative_name).resolve()
+            if stored_dir.resolve() not in destination.parents:
+                raise HTTPException(status_code=400, detail="Chemin de fichier invalide")
+            validated_files.append((relative_name, content))
+
+        for relative_name, content in validated_files:
+            destination = stored_dir / relative_name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(content)
+            if relative_name == csv_relative_path:
+                csv_path = f"imports/{session_id}/{relative_name}"
+        csv_parent = Path(csv_relative_path).parent.as_posix()
+        session_folder = f"imports/{session_id}" + (f"/{csv_parent}" if csv_parent != "." else "")
+    else:
+        content = await csv_file.read(50 * 1024 * 1024 + 1)
+        if not content:
+            raise HTTPException(status_code=400, detail="Le fichier CSV est vide")
+        if len(content) > 50 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Le fichier CSV dépasse 50 Mo")
+        stored_dir.mkdir(parents=True, exist_ok=True)
+        destination = stored_dir / filename
+        destination.write_bytes(content)
+        csv_path = f"imports/{session_id}/{filename}"
+
     title = Path(filename).stem.strip() or "Run MyChron"
-    run_at, track, _ = mychron_metadata(f"imports/{session_id}.csv")
+    run_at, track, _ = mychron_metadata(csv_path)
     session = KartingSession(
         id=session_id,
         title=title[:255],
-        folder="",
+        folder=session_folder,
         run_at=run_at or datetime.now(timezone.utc).isoformat(),
         track=track,
-        csv_path=f"imports/{session_id}.csv",
+        csv_path=csv_path,
     )
     db.add(session)
     db.commit()
@@ -477,7 +554,11 @@ def delete_session(session_id: str, _user: str = AuthUser, db: Session = Depends
     if output_root not in output_dir.parents:
         raise HTTPException(status_code=400, detail="Dossier de rendu invalide")
     imported_csv = None
-    if session.csv_path == f"imports/{session.id}.csv":
+    imported_dir = (settings.import_root / session.id).resolve()
+    if session.csv_path and session.csv_path.startswith(f"imports/{session.id}/"):
+        if settings.import_root.resolve() not in imported_dir.parents:
+            raise HTTPException(status_code=400, detail="Fichier CSV importé invalide")
+    elif session.csv_path == f"imports/{session.id}.csv":
         imported_csv = (settings.import_root / f"{session.id}.csv").resolve()
         if settings.import_root.resolve() not in imported_csv.parents:
             raise HTTPException(status_code=400, detail="Fichier CSV importé invalide")
@@ -485,6 +566,8 @@ def delete_session(session_id: str, _user: str = AuthUser, db: Session = Depends
     db.delete(session)
     db.commit()
     shutil.rmtree(output_dir, ignore_errors=True)
+    if imported_dir.is_dir():
+        shutil.rmtree(imported_dir)
     if imported_csv:
         imported_csv.unlink(missing_ok=True)
     return Response(status_code=204)
@@ -493,12 +576,30 @@ def delete_session(session_id: str, _user: str = AuthUser, db: Session = Depends
 @app.get("/api/sessions/{session_id}/candidates")
 def source_candidates(session_id: str, _user: str = AuthUser, db: Session = Depends(get_db)):
     session = get_session(db, session_id)
-    folder = (settings.media_root / session.folder).resolve()
-    root = settings.media_root.resolve()
+    session_folder = session.folder or ""
+    if not session_folder:
+        session_sources = [
+            session.video_path,
+            *json.loads(session.osv_paths or "[]"),
+            session.csv_path,
+        ]
+        session_anchor = next(
+            (source for source in session_sources if source and not source.startswith("imports/")),
+            None,
+        )
+        if session_anchor:
+            session_folder = Path(session_anchor).parent.as_posix()
+
+    is_import_folder = session_folder.startswith("imports/")
+    root = (settings.import_root if is_import_folder else settings.media_root).resolve()
+    relative_folder = (
+        session_folder.removeprefix("imports/") if is_import_folder else session_folder
+    )
+    folder = (root / relative_folder).resolve()
     if folder != root and root not in folder.parents:
         raise HTTPException(status_code=400, detail="Dossier session invalide")
     result: dict[str, list[dict[str, str]]] = {"videos": [], "osvs": [], "csvs": [], "gpxs": []}
-    search_root = root if not session.folder else folder
+    search_root = folder if session_folder else root
     if search_root.is_dir():
         for current, dirs, files in os.walk(search_root, followlinks=False):
             dirs[:] = [name for name in dirs if not name.startswith(".")]
@@ -520,11 +621,18 @@ def source_candidates(session_id: str, _user: str = AuthUser, db: Session = Depe
                     )
                 )
                 if kind:
+                    if kind in {"gpxs", "osvs"} and not session_folder:
+                        continue
                     display_name = path.relative_to(search_root).as_posix()
-                    result[kind].append({"path": relative_path(path), "name": display_name})
+                    candidate_path = (
+                        f"imports/{path.resolve().relative_to(root).as_posix()}"
+                        if is_import_folder
+                        else relative_path(path)
+                    )
+                    result[kind].append({"path": candidate_path, "name": display_name})
     if session.csv_path and session.csv_path.startswith("imports/"):
         imported_csv = resolve_media_path(session.csv_path)
-        if imported_csv:
+        if imported_csv and not any(item["path"] == session.csv_path for item in result["csvs"]):
             result["csvs"].insert(0, {"path": session.csv_path, "name": imported_csv.name})
     return result
 

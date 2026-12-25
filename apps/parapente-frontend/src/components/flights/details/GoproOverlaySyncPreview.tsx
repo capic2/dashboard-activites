@@ -33,7 +33,11 @@ interface YoutubePlayer {
   destroy: () => void;
   getCurrentTime: () => number;
   getDuration: () => number;
+<<<<<<< HEAD
   getPlayerState?: () => number;
+=======
+  getPlayerState: () => number;
+>>>>>>> decd0cef (refactor(overlay-layout): share media playback view)
   playVideo: () => void;
   pauseVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
@@ -482,8 +486,12 @@ export function GoproOverlaySyncPreview({
     const frame = { current: 0 };
     const update = () => {
       setVideoTime(youtubeRef.current?.getCurrentTime() ?? 0);
+<<<<<<< HEAD
       const youtubeState = youtubeRef.current?.getPlayerState?.();
       setYoutubePlaying(youtubeState === 1 || youtubeState === 3);
+=======
+      setYoutubePlaying(youtubeRef.current?.getPlayerState() === 1);
+>>>>>>> decd0cef (refactor(overlay-layout): share media playback view)
       const duration = youtubeRef.current?.getDuration() ?? 0;
       if (duration > 0) setYoutubeDuration(duration);
       frame.current = requestAnimationFrame(update);

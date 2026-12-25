@@ -8,7 +8,7 @@ import type { OverlayLayoutSize } from '../../layout/geometry';
 import {
   MediaPlaybackReader,
   type MediaPlaybackSource,
-} from '@dashboard-activites/telemetry-sync/react';
+} from './MediaPlaybackReader';
 
 export type TelemetryReaderMedia = MediaPlaybackSource;
 

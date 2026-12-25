@@ -7,10 +7,10 @@ import {
 import { SynchronizedYoutubePip } from '@dashboard-activites/overlay-layout/video';
 import {
   getPromotedMainMediaStyle,
+  MediaPlaybackReader,
   OverlayLayoutReader,
   type OverlayMetricValue,
 } from '@dashboard-activites/overlay-layout/reader';
-import { MediaPlaybackReader } from '@dashboard-activites/telemetry-sync/react';
 import {
   telemetryRecordAtTimestamp,
   telemetryTimestampAtVideoTime,

@@ -20,8 +20,10 @@ function authHeaders() {
 }
 
 test.describe('API Health & Schema Validation', () => {
-  test('GET /api/health should return 200', async ({ request }) => {
-    const response = await request.get(`${API_BASE}/health`);
+  test('GET /health should return 200', async ({ request }) => {
+    const response = await request.get(
+      `http://localhost:${process.env.E2E_API_PORT || '8001'}/health`
+    );
     expect(response.status()).toBe(200);
   });
 

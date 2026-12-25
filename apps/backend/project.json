@@ -15,6 +15,9 @@
         "development": {
           "command": "command -v ../../.venv/bin/uvicorn >/dev/null 2>&1 && UVICORN=../../.venv/bin/uvicorn || UVICORN=uvicorn; $UVICORN dashboard_api:app --reload --host 0.0.0.0 --port ${E2E_API_PORT:-8000}"
         },
+        "e2e": {
+          "command": "command -v ../../.venv/bin/uvicorn >/dev/null 2>&1 && UVICORN=../../.venv/bin/uvicorn || UVICORN=uvicorn; $UVICORN main:app --host 0.0.0.0 --port ${E2E_API_PORT:-8000}"
+        },
         "production": {
           "command": "command -v ../../.venv/bin/uvicorn >/dev/null 2>&1 && UVICORN=../../.venv/bin/uvicorn || UVICORN=uvicorn; $UVICORN dashboard_api:app --host 0.0.0.0 --port 8000 --workers 4"
         }

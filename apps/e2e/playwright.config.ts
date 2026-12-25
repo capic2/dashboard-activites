@@ -71,6 +71,7 @@ export default defineConfig({
         ENVIRONMENT: 'test',
         TESTING: 'false',
         BACKEND_DATABASE_URL: absoluteDbUrl,
+        KARTING_OUTPUT_ROOT: path.join(e2eRuntimeDir, 'outputs'),
         BACKEND_LOG_FILE: path.join(e2eRuntimeDir, 'dashboard.log'),
         BACKEND_VERSION_STATE_FILE: path.join(e2eRuntimeDir, 'version_state.json'),
         BACKEND_WEATHERAPI_KEY: process.env.BACKEND_WEATHERAPI_KEY || 'test_key',

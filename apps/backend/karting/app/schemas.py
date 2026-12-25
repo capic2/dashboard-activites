@@ -12,8 +12,9 @@ class LoginRequest(BaseModel):
 
 class SourceUpdate(BaseModel):
     video_path: str | None = None
-    osv_paths: list[str] = Field(default_factory=list)
+    osv_paths: list[str] | None = None
     csv_path: str | None = None
+    gpx_path: str | None = None
 
 
 class SessionDetailsUpdate(BaseModel):

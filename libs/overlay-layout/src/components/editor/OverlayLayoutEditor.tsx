@@ -63,29 +63,29 @@ import {
   type FlightTelemetryTextLayout,
   type TelemetryAlignmentDirection,
   type TelemetryWidgetVariant,
-} from './telemetryLayout';
-import { TelemetryLayoutIcon } from './TelemetryLayoutIcon';
+} from '../../telemetry/layout';
+import { TelemetryLayoutIcon } from '../telemetry/TelemetryLayoutIcon';
 import {
   getForceRoseAccessibleLabel,
   TelemetrySpeedometer,
-} from './TelemetrySpeedometer';
+} from '../telemetry/TelemetrySpeedometer';
 import {
   METRIC_KEYS as METRICS,
   METRIC_LABELS,
   formatTelemetryValue,
   getTelemetryMetricValue,
   type MetricKey as Metric,
-} from './telemetryMetrics';
+} from '../../telemetry/metrics';
 
 import type {
   OverlayLayoutEditorServices,
   OverlayLayoutEditorTelemetryData,
-} from './editor/types';
+} from './types';
 export type {
   OverlayLayoutEditorServices,
   OverlayLayoutEditorTelemetryData,
   OverlayLayoutEditorTelemetryPoint,
-} from './editor/types';
+} from './types';
 import {
   clamp,
   compressBackgroundImage,
@@ -100,7 +100,7 @@ import {
   MIN_ITEM_WIDTH,
   SNAP_THRESHOLD,
   type DragMode,
-} from './editor/helpers';
+} from './helpers';
 
 export function OverlayLayoutEditor({
   flightId,
@@ -427,16 +427,18 @@ export function OverlayLayoutEditor({
       return;
     }
     const invalidName = layout.find(
-      (item) => item.name !== undefined && item.name.length > 100
+      (item) => typeof item.name === 'string' && item.name.length > 100
     );
     const invalidGroupName = layout.find(
       (item) =>
-        (item.groupName !== undefined && item.groupName.length > 100) ||
-        (item.parentGroupName !== undefined &&
+        (typeof item.groupName === 'string' && item.groupName.length > 100) ||
+        (typeof item.parentGroupName === 'string' &&
           item.parentGroupName.length > 100)
     );
     const emptyText = layout.find(
-      (item) => item.type === 'text' && item.content.trim().length === 0
+      (item) =>
+        item.type === 'text' &&
+        (typeof item.content !== 'string' || item.content.trim().length === 0)
     );
     let xmlLength: number;
     try {
@@ -518,6 +520,7 @@ export function OverlayLayoutEditor({
     const id = `field-${Date.now()}-${widgetIdCounter.current++}`;
     const metric =
       services.metricOptions?.find((candidate) =>
+        candidate.id !== 'g_force' &&
         layout.every(
           (widget) => widget.type !== 'widget' || widget.metric !== candidate.id
         )
@@ -734,12 +737,15 @@ export function OverlayLayoutEditor({
   );
 
   const beginDrag = (
-    event: PointerEvent,
+    event: PointerEvent<HTMLElement>,
     item: FlightTelemetryLayoutItem,
     mode: DragMode
   ) => {
     event.preventDefault();
     event.stopPropagation();
+    if (mode === 'move') {
+      event.currentTarget.focus({ preventScroll: true });
+    }
     if (event.shiftKey || event.metaKey || event.ctrlKey) {
       setSelectedIds((current) =>
         current.includes(item.id)
@@ -1713,6 +1719,9 @@ export function OverlayLayoutEditor({
                       valuePrefix: item.valuePrefix,
                       variant: item.variant,
                       color: item.color ?? '#ffffff',
+                      accelerationX: previewPoint?.acceleration_x_g,
+                      accelerationY: previewPoint?.acceleration_y_g,
+                      accelerationZ: previewPoint?.acceleration_z_g,
                     }) ?? (
                       <TelemetrySpeedometer
                         metric={item.metric as Metric}
@@ -1802,9 +1811,17 @@ export function OverlayLayoutEditor({
                           ArrowDown: [0, stepY],
                         }[event.key];
                         if (!movement) return;
+                        const selectedItem = layout.find((candidate) =>
+                          selectedIds.includes(candidate.id)
+                        );
+                        if (!selectedItem) return;
                         event.preventDefault();
                         event.stopPropagation();
-                        moveWithKeyboard(item, movement[0], movement[1]);
+                        moveWithKeyboard(
+                          selectedItem,
+                          movement[0],
+                          movement[1]
+                        );
                       }}
                       onClick={(event) => {
                         if (event.shiftKey || event.metaKey || event.ctrlKey)
@@ -2421,10 +2438,21 @@ export function OverlayLayoutEditor({
                           })
                         }
                       >
-                        {(services.metricOptions ?? METRICS.map((metric) => ({
-                          id: metric,
-                          label: t(`flights.${METRIC_LABELS[metric]}`),
-                        }))).map((metric) => (
+                        {(services.metricOptions ??
+                          METRICS.map((metric) => ({
+                            id: metric,
+                            label: t(`flights.${METRIC_LABELS[metric]}`),
+                          })))
+                          .filter((metric) => {
+                            if (selected.variant === 'force_rose') {
+                              return metric.id === 'g_force';
+                            }
+                            return (
+                              metric.id !== 'g_force' ||
+                              metric.id === selected.metric
+                            );
+                          })
+                          .map((metric) => (
                           <option key={metric.id} value={metric.id}>
                             {metric.label}
                           </option>
@@ -2460,19 +2488,22 @@ export function OverlayLayoutEditor({
                       <select
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
                         value={selected.variant ?? 'value'}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          const variant = event.target
+                            .value as TelemetryWidgetVariant;
                           updateItem(selected.id, {
-                            variant: event.target
-                              .value as TelemetryWidgetVariant,
-                            ...(event.target.value === 'force_rose'
+                            variant,
+                            ...(variant === 'force_rose'
                               ? {
                                   metric: 'g_force' as const,
                                   clickAction: 'none' as const,
                                   longPressAction: 'none' as const,
                                 }
-                              : {}),
-                          })
-                        }
+                              : selected.metric === 'g_force'
+                                ? { metric: 'speed' as const }
+                                : {}),
+                          });
+                        }}
                       >
                         {(
                           [

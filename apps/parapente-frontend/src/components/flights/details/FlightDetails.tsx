@@ -15,6 +15,7 @@ import type { FlightVideoMarker } from '@dashboard-parapente/shared-types';
 import type { GoproOverlayJob } from '@dashboard-parapente/shared-types';
 import type { YoutubeVideoAssociation } from '@dashboard-parapente/shared-types';
 import { ChevronDown, Edit3, FileUp, Images, Play, Wand2 } from 'lucide-react';
+import { tv } from 'tailwind-variants';
 import {
   useUpdateFlight,
   useUploadGPXToFlight,
@@ -28,6 +29,22 @@ import {
   useYoutubeUpload,
   useYoutubeVideoAssociations,
 } from '../../../hooks/flights/useYoutubeUpload';
+
+const flightSectionChevronStyles = tv({
+  base: 'size-5 shrink-0 transition-transform duration-200',
+  variants: {
+    section: {
+      overlay: 'text-cyan-700 dark:text-cyan-300',
+      replay: 'text-slate-500 dark:text-slate-400',
+    },
+    expanded: { true: 'rotate-180', false: '' },
+  },
+});
+
+const flightDetailsTabListStyles = tv({
+  base: 'mb-4',
+  variants: { generationLogs: { true: 'grid-cols-3', false: 'grid-cols-2' } },
+});
 import {
   useFlightOverlayLayer,
   useGoproOverlayJobStream,
@@ -803,7 +820,10 @@ export function FlightDetails({
         </span>
         <ChevronDown
           aria-hidden="true"
-          className={`size-5 shrink-0 text-cyan-700 transition-transform duration-200 dark:text-cyan-300 ${isOverlayWorkspaceExpanded ? 'rotate-180' : ''}`}
+          className={flightSectionChevronStyles({
+            section: 'overlay',
+            expanded: isOverlayWorkspaceExpanded,
+          })}
         />
       </button>
       {isOverlayWorkspaceExpanded && (
@@ -919,7 +939,10 @@ export function FlightDetails({
             </span>
             <ChevronDown
               aria-hidden="true"
-              className={`size-5 shrink-0 text-slate-500 transition-transform duration-200 dark:text-slate-400 ${isReplayExpanded ? 'rotate-180' : ''}`}
+              className={flightSectionChevronStyles({
+                section: 'replay',
+                expanded: isReplayExpanded,
+              })}
             />
           </button>
           {isReplayExpanded && (
@@ -1117,7 +1140,9 @@ export function FlightDetails({
         >
           <TabList
             aria-label={t('flights.detailsSections')}
-            className={`mb-4 ${hasGenerationLogs ? 'grid-cols-3' : 'grid-cols-2'}`}
+            className={flightDetailsTabListStyles({
+              generationLogs: hasGenerationLogs,
+            })}
           >
             <Tab id="infos" className="rounded-md px-3 py-2 text-sm">
               {t('flights.infoTab')}

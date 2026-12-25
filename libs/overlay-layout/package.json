@@ -9,34 +9,43 @@
       "import": "./src/index.ts"
     },
     "./telemetry-layout": {
-      "types": "./src/telemetryLayout.ts",
-      "import": "./src/telemetryLayout.ts"
+      "types": "./src/telemetry/layout.ts",
+      "import": "./src/telemetry/layout.ts"
     },
     "./layout-geometry": {
-      "types": "./src/layoutGeometry.ts",
-      "import": "./src/layoutGeometry.ts"
+      "types": "./src/layout/geometry.ts",
+      "import": "./src/layout/geometry.ts"
     },
     "./telemetry-metrics": {
-      "types": "./src/telemetryMetrics.ts",
-      "import": "./src/telemetryMetrics.ts"
+      "types": "./src/telemetry/metrics.ts",
+      "import": "./src/telemetry/metrics.ts"
     },
     "./telemetry-icon": {
-      "types": "./src/TelemetryLayoutIcon.tsx",
-      "import": "./src/TelemetryLayoutIcon.tsx"
+      "types": "./src/components/telemetry/TelemetryLayoutIcon.tsx",
+      "import": "./src/components/telemetry/TelemetryLayoutIcon.tsx"
     },
     "./telemetry-speedometer": {
-      "types": "./src/TelemetrySpeedometer.tsx",
-      "import": "./src/TelemetrySpeedometer.tsx"
+      "types": "./src/components/telemetry/TelemetrySpeedometer.tsx",
+      "import": "./src/components/telemetry/TelemetrySpeedometer.tsx"
     },
     "./reader": {
-      "types": "./src/OverlayLayoutReader.tsx",
-      "import": "./src/OverlayLayoutReader.tsx"
+      "types": "./src/components/reader/OverlayLayoutReader.tsx",
+      "import": "./src/components/reader/OverlayLayoutReader.tsx"
+    },
+    "./telemetry-reader": {
+      "types": "./src/components/reader/TelemetryReader.tsx",
+      "import": "./src/components/reader/TelemetryReader.tsx"
+    },
+    "./telemetry-calibration": {
+      "types": "./src/components/reader/TelemetryCalibrationPanel.tsx",
+      "import": "./src/components/reader/TelemetryCalibrationPanel.tsx"
     }
   },
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
     "@dashboard-parapente/design-system": "workspace:*",
+    "@dashboard-activites/telemetry-sync": "workspace:*",
     "lucide-react": "catalog:",
     "react-aria-components": "catalog:"
   },

@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { tv } from 'tailwind-variants';
 import type { TFunction } from 'i18next';
 import { parseApiUtcDate } from '../lib/date';
 import { Checkbox, Input, TextField } from 'react-aria-components';
@@ -33,6 +34,11 @@ import {
   useDeleteCacheKey,
 } from '../hooks/admin/useCache';
 import type { CacheKeyInfo } from '../hooks/admin/useCache';
+
+const cacheGroupChevronStyles = tv({
+  base: 'text-gray-400 dark:text-gray-400 transition-transform',
+  variants: { expanded: { true: 'rotate-90', false: '' } },
+});
 import { useIntervalsStatus } from '../hooks/admin/useIntervalsStatus';
 import { useDeploymentDrainStatus } from '../hooks/admin/useDeploymentDrainStatus';
 import { VideoExportJobsPanel } from '../components/flights/video-export/VideoExportJobsPanel';
@@ -1138,9 +1144,7 @@ function GroupSection({
           variant="ghost"
           className="flex-1 flex items-center gap-3 min-w-0 justify-start"
         >
-          <span
-            className={`text-gray-400 dark:text-gray-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
-          >
+          <span className={cacheGroupChevronStyles({ expanded: isExpanded })}>
             &#9654;
           </span>
           <span className="font-mono text-sm font-medium text-gray-800 dark:text-gray-200">

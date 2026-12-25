@@ -14,6 +14,7 @@ import {
   Popover,
 } from 'react-aria-components';
 import { MonitorCog, Moon, Sun } from 'lucide-react';
+import { tv } from 'tailwind-variants';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { useAuthStore } from '../../stores/authStore';
 import { useThemeStore, type ThemePreference } from '../../stores/themeStore';
@@ -33,6 +34,17 @@ const themeIcons = {
 };
 
 const themeOptions: ThemePreference[] = ['light', 'dark', 'auto'];
+
+const themeMenuItemStyles = tv({
+  base: 'w-full rounded-md px-3 py-2 text-sm transition-all min-h-10 flex items-center justify-between cursor-pointer',
+  variants: {
+    selected: {
+      true: 'bg-sky-600 text-white',
+      false:
+        'text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700',
+    },
+  },
+});
 
 export default function Header() {
   const { t } = useTranslation();
@@ -137,11 +149,7 @@ export default function Header() {
                   <MenuItem
                     key={theme}
                     onAction={() => handleThemeSelect(theme)}
-                    className={`w-full rounded-md px-3 py-2 text-sm transition-all min-h-10 flex items-center justify-between cursor-pointer ${
-                      isActive
-                        ? 'bg-sky-600 text-white'
-                        : 'text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
-                    }`}
+                    className={themeMenuItemStyles({ selected: isActive })}
                   >
                     <span className="flex items-center gap-2">
                       <ThemeIcon className="h-4 w-4" aria-hidden="true" />
@@ -196,11 +204,7 @@ export default function Header() {
                   <MenuItem
                     key={theme}
                     onAction={() => handleThemeSelect(theme)}
-                    className={`w-full rounded-md px-3 py-2 text-sm transition-all min-h-10 flex items-center justify-between cursor-pointer ${
-                      isActive
-                        ? 'bg-sky-600 text-white'
-                        : 'text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
-                    }`}
+                    className={themeMenuItemStyles({ selected: isActive })}
                   >
                     <span className="flex items-center gap-2">
                       <ThemeIcon className="h-4 w-4" aria-hidden="true" />

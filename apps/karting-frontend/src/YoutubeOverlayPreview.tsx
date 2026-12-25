@@ -9,6 +9,10 @@ import {
 } from '@dashboard-activites/overlay-layout';
 import type { YoutubeIframePlayer } from '@dashboard-activites/overlay-layout';
 import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout/reader';
+import {
+  telemetryRecordAtTimestamp,
+  telemetryTimestampAtVideoTime,
+} from '@dashboard-activites/telemetry-sync';
 import type {
   FlightTelemetryIconLayout,
   FlightTelemetryLayoutItem,
@@ -168,7 +172,37 @@ export const OVERLAY_METRICS = [
     factor: 1,
     unit: 'bpm',
   },
+  {
+    id: 'g_force',
+    label: 'Force G',
+    keys: ['g force'],
+    factor: 1,
+    unit: 'G',
+    max: 3,
+  },
 ] as const;
+
+export function formatKartingTelemetryValue(
+  metricId: string,
+  raw: number | string
+) {
+  if (metricId !== 'lap_time') return String(raw);
+  if (typeof raw === 'string' && raw.includes(':')) return raw;
+
+  const seconds =
+    typeof raw === 'number'
+      ? raw
+      : /^\d+(?:[.,]\d+)?$/u.test(raw.trim())
+        ? Number(raw.trim().replace(',', '.'))
+        : Number.NaN;
+  if (!Number.isFinite(seconds) || seconds < 0) return String(raw);
+
+  const totalMilliseconds = Math.round(seconds * 1000);
+  const minutes = Math.floor(totalMilliseconds / 60_000);
+  const wholeSeconds = Math.floor(totalMilliseconds / 1000) % 60;
+  const milliseconds = totalMilliseconds % 1000;
+  return `${String(minutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}.${String(milliseconds).padStart(3, '0')}`;
+}
 
 function videoId(url: string): string | null {
   try {
@@ -218,44 +252,15 @@ function interpolateValues(
     return Number.isFinite(time) ? [{ time, values: point.values }] : [];
   });
   if (!samples.length) return {} as Record<string, number | string>;
-  const target = samples[0].time + (videoSeconds - offsetSeconds) * 1000;
-  if (target < samples[0].time || target > samples[samples.length - 1].time)
-    return {};
-  let low = 0;
-  let high = samples.length - 1;
-  while (low < high) {
-    const middle = Math.floor((low + high) / 2);
-    if (samples[middle].time < target) low = middle + 1;
-    else high = middle;
-  }
-  const after = samples[low];
-  const before = samples[Math.max(0, low - 1)];
-  if (before === after || after.time === before.time) return after.values;
-  const ratio = Math.max(
-    0,
-    Math.min(1, (target - before.time) / (after.time - before.time))
+  const target = telemetryTimestampAtVideoTime(
+    samples[0].time,
+    videoSeconds,
+    offsetSeconds
   );
-  const values: Record<string, number | string> = {};
-  const keys = new Set([
-    ...Object.keys(before.values),
-    ...Object.keys(after.values),
-  ]);
-  for (const key of keys) {
-    const first = before.values[key];
-    const second = after.values[key];
-    if (
-      typeof first === 'number' &&
-      typeof second === 'number' &&
-      Number.isFinite(first) &&
-      Number.isFinite(second)
-    ) {
-      values[key] = first + (second - first) * ratio;
-    } else {
-      values[key] =
-        ratio < 0.5 ? (first ?? second ?? '') : (second ?? first ?? '');
-    }
-  }
-  return values;
+  return telemetryRecordAtTimestamp(
+    samples.map(({ time, values }) => ({ timestamp: time, values })),
+    target
+  );
 }
 
 export function normalizedMetricValue(
@@ -266,6 +271,30 @@ export function normalizedMetricValue(
   if (!metric) return { value: null, label: metricId };
   const normalize = (name: string) =>
     name.toLowerCase().replace(/[_-]/g, ' ').replace(/\s+/g, ' ').trim();
+  const acceleration = (axis: 'x' | 'y' | 'z') =>
+    getAccelerationAxisValue(values, axis);
+  const accelerationX = acceleration('x');
+  const accelerationY = acceleration('y');
+  const accelerationZ = acceleration('z');
+  if (metricId === 'g_force') {
+    const hasPlanarAxes = accelerationX !== null && accelerationY !== null;
+    const magnitude = hasPlanarAxes
+      ? Math.hypot(accelerationX, accelerationY)
+      : null;
+    return {
+      value: magnitude,
+      displayValue:
+        magnitude === null
+          ? '—'
+          : magnitude.toLocaleString('fr-FR', { maximumFractionDigits: 1 }),
+      label: metric.label,
+      unit: metric.unit,
+      maximum: 'max' in metric ? metric.max : undefined,
+      accelerationX,
+      accelerationY,
+      accelerationZ,
+    };
+  }
   const metricKeys = new Set<string>(metric.keys.map(normalize));
   const key = Object.keys(values).find(
     (name) => metricKeys.has(normalize(name)) && values[name] !== ''
@@ -276,6 +305,9 @@ export function normalizedMetricValue(
       label: metric.label,
       unit: metric.unit,
       maximum: 'max' in metric ? metric.max : undefined,
+      accelerationX,
+      accelerationY,
+      accelerationZ,
     };
   const raw = values[key];
   const isKartingSpeed =
@@ -289,12 +321,32 @@ export function normalizedMetricValue(
     value,
     displayValue:
       typeof raw === 'number'
-        ? (raw * factor).toLocaleString('fr-FR', { maximumFractionDigits: 0 })
-        : String(raw),
+        ? metricId === 'lap_time'
+          ? formatKartingTelemetryValue(metricId, raw)
+          : (raw * factor).toLocaleString('fr-FR', { maximumFractionDigits: 0 })
+        : formatKartingTelemetryValue(metricId, raw),
     label: metric.label,
     unit: metric.unit,
     maximum: 'max' in metric ? metric.max : undefined,
+    accelerationX,
+    accelerationY,
+    accelerationZ,
   };
+}
+
+export function getAccelerationAxisValue(
+  values: Record<string, number | string>,
+  axis: 'x' | 'y' | 'z'
+): number | null {
+  const normalize = (name: string) =>
+    name.toLowerCase().replace(/[_-]/g, ' ').replace(/\s+/g, ' ').trim();
+  const aliases = new Set([axis, `acceleration ${axis}`, `accel ${axis}`]);
+  const key = Object.keys(values).find((name) => aliases.has(normalize(name)));
+  const raw = key ? values[key] : undefined;
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+  if (typeof raw !== 'string' || raw.trim() === '') return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function normalizedVariant(
@@ -498,9 +550,7 @@ export function YoutubeOverlayPreview({
   const stopDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (drag.current?.pointerId === event.pointerId) drag.current = null;
   };
-  const resolveYoutubePipVideo = (
-    item: { source?: string | null }
-  ) => {
+  const resolveYoutubePipVideo = (item: { source?: string | null }) => {
     const roleMatch = /^(file|youtube):role:(.+)$/u.exec(item.source ?? '');
     const role = roleMatch?.[2];
     const mainYoutubeId = videoId(sessionYoutubeSourceUrl ?? url ?? '');
@@ -799,13 +849,10 @@ export function YoutubeOverlayPreview({
               {
                 action: 'switch_video',
                 label: 'Basculer la vidéo principale',
-                canActivate: (item) =>
-                  Boolean(resolveYoutubePipVideo(item)),
+                canActivate: (item) => Boolean(resolveYoutubePipVideo(item)),
               },
             ]}
-            onPromotedPipChange={(item) =>
-              setActivePipId(item?.id ?? null)
-            }
+            onPromotedPipChange={(item) => setActivePipId(item?.id ?? null)}
           />
         )}
       </div>

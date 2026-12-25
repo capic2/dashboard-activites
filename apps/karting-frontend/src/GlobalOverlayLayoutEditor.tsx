@@ -18,6 +18,7 @@ import type {
 } from './api';
 import { api } from './api';
 import {
+  getAccelerationAxisValue,
   normalizedMetricValue,
   OVERLAY_METRICS,
 } from './YoutubeOverlayPreview';
@@ -111,6 +112,22 @@ function isUnresolvedLegacyPipSource(
   return !videoRole(media?.name ?? value);
 }
 
+function usesLegacyVideoIdentifier(source: string | null | undefined): boolean {
+  if (!source) return false;
+  return (
+    ![
+      'file:face',
+      'youtube:face',
+      'file:pilote',
+      'youtube:pilote',
+      'file:vol',
+      'youtube:vol',
+    ].includes(source) &&
+    !source.startsWith('file:role:') &&
+    !source.startsWith('youtube:role:')
+  );
+}
+
 function normalizedVariant(
   metric: string,
   variant: OverlayMetricWidget['variant']
@@ -127,7 +144,8 @@ function metricMaximum(metricId: string) {
 
 function toEditorLayout(
   layout: OverlayWidget[],
-  mediaVideos: MediaVideo[]
+  mediaVideos: MediaVideo[],
+  mediaReady: boolean
 ): FlightTelemetryLayoutItem[] {
   return layout.map((widget) => {
     const { x, y, width, height } = resolveOverlayLayoutGeometry(widget);
@@ -174,10 +192,13 @@ function toEditorLayout(
           FlightTelemetryLayoutItem,
           { type: 'pip' }
         >['action'],
-        source: genericPipVideoSource(
-          widget.source ?? 'file:role:arriere',
-          mediaVideos
-        ),
+        source:
+          !mediaReady && usesLegacyVideoIdentifier(widget.source)
+            ? (widget.source as TelemetryPipVideoSource)
+            : genericPipVideoSource(
+                widget.source ?? 'file:role:arriere',
+                mediaVideos
+              ),
         applyOffset: widget.apply_offset,
       };
     return {
@@ -279,6 +300,9 @@ function toTelemetryData(
       lon: point.longitude ?? 0,
       elevation: point.elevation ?? 0,
       segment: 0,
+      acceleration_x_g: getAccelerationAxisValue(point.values, 'x'),
+      acceleration_y_g: getAccelerationAxisValue(point.values, 'y'),
+      acceleration_z_g: getAccelerationAxisValue(point.values, 'z'),
       values: point.values,
     })),
     source: 'gpx',
@@ -377,9 +401,19 @@ export function GlobalOverlayLayoutEditor({
   );
   const [mediaRetry, setMediaRetry] = useState(0);
   const editorLayout = useMemo(
-    () => toEditorLayout(layout, mediaVideos),
-    [layout, mediaVideos]
+    () => toEditorLayout(layout, mediaVideos, mediaStatus === 'ready'),
+    [layout, mediaStatus, mediaVideos]
   );
+  const requiresMediaResolution = useMemo(
+    () =>
+      layout.some(
+        (widget) =>
+          widget.type === 'pip' && usesLegacyVideoIdentifier(widget.source)
+      ),
+    [layout]
+  );
+  const canEditLayout =
+    mediaStatus !== 'loading' || !requiresMediaResolution || mediaRetry > 0;
   const telemetryData = useMemo(
     () => toTelemetryData(telemetryPoints),
     [telemetryPoints]
@@ -477,12 +511,16 @@ export function GlobalOverlayLayoutEditor({
         </p>
         {mediaStatus === 'loading' && (
           <output className="basis-full text-xs text-[#92988c]">
-            Chargement des sources vidéo…
+            {requiresMediaResolution
+              ? 'Chargement des sources vidéo nécessaires au PiP…'
+              : 'Chargement des sources vidéo…'}
           </output>
         )}
         {mediaStatus === 'error' && (
           <p role="alert" className="basis-full text-xs text-rose-300">
-            Sources vidéo indisponibles. L’enregistrement est désactivé.{' '}
+            {requiresMediaResolution
+              ? 'Sources vidéo indisponibles. Remplace ou supprime tout ancien PiP avant d’enregistrer.'
+              : 'Sources vidéo indisponibles. Les sources personnalisées ne sont pas proposées.'}{' '}
             <button
               className="underline"
               onClick={() => {
@@ -495,7 +533,7 @@ export function GlobalOverlayLayoutEditor({
           </p>
         )}
       </header>
-      {mediaStatus === 'ready' && <OverlayLayoutEditor
+      {canEditLayout ? <OverlayLayoutEditor
         services={{
           showBackgroundImageControls: false,
           showFieldAppearanceControls: false,
@@ -519,21 +557,22 @@ export function GlobalOverlayLayoutEditor({
           telemetryData,
           saveLayout: {
             isPending: saving,
-            isDisabled: mediaStatus !== 'ready',
+            isDisabled: false,
             mutateAsync: async ({ layout: nextLayout }) => {
-              if (mediaStatus !== 'ready') {
-                throw new Error('Les sources vidéo ne sont pas encore chargées');
-              }
               const unresolvedPips = [
                 ...layout.filter(
                   (widget) =>
                     widget.type === 'pip' &&
-                    isUnresolvedLegacyPipSource(widget.source, mediaVideos)
+                    (isUnresolvedLegacyPipSource(widget.source, mediaVideos) ||
+                      (mediaStatus !== 'ready' &&
+                        usesLegacyVideoIdentifier(widget.source)))
                 ),
                 ...nextLayout.filter(
                   (item) =>
                     item.type === 'pip' &&
-                    isUnresolvedLegacyPipSource(item.source, mediaVideos)
+                    (isUnresolvedLegacyPipSource(item.source, mediaVideos) ||
+                      (mediaStatus !== 'ready' &&
+                        usesLegacyVideoIdentifier(item.source)))
                 ),
               ];
               const unresolvedPip = unresolvedPips.find((widget) => {
@@ -545,9 +584,18 @@ export function GlobalOverlayLayoutEditor({
                   nextPip.source ?? 'file:role:arriere',
                   mediaVideos
                 );
+                if (
+                  mediaStatus !== 'ready' &&
+                  widget.type === 'pip' &&
+                  usesLegacyVideoIdentifier(widget.source)
+                ) {
+                  return acknowledgedPipSources.get(widget.id) !== nextSource;
+                }
                 return (
-                  nextSource === 'file:role:arriere' ||
-                  nextSource === 'youtube:role:arriere'
+                  widget.type === 'pip' &&
+                  (isUnresolvedLegacyPipSource(widget.source, mediaVideos) ||
+                    (mediaStatus !== 'ready' &&
+                      usesLegacyVideoIdentifier(widget.source)))
                 ) && acknowledgedPipSources.get(widget.id) !== nextSource;
               });
               if (unresolvedPip) {
@@ -598,6 +646,9 @@ export function GlobalOverlayLayoutEditor({
             valuePrefix,
             variant,
             color,
+            accelerationX,
+            accelerationY,
+            accelerationZ,
           }) => {
             const resolvedVariant = normalizedVariant(
               metric,
@@ -649,13 +700,20 @@ export function GlobalOverlayLayoutEditor({
                     valuePrefix={valuePrefix}
                     variant={resolvedVariant}
                     maximum={metricMaximum(metric)}
+                    accelerationX={accelerationX}
+                    accelerationY={accelerationY}
+                    accelerationZ={accelerationZ}
                   />
                 </div>
               </div>
             );
           },
         }}
-      />}
+      /> : (
+        <p role="status" className="text-sm text-[#92988c]">
+          L’éditeur attend les informations de la médiathèque pour préserver la source du PiP existant.
+        </p>
+      )}
     </div>
   );
 }

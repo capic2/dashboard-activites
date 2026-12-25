@@ -38,7 +38,7 @@ import {
   type FlightTelemetryPipLayout,
   type TelemetryPipVideoRole,
 } from './flightTelemetryLayout';
-import { sourceTimeAtPreviewTime } from './GoproOverlaySyncPreview';
+import { sourceTimeAtPreviewTime } from '@dashboard-activites/telemetry-sync';
 import { getYoutubeVideoId } from '../../../lib/youtube';
 import {
   useUploadYoutubeDownloadCookies,
@@ -410,6 +410,10 @@ export function FlightTelemetryInteractivePreview({
       ? pip
       : Object.assign({}, pip, { youtubeUrl: undefined })
   );
+  const sourceVideoTimeAtPlayerTime = (playerTime: number) =>
+    youtubeUrl || isExplicitFileMain
+      ? playerTime
+      : sourceTimeAtPreviewTime(playerTime, previewSegments);
   const pipOffsetSeconds = calibrationOffsetSeconds;
   const hasYoutubeCarousel = youtubeMainUrls.length > 1;
   useEffect(() => {
@@ -806,7 +810,8 @@ export function FlightTelemetryInteractivePreview({
                 syncOffsetSeconds={calibrationOffsetSeconds}
                 pipOffsetSeconds={pipOffsetSeconds}
                 getFlightTime={(cameraTime) =>
-                  cameraTime - calibrationOffsetSeconds
+                  sourceVideoTimeAtPlayerTime(cameraTime) -
+                  calibrationOffsetSeconds
                 }
                 cameraLabel={
                   mainVideoSource === 'auto'
@@ -824,11 +829,7 @@ export function FlightTelemetryInteractivePreview({
                   } else {
                     onCurrentYoutubePositionChange?.(null);
                   }
-                  setCameraTime(
-                    youtubeUrl || isExplicitFileMain
-                      ? cameraTime
-                      : sourceTimeAtPreviewTime(cameraTime, previewSegments)
-                  );
+                  setCameraTime(sourceVideoTimeAtPlayerTime(cameraTime));
                 }}
                 overlayContent={
                   isMainSourceUnavailable ? (

@@ -6,7 +6,7 @@ import type {
   TelemetryPipVideoSource,
   TelemetryPipActionDefinition,
   TelemetryWidgetVariant,
-} from '../telemetryLayout';
+} from '../../telemetry/layout';
 
 export interface OverlayLayoutEditorTelemetryPoint {
   timestamp: number;
@@ -93,5 +93,8 @@ export interface OverlayLayoutEditorServices {
     valuePrefix?: string;
     variant: TelemetryWidgetVariant;
     color: string;
+    accelerationX?: number | null;
+    accelerationY?: number | null;
+    accelerationZ?: number | null;
   }) => ReactNode;
 }

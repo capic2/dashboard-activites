@@ -5,9 +5,11 @@ from rq import Worker
 
 from .config import settings
 from .queueing import redis_connection
+from .schema_migrations import migrate_schema
 
 
 def main() -> None:
+    migrate_schema()
     queues = sys.argv[1:] or [settings.render_queue, settings.youtube_queue]
     worker = Worker(
         queues,

@@ -31,6 +31,7 @@ class KartingSession(Base):
     publish_after_render: Mapped[bool] = mapped_column(default=False, nullable=False)
     osv_paths: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     csv_path: Mapped[str | None] = mapped_column(String(2048))
+    gpx_path: Mapped[str | None] = mapped_column(String(2048))
     output_path: Mapped[str | None] = mapped_column(String(2048))
     render_status: Mapped[str] = mapped_column(String(32), nullable=False, default="ready")
     render_progress: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

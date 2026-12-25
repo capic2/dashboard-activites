@@ -27,6 +27,7 @@ from .queueing import redis_connection, youtube_queue
 from .youtube import upload_media_video, upload_video
 from .youtube import download_cookies, youtube_video_id
 from .timeutils import format_gpx_datetime, parse_gpx_datetime
+from .gpx_merge import merge_gpx_extensions
 
 
 def _apply_gpx_offset(path: Path, offset_seconds: float) -> None:
@@ -506,6 +507,7 @@ def _render_overlay(session_id: str) -> str:
         csv_file = resolve_media_path(session.csv_path)
         osv_paths = json.loads(session.osv_paths or "[]")
         osv_file = resolve_media_path(osv_paths[0] if osv_paths else None)
+        external_gpx_file = resolve_media_path(session.gpx_path) if session.gpx_path else None
         session.render_status = "processing"
         session.render_progress = 5
         session.render_message = "Préparation des données MyChron"
@@ -595,6 +597,8 @@ def _render_overlay(session_id: str) -> str:
         _, point_count = module.mychron_to_gpx(str(csv_file), str(temp_gpx), osv_file=str(osv_file))
         if not temp_gpx.is_file() or not point_count:
             raise RuntimeError("Le CSV MyChron n’a pas produit de points GPX")
+        if external_gpx_file:
+            merge_gpx_extensions(temp_gpx, external_gpx_file)
         _apply_gpx_offset(temp_gpx, gpx_offset_seconds)
         if redis.exists(cancel_key):
             raise InterruptedError("Rendu annulé")

@@ -580,7 +580,7 @@ describe('FlightOverlayPlayer', () => {
     expect(overlay.currentTime).toBe(32.5);
   });
 
-  it('uses the provided time mapping for the GPX-generated flight video', () => {
+  it('recomputes the GPX flight time after a preview segment jump', () => {
     render(
       <FlightOverlayPlayer
         mode="interactive"
@@ -588,7 +588,11 @@ describe('FlightOverlayPlayer', () => {
         flightUrl="flight.mp4"
         cameraLabel="camera"
         flightLabel="flight"
-        getFlightTime={(cameraTime) => cameraTime - 30.9}
+        getFlightTime={(cameraTime) =>
+          cameraTime < 180
+            ? 1020 + cameraTime - 30.9
+            : 2040 + (cameraTime - 180) - 30.9
+        }
         pips={[
           {
             id: 'flight-pip',
@@ -611,10 +615,14 @@ describe('FlightOverlayPlayer', () => {
     const flight = screen
       .getByTestId('flight-overlay-pip-flight-pip')
       .querySelector('video') as HTMLVideoElement;
-    camera.currentTime = 42.5;
+    camera.currentTime = 179;
+    fireEvent.timeUpdate(camera);
+    expect(flight.currentTime).toBeCloseTo(1168.1, 5);
+
+    camera.currentTime = 180;
     fireEvent.timeUpdate(camera);
 
-    expect(flight.currentTime).toBeCloseTo(11.6, 5);
+    expect(flight.currentTime).toBeCloseTo(2009.1, 5);
   });
 
   it('restores a paused seek and its PiP after exiting fullscreen', async () => {

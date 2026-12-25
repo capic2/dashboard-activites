@@ -707,6 +707,28 @@ importers:
       tailwind-variants:
         specifier: 'catalog:'
         version: 4.2.1
+    devDependencies:
+      '@storybook/addon-a11y':
+        specifier: 'catalog:'
+        version: 11.1.0(storybook@11.1.0(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1))
+      '@storybook/addon-docs':
+        specifier: 'catalog:'
+        version: 11.1.0(@types/react@19.3.4)(storybook@11.1.0(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1))
+      '@storybook/addon-vitest':
+        specifier: 'catalog:'
+        version: 11.1.0(@vitest/browser-playwright@5.1.2)(@vitest/browser@4.1.11)(react@19.3.1)(storybook@11.1.0(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1))(vitest@5.1.2)
+      '@storybook/react-vite':
+        specifier: 'catalog:'
+        version: 11.1.0(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.27.7)(jiti@2.7.0)(yaml@2.9.0)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@7.1.2))(react-docgen@8.0.3(supports-color@7.2.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.0(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1))(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.27.7)(jiti@2.7.0)(yaml@2.9.0))
+      '@tailwindcss/vite':
+        specifier: 'catalog:'
+        version: 4.3.5(vite@8.4.6(@types/node@26.6.12)(esbuild@0.27.7)(jiti@2.7.0)(yaml@2.9.0))
+      storybook:
+        specifier: 'catalog:'
+        version: 11.1.0(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
 
 packages:
 

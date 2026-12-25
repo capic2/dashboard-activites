@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { OverlayLayoutEditor } from '@dashboard-activites/overlay-layout';
+import { OverlayLayoutEditor } from '@dashboard-activites/overlay-layout/editor';
 import { useFlightTelemetry } from '../../hooks/flights/useFlightTelemetry';
 import { useToast } from '../../hooks/useToast';
 import { getApiErrorMessage } from '../../lib/api';

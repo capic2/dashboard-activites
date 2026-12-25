@@ -1,5 +1,5 @@
 import { formatTelemetryValue } from '../../telemetry/metrics';
-import type { TelemetryWidgetVariant } from '../../telemetry/layout';
+import type { TelemetryWidgetVariant } from '../../layout';
 
 function polarPoint(angle: number, radius: number) {
   const radians = (angle * Math.PI) / 180;

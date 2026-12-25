@@ -1,4 +1,4 @@
-import type { FlightTelemetryLayoutItem } from '../../telemetry/layout';
+import type { FlightTelemetryLayoutItem } from '../../layout';
 
 export type DragMode = 'move' | 'resize';
 

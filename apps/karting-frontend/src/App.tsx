@@ -729,6 +729,7 @@ function App() {
               </div>}
               {stepYoutubeUrl && <TelemetryCalibrationPanel
                 metrics={[]}
+                variant="dark"
                 sourceTime={previewVideoSeconds}
                 telemetryDuration={telemetryDuration}
                 disabled={savingOverlay}

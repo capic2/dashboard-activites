@@ -19,6 +19,15 @@
     "@dashboard-parapente/design-system": "workspace:*",
     "tailwind-variants": "catalog:"
   },
+  "devDependencies": {
+    "@tailwindcss/vite": "catalog:",
+    "@storybook/addon-a11y": "catalog:",
+    "@storybook/addon-docs": "catalog:",
+    "@storybook/addon-vitest": "catalog:",
+    "@storybook/react-vite": "catalog:",
+    "tailwindcss": "catalog:",
+    "storybook": "catalog:"
+  },
   "peerDependencies": {
     "react": "catalog:"
   }

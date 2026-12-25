@@ -121,9 +121,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-async function uploadCsv(file: File): Promise<KartingSession> {
+async function uploadCsv(files: File[]): Promise<KartingSession> {
   const form = new FormData();
-  form.append('file', file);
+  for (const file of files) {
+    if (!/\.(csv|gpx|osv)$/i.test(file.name)) continue;
+    form.append('files', file);
+    form.append('relative_paths', file.webkitRelativePath || file.name);
+  }
   const response = await fetch('/api/import/csv', { method: 'POST', credentials: 'same-origin', body: form });
   if (!response.ok) {
     const body = await response.json().catch(() => null);

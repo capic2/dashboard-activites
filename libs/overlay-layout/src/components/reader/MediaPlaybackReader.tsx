@@ -9,6 +9,7 @@ import {
   loadYoutubeIframeApi,
   type YoutubeIframePlayer,
 } from '../video/SynchronizedYoutubePip';
+import { MediaPlaybackControls } from './MediaPlaybackControls';
 
 export type MediaPlaybackSource =
   | { kind: 'youtube'; videoId: string; title?: string }
@@ -283,38 +284,22 @@ export function MediaPlaybackReader({
           )}
         </div>
       )}
-      <div
+      <MediaPlaybackControls
         className="absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-5rem)] items-center gap-3 rounded-lg border border-white/20 bg-black/75 px-3 py-2 text-xs text-white shadow-lg"
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <button
-          type="button"
-          className="min-w-12 rounded px-1 py-1 font-semibold hover:bg-white/15 disabled:opacity-50"
-          onClick={togglePlayback}
-          aria-label={paused ? 'Lire la vidéo' : 'Mettre en pause'}
-          disabled={media.kind === 'youtube' && !ready}
-        >
-          {paused ? '▶ Lecture' : 'Ⅱ Pause'}
-        </button>
-        <input
-          className="w-[min(34vw,420px)] accent-[#c8f05a]"
-          type="range"
-          min="0"
-          max="1000"
-          value={duration ? Math.round((time / duration) * 1000) : 0}
-          onChange={(event) =>
-            seek((duration * Number(event.target.value)) / 1000)
-          }
-          aria-label="Position de la vidéo"
-          disabled={!ready}
-        />
-        <span className="whitespace-nowrap font-mono tabular-nums">
-          {Math.floor(time / 60)}:
-          {String(Math.floor(time % 60)).padStart(2, '0')} /{' '}
-          {Math.floor(duration / 60)}:
-          {String(Math.floor(duration % 60)).padStart(2, '0')}
-        </span>
-      </div>
+        playButtonClassName="min-w-12 rounded px-1 py-1 font-semibold hover:bg-white/15 disabled:opacity-50"
+        timelineClassName="w-[min(34vw,420px)] accent-[#c8f05a]"
+        timeClassName="whitespace-nowrap font-mono tabular-nums"
+        currentTime={time}
+        duration={duration}
+        playing={!paused}
+        onTogglePlayback={togglePlayback}
+        onSeek={seek}
+        playLabel="Lecture"
+        pauseLabel="Mettre en pause"
+        positionLabel="Position de la vidéo"
+        disabled={media.kind === 'youtube' && !ready}
+        step={0.1}
+      />
       <button
         type="button"
         className="absolute bottom-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-md bg-black/70 text-lg text-white shadow hover:bg-black/90"

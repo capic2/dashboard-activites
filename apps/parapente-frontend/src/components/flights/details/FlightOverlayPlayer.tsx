@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Maximize2, Minimize2, Pause, Play } from 'lucide-react';
+import { MediaPlaybackControls } from '@dashboard-activites/overlay-layout';
 import type { FlightVideoMarker } from '@dashboard-parapente/shared-types';
 import {
   TELEMETRY_CANVAS_HEIGHT,
@@ -1596,85 +1597,58 @@ export function FlightOverlayPlayer({
             data-testid="flight-overlay-controls"
             className={`absolute inset-x-0 bottom-0 z-40 max-h-full overflow-y-auto bg-gradient-to-t from-slate-950 via-slate-950/95 to-slate-950/0 px-3 pb-3 pt-12 text-white transition-opacity duration-200 sm:px-4 sm:pb-4 ${controlsVisible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'}`}
           >
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <button
-                type="button"
-                onClick={handleTogglePlay}
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                aria-label={
-                  cameraIsPlaying
-                    ? t('flights.goproOverlayPause')
-                    : t('flights.goproOverlayPlay')
+            <MediaPlaybackControls
+              className="flex flex-wrap items-center gap-2 sm:gap-3"
+              playButtonClassName="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              timelineClassName="min-w-[8rem] flex-1 cursor-pointer accent-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+              timeClassName="shrink-0 font-mono text-xs text-gray-200"
+              fullscreenButtonClassName="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              currentTime={cameraCurrentTime}
+              duration={cameraDuration}
+              playing={cameraIsPlaying}
+              onTogglePlayback={handleTogglePlay}
+              onSeek={(time) => {
+                if (isFullscreen) {
+                  fullscreenSeekTargetRef.current = time;
+                  fullscreenPlaybackSnapshotRef.current = {
+                    currentTime: time,
+                    wasPlaying:
+                      cameraIsPlayingRef.current ||
+                      playbackRequestedRef.current,
+                  };
                 }
-              >
-                {cameraIsPlaying ? (
-                  <Pause className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Play className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-              <input
-                type="range"
-                min={0}
-                max={cameraDuration || 0}
-                step={0.01}
-                value={Math.min(cameraCurrentTime, cameraDuration || 0)}
-                onChange={(event) => {
-                  const time = Number(event.target.value);
-                  if (isFullscreen) {
-                    fullscreenSeekTargetRef.current = time;
-                    fullscreenPlaybackSnapshotRef.current = {
-                      currentTime: time,
-                      wasPlaying:
-                        cameraIsPlayingRef.current ||
-                        playbackRequestedRef.current,
-                    };
-                  }
-                  if (masterIsYoutube) {
-                    if (
-                      isInteractive &&
-                      youtubeId &&
-                      !playbackRequestedRef.current
-                    ) {
-                      cueYoutubeAt(youtubeId, time);
-                    } else {
-                      youtubeRef.current?.seekTo(time, true);
-                    }
+                if (masterIsYoutube) {
+                  if (
+                    isInteractive &&
+                    youtubeId &&
+                    !playbackRequestedRef.current
+                  ) {
+                    cueYoutubeAt(youtubeId, time);
                   } else {
-                    handleTimelineChange(time);
+                    youtubeRef.current?.seekTo(time, true);
                   }
-                }}
-                disabled={!cameraDuration}
-                className="min-w-[8rem] flex-1 cursor-pointer accent-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label={t('flights.goproOverlayTimeline')}
-              />
-              <span className="shrink-0 font-mono text-xs text-gray-200">
-                {Math.floor(cameraCurrentTime / 60)}:
-                {Math.floor(cameraCurrentTime % 60)
-                  .toString()
-                  .padStart(2, '0')}{' '}
-                / {Math.floor(cameraDuration / 60)}:
-                {Math.floor(cameraDuration % 60)
-                  .toString()
-                  .padStart(2, '0')}
-              </span>
-              <button
-                type="button"
-                onClick={handleToggleFullscreen}
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                aria-label={
-                  isFullscreen
-                    ? t('flights.goproOverlayExitFullscreen')
-                    : t('flights.goproOverlayFullscreen')
+                } else {
+                  handleTimelineChange(time);
                 }
-              >
-                {isFullscreen ? (
-                  <Minimize2 className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Maximize2 className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
+              }}
+              playLabel={t('flights.goproOverlayPlay')}
+              pauseLabel={t('flights.goproOverlayPause')}
+              positionLabel={t('flights.goproOverlayTimeline')}
+              playIcon={<Play className="h-4 w-4" aria-hidden="true" />}
+              pauseIcon={<Pause className="h-4 w-4" aria-hidden="true" />}
+              fullscreen={isFullscreen}
+              onToggleFullscreen={handleToggleFullscreen}
+              fullscreenLabel={t('flights.goproOverlayFullscreen')}
+              exitFullscreenLabel={t('flights.goproOverlayExitFullscreen')}
+              fullscreenIcon={
+                <Maximize2 className="h-4 w-4" aria-hidden="true" />
+              }
+              exitFullscreenIcon={
+                <Minimize2 className="h-4 w-4" aria-hidden="true" />
+              }
+              step={0.01}
+              timelineDisabled={!cameraDuration}
+            />
             {sortedVideoMarkers.length > 0 && (
               <ul
                 className="mt-2 m-0 flex max-w-full list-none gap-2 overflow-x-auto p-0 pb-1"

@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["apps/e2e/**", ".agents/skills/**/scripts/**"],
+  "ignore": ["apps/e2e/**", "apps/backend/static/**", ".agents/skills/**/scripts/**"],
   "ignoreBinaries": [],
   "ignoreDependencies": ["@dashboard-activites/activity-ui", "chromatic", "lint-staged", "tailwindcss"],
   "ignoreExportsUsedInFile": true

@@ -11,7 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Maximize2, Minimize2, Pause, Play } from 'lucide-react';
-import { MediaPlaybackView } from '@dashboard-activites/overlay-layout/media-playback-view';
+import { MediaPlaybackView } from '@dashboard-activites/telemetry-sync/react';
 import type { FlightVideoMarker } from '@dashboard-parapente/shared-types';
 import {
   TELEMETRY_CANVAS_HEIGHT,

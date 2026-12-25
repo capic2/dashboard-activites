@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { manualOffsetForTimelinePointAtSourceTime } from '@dashboard-activites/telemetry-sync';
+import { manualOffsetForTimelinePointAtSourceTime } from '../telemetrySync';
 
 export interface TelemetryCalibrationMetric {
   id: string;

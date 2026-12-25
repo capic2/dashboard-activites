@@ -52,6 +52,14 @@
       "types": "./src/components/reader/TelemetryReader.tsx",
       "import": "./src/components/reader/TelemetryReader.tsx"
     },
+    "./media-playback-reader": {
+      "types": "./src/components/reader/MediaPlaybackReader.tsx",
+      "import": "./src/components/reader/MediaPlaybackReader.tsx"
+    },
+    "./media-playback-controls": {
+      "types": "./src/components/reader/MediaPlaybackControls.tsx",
+      "import": "./src/components/reader/MediaPlaybackControls.tsx"
+    },
     "./telemetry-calibration": {
       "types": "./src/components/reader/TelemetryCalibrationPanel.tsx",
       "import": "./src/components/reader/TelemetryCalibrationPanel.tsx"

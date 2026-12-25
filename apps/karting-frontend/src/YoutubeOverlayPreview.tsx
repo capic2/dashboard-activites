@@ -4,13 +4,10 @@ import {
   DEFAULT_OVERLAY_CANVAS,
   resolveOverlayLayoutGeometry,
 } from '@dashboard-activites/overlay-layout/layout';
-import {
-  loadYoutubeIframeApi,
-  SynchronizedYoutubePip,
-} from '@dashboard-activites/overlay-layout/video';
-import type { YoutubeIframePlayer } from '@dashboard-activites/overlay-layout/video';
+import { SynchronizedYoutubePip } from '@dashboard-activites/overlay-layout/video';
 import {
   getPromotedMainMediaStyle,
+  MediaPlaybackReader,
   OverlayLayoutReader,
   type OverlayMetricValue,
 } from '@dashboard-activites/overlay-layout/reader';
@@ -408,15 +405,9 @@ export function YoutubeOverlayPreview({
     videoSeconds: number
   ) => void;
 }) {
-  const host = useRef<HTMLDivElement>(null);
-  const preview = useRef<HTMLDivElement>(null);
-  const localVideo = useRef<HTMLVideoElement>(null);
-  const player = useRef<YoutubeIframePlayer | null>(null);
   const drag = useRef<DragState | null>(null);
   const [videoSeconds, setVideoSeconds] = useState(0);
-  const [videoDuration, setVideoDuration] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [mediaVideos, setMediaVideos] = useState<MediaVideo[]>([]);
   const [activePipId, setActivePipId] = useState<string | null>(null);
   const id = url ? videoId(url) : null;
@@ -434,48 +425,6 @@ export function YoutubeOverlayPreview({
       active = false;
     };
   }, []);
-  useEffect(() => {
-    let active = true;
-    if (!host.current || !id) return;
-    void loadYoutubeIframeApi()
-      .then((YT) => {
-        if (!active || !host.current) return;
-        player.current = new YT.Player(host.current, {
-          videoId: id,
-          width: '100%',
-          height: '100%',
-          playerVars: {
-            rel: 0,
-            modestbranding: 1,
-            controls: 0,
-            fs: 0,
-            disablekb: 1,
-          },
-          events: {
-            onReady: () => {
-              if (player.current) {
-                setVideoSeconds(player.current.getCurrentTime());
-                setVideoDuration(player.current.getDuration());
-              }
-            },
-          },
-        });
-      })
-      .catch(() => undefined);
-    const timer = window.setInterval(() => {
-      if (!player.current) return;
-      setVideoSeconds(player.current.getCurrentTime());
-      setVideoDuration(player.current.getDuration());
-      setIsPlaying(player.current.getPlayerState() === 1);
-    }, 250);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      player.current?.destroy();
-      player.current = null;
-    };
-  }, [id]);
-
   const values = useMemo(
     () => interpolateValues(points, videoSeconds, offsetSeconds),
     [points, videoSeconds, offsetSeconds]
@@ -484,28 +433,6 @@ export function YoutubeOverlayPreview({
     () => onTelemetryValues?.(values, videoSeconds),
     [onTelemetryValues, values, videoSeconds]
   );
-  useEffect(() => {
-    const handleFullscreenChange = () =>
-      setIsFullscreen(document.fullscreenElement === preview.current);
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () =>
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-  }, []);
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement === preview.current)
-      void document.exitFullscreen();
-    else if (preview.current?.requestFullscreen)
-      void preview.current.requestFullscreen();
-  };
-  const togglePlayback = () => {
-    if (player.current?.getPlayerState() === 1) player.current.pauseVideo();
-    else player.current?.playVideo();
-  };
-  const seekTo = (seconds: number) => {
-    const clamped = Math.max(0, Math.min(videoDuration, seconds));
-    setVideoSeconds(clamped);
-    player.current?.seekTo(clamped, true);
-  };
   const updatePosition = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const active = drag.current;
     if (!active || active.pointerId !== event.pointerId) return;
@@ -770,141 +697,38 @@ export function YoutubeOverlayPreview({
       </div>
     );
   return (
-    <div
-      ref={preview}
-      className={`youtube-overlay-preview ${editable ? 'layout-editing' : ''}`}
-      style={
-        isFullscreen
-          ? {
-              position: 'fixed',
-              zIndex: 10000,
-              inset: 0,
-              width: '100vw',
-              height: '100dvh',
-              maxWidth: 'none',
-              maxHeight: 'none',
-              aspectRatio: 'auto',
-              display: 'grid',
-              placeItems: 'center',
-              overflow: 'visible',
-              background: '#050606',
-            }
-          : {
-              maxWidth: 'min(100%, 764.44px)',
-              maxHeight: 'none',
-              marginInline: 'auto',
-            }
+    <MediaPlaybackReader
+      media={
+        id
+          ? { kind: 'youtube', videoId: id }
+          : { kind: 'file', src: videoSrc ?? '' }
       }
+      className={editable ? 'layout-editing' : ''}
+      mediaStyle={mainMediaStyle}
+      onTimeChange={setVideoSeconds}
+      onPlaybackChange={setIsPlaying}
     >
-      <div
-        className="youtube-overlay-stage absolute inset-0"
-        style={{
-          ...(isFullscreen
-            ? {
-                position: 'relative',
-                inset: 'auto',
-                width: 'min(100vw, 177.7778dvh)',
-                height: 'min(100dvh, 56.25vw)',
-              }
-            : {}),
-          containerType: 'inline-size',
-        }}
-      >
-        {id ? (
-          <div
-            className="youtube-iframe-host pointer-events-none"
-            style={mainMediaStyle}
-          >
-            <div ref={host} className="youtube-iframe-mount h-full w-full" />
-          </div>
-        ) : (
-          <video
-            ref={localVideo}
-            className="youtube-local-video absolute inset-0 h-full w-full object-contain"
-            style={mainMediaStyle}
-            controls
-            controlsList="nofullscreen"
-            preload="metadata"
-            src={videoSrc}
-            onTimeUpdate={(event) =>
-              setVideoSeconds(event.currentTarget.currentTime)
-            }
-            onSeeked={(event) =>
-              setVideoSeconds(event.currentTarget.currentTime)
-            }
-            onPlaying={() => setIsPlaying(true)}
-            onWaiting={() => setIsPlaying(false)}
-            onPause={() => setIsPlaying(false)}
-            onEnded={() => setIsPlaying(false)}
-          />
-        )}
-        {(showOverlay || editable) && (
-          <OverlayLayoutReader
-            layout={readerLayout}
-            metricValues={metricValues}
-            canvas={DEFAULT_OVERLAY_CANVAS}
-            editable={editable}
-            selectedItemId={selectedWidgetId}
-            onItemSelect={onWidgetSelect}
-            renderItemControls={renderItemControls}
-            renderPipContent={editable ? undefined : renderPipContent}
-            getPipLabel={(item) => pipSourceLabel(item.source)}
-            pipActions={[
-              {
-                action: 'switch_video',
-                label: 'Basculer la vidéo principale',
-                canActivate: (item) => Boolean(resolveYoutubePipVideo(item)),
-              },
-            ]}
-            onPromotedPipChange={(item) => setActivePipId(item?.id ?? null)}
-          />
-        )}
-      </div>
-      {id && (
-        <div
-          className="absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-5rem)] items-center gap-3 rounded-lg border border-white/20 bg-black/75 px-3 py-2 text-xs text-white shadow-lg"
-          onPointerDown={(event) => event.stopPropagation()}
-        >
-          <button
-            type="button"
-            className="min-w-12 rounded px-1 py-1 font-semibold hover:bg-white/15"
-            onClick={togglePlayback}
-            aria-label={isPlaying ? 'Mettre en pause' : 'Lire la vidéo'}
-          >
-            {isPlaying ? 'Ⅱ Pause' : '▶ Lecture'}
-          </button>
-          <input
-            className="w-[min(34vw,420px)] accent-[#c8f05a]"
-            type="range"
-            min="0"
-            max="1000"
-            value={
-              videoDuration
-                ? Math.round((videoSeconds / videoDuration) * 1000)
-                : 0
-            }
-            onChange={(event) =>
-              seekTo((videoDuration * Number(event.target.value)) / 1000)
-            }
-            aria-label="Position de la vidéo"
-          />
-          <span className="whitespace-nowrap font-mono tabular-nums">
-            {Math.floor(videoSeconds / 60)}:
-            {String(Math.floor(videoSeconds % 60)).padStart(2, '0')} /{' '}
-            {Math.floor(videoDuration / 60)}:
-            {String(Math.floor(videoDuration % 60)).padStart(2, '0')}
-          </span>
-        </div>
+      {(showOverlay || editable) && (
+        <OverlayLayoutReader
+          layout={readerLayout}
+          metricValues={metricValues}
+          canvas={DEFAULT_OVERLAY_CANVAS}
+          editable={editable}
+          selectedItemId={selectedWidgetId}
+          onItemSelect={onWidgetSelect}
+          renderItemControls={renderItemControls}
+          renderPipContent={editable ? undefined : renderPipContent}
+          getPipLabel={(item) => pipSourceLabel(item.source)}
+          pipActions={[
+            {
+              action: 'switch_video',
+              label: 'Basculer la vidéo principale',
+              canActivate: (item) => Boolean(resolveYoutubePipVideo(item)),
+            },
+          ]}
+          onPromotedPipChange={(item) => setActivePipId(item?.id ?? null)}
+        />
       )}
-      <button
-        type="button"
-        className="absolute bottom-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-md bg-black/70 text-lg text-white shadow hover:bg-black/90"
-        onClick={toggleFullscreen}
-        aria-label={isFullscreen ? 'Quitter le plein écran' : 'Plein écran'}
-        title={isFullscreen ? 'Quitter le plein écran' : 'Plein écran'}
-      >
-        {isFullscreen ? '⤢' : '⛶'}
-      </button>
-    </div>
+    </MediaPlaybackReader>
   );
 }

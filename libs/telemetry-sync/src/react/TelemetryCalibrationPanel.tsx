@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Card } from '@dashboard-parapente/design-system';
+import { Button } from '@dashboard-parapente/design-system/core/button';
+import { Card } from '@dashboard-parapente/design-system/core/card';
 import { manualOffsetForTimelinePointAtSourceTime } from '../telemetrySync';
 
 export interface TelemetryCalibrationMetric {

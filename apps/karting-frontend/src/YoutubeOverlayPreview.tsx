@@ -191,7 +191,7 @@ export const OVERLAY_METRICS = [
   {
     id: 'heart_rate',
     label: 'Fréquence cardiaque',
-    keys: ['hr', 'heart rate'],
+    keys: ['hr', 'heart rate', 'heartrate'],
     factor: 1,
     unit: 'bpm',
   },

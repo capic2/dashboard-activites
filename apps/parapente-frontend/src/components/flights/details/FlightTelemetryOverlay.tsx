@@ -21,7 +21,7 @@ import {
   getTelemetryMetricValue,
   type MetricKey,
 } from './telemetryMetrics';
-import { getForceRoseAccessibleLabel } from '../../telemetry/TelemetrySpeedometer';
+import { getForceRoseAccessibleLabel } from '@dashboard-activites/overlay-layout/telemetry';
 
 const CYCLE_METRICS: MetricKey[] = [
   'altitude',

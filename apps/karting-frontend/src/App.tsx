@@ -6,9 +6,9 @@ import {
 } from 'lucide-react';
 import { api, type AppVersion, type KartingSession, type OverlayMetricWidget, type OverlayWidget } from './api';
 import { DEFAULT_OVERLAY_LAYOUT, OVERLAY_METRICS, YoutubeOverlayPreview } from './YoutubeOverlayPreview';
-import { TelemetryCalibrationPanel } from '@dashboard-activites/overlay-layout/telemetry-calibration';
+import { TelemetryCalibrationPanel } from '@dashboard-activites/overlay-layout/reader';
 import type { GlobalOverlayLayout } from './api';
-import { createTelemetryPipLayout } from '@dashboard-activites/overlay-layout';
+import { createTelemetryPipLayout } from '@dashboard-activites/overlay-layout/layout';
 import { MediaWorkflow } from './MediaWorkflow';
 import { AppUpdateBanner, isNewerVersion, Login, VersionBadge, ArrowRightIcon } from './components/common/AppChrome';
 import { RunDetails } from './components/sessions/RunDetails';

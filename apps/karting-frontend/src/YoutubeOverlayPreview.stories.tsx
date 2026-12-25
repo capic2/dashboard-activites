@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { TelemetrySpeedometer } from '@dashboard-activites/overlay-layout';
+import { TelemetrySpeedometer } from '@dashboard-activites/overlay-layout/telemetry';
 
 const meta = {
   title: 'Karting/Telemetry instrument',

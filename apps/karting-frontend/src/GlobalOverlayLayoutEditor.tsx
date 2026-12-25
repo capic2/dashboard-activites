@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  OverlayLayoutEditor,
-  TelemetrySpeedometer,
-  formatTelemetryValue,
   resolveOverlayLayoutGeometry,
   type FlightTelemetryLayoutItem,
-  type OverlayLayoutEditorTelemetryData,
   type TelemetryLayout,
   type TelemetryPipVideoSource,
-} from '@dashboard-activites/overlay-layout';
+} from '@dashboard-activites/overlay-layout/layout';
+import {
+  OverlayLayoutEditor,
+  type OverlayLayoutEditorTelemetryData,
+} from '@dashboard-activites/overlay-layout/editor';
+import {
+  TelemetrySpeedometer,
+  formatTelemetryValue,
+} from '@dashboard-activites/overlay-layout/telemetry';
 import type {
   OverlayMetricWidget,
   OverlayWidget,

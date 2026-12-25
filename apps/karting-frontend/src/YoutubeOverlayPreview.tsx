@@ -2,13 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import {
   DEFAULT_OVERLAY_CANVAS,
-  getPromotedMainMediaStyle,
-  loadYoutubeIframeApi,
   resolveOverlayLayoutGeometry,
+} from '@dashboard-activites/overlay-layout/layout';
+import {
+  loadYoutubeIframeApi,
   SynchronizedYoutubePip,
-} from '@dashboard-activites/overlay-layout';
-import type { YoutubeIframePlayer } from '@dashboard-activites/overlay-layout';
-import { OverlayLayoutReader } from '@dashboard-activites/overlay-layout/reader';
+} from '@dashboard-activites/overlay-layout/video';
+import type { YoutubeIframePlayer } from '@dashboard-activites/overlay-layout/video';
+import {
+  getPromotedMainMediaStyle,
+  OverlayLayoutReader,
+  type OverlayMetricValue,
+} from '@dashboard-activites/overlay-layout/reader';
 import {
   telemetryRecordAtTimestamp,
   telemetryTimestampAtVideoTime,
@@ -17,9 +22,8 @@ import type {
   FlightTelemetryIconLayout,
   FlightTelemetryLayoutItem,
   FlightTelemetryPipLayout,
-  OverlayMetricValue,
   TelemetryWidgetVariant,
-} from '@dashboard-activites/overlay-layout';
+} from '@dashboard-activites/overlay-layout/layout';
 import {
   api,
   type MediaVideo,

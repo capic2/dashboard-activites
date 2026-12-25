@@ -5,7 +5,7 @@ import fr from '../../../../../apps/parapente-frontend/src/locales/fr/translatio
 import {
   DEFAULT_FLIGHT_TELEMETRY_LAYOUT,
   type TelemetryLayout,
-} from '../../telemetry/layout';
+} from '../../layout';
 import { METRIC_LABELS, type MetricKey } from '../../telemetry/metrics';
 import {
   OverlayLayoutEditor,

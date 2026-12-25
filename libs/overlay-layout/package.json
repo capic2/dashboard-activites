@@ -44,6 +44,10 @@
       "types": "./src/components/reader/MediaPlaybackControls.tsx",
       "import": "./src/components/reader/MediaPlaybackControls.tsx"
     },
+    "./media-playback-surface": {
+      "types": "./src/components/reader/MediaPlaybackSurface.tsx",
+      "import": "./src/components/reader/MediaPlaybackSurface.tsx"
+    },
     "./telemetry-calibration": {
       "types": "./src/components/reader/TelemetryCalibrationPanel.tsx",
       "import": "./src/components/reader/TelemetryCalibrationPanel.tsx"

@@ -1,8 +1,8 @@
 import { FigureWrapper } from '../../../.storybook/FigureWrapper.tsx';
 import preview from '../../../.storybook/preview.tsx';
-import { Default } from './Header.stories.tsx';
+import { Default } from './WorkspaceHeader.stories.tsx';
 import { useEffect, useRef } from 'react';
-import Header from './Header';
+import WorkspaceHeader from './WorkspaceHeader';
 
 function ThemeMenuOpenHarness({
   selector,
@@ -25,13 +25,13 @@ function ThemeMenuOpenHarness({
 
   return (
     <div ref={wrapperRef} className="w-full">
-      <Header />
+      <WorkspaceHeader />
     </div>
   );
 }
 
 const meta = preview.meta({
-  title: 'Components/Header/Chromatic',
+  title: 'Components/WorkspaceHeader/Chromatic',
   parameters: {
     layout: 'padded',
     chromatic: {

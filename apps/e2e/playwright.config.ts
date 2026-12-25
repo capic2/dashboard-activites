@@ -62,7 +62,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: './node_modules/.bin/nx serve backend',
+      command: './node_modules/.bin/nx serve backend --configuration=e2e',
       url: `http://localhost:${apiPort}/health`,
       reuseExistingServer: !process.env.CI,
       cwd: '../..',

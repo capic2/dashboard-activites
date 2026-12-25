@@ -10,15 +10,12 @@ import {
   type YoutubeIframePlayer,
 } from '../video/SynchronizedYoutubePip';
 import { MediaPlaybackControls } from './MediaPlaybackControls';
+import {
+  MediaPlaybackSurface,
+  type MediaPlaybackSource,
+} from './MediaPlaybackSurface';
 
-export type MediaPlaybackSource =
-  | { kind: 'youtube'; videoId: string; title?: string }
-  | {
-      kind: 'file';
-      src: string;
-      title?: string;
-      captions?: readonly { src: string; language: string; label: string }[];
-    };
+export type { MediaPlaybackSource } from './MediaPlaybackSurface';
 
 export interface MediaPlaybackReaderProps {
   media: MediaPlaybackSource;
@@ -206,61 +203,40 @@ export function MediaPlaybackReader({
             : {}),
         }}
       >
-        {media.kind === 'youtube' ? (
-          <div
-            className="youtube-iframe-host pointer-events-none absolute inset-0 h-full w-full"
-            style={mediaStyle}
-          >
-            <div
-              ref={youtubeHost}
-              className="youtube-iframe-mount h-full w-full"
-            />
-          </div>
-        ) : (
-          // oxlint-disable-next-line jsx-a11y/media-has-caption
-          <video
-            ref={video}
-            className="youtube-local-video absolute inset-0 h-full w-full object-contain"
-            style={mediaStyle}
-            controls={false}
-            preload="metadata"
-            src={media.src}
-            aria-label={media.title}
-            onLoadedMetadata={(event) => {
-              setTime(event.currentTarget.currentTime);
-              setDuration(event.currentTarget.duration || 0);
-            }}
-            onTimeUpdate={(event) => {
-              setTime(event.currentTarget.currentTime);
-              setDuration(event.currentTarget.duration || 0);
-            }}
-            onSeeked={(event) => setTime(event.currentTarget.currentTime)}
-            onPlay={() => setPaused(false)}
-            onPlaying={() => {
-              setPaused(false);
-              setPlaying(true);
-            }}
-            onWaiting={() => setPlaying(false)}
-            onPause={() => {
-              setPaused(true);
-              setPlaying(false);
-            }}
-            onEnded={() => {
-              setPaused(true);
-              setPlaying(false);
-            }}
-          >
-            {media.captions?.map((caption) => (
-              <track
-                key={`${caption.language}:${caption.src}`}
-                kind="captions"
-                src={caption.src}
-                srcLang={caption.language}
-                label={caption.label}
-              />
-            ))}
-          </video>
-        )}
+        <MediaPlaybackSurface
+          media={media}
+          videoRef={video}
+          youtubeHostRef={youtubeHost}
+          className={
+            media.kind === 'youtube'
+              ? 'youtube-iframe-host pointer-events-none absolute inset-0 h-full w-full'
+              : 'youtube-local-video absolute inset-0 h-full w-full object-contain'
+          }
+          style={mediaStyle}
+          onLoadedMetadata={(event) => {
+            setTime(event.currentTarget.currentTime);
+            setDuration(event.currentTarget.duration || 0);
+          }}
+          onTimeUpdate={(event) => {
+            setTime(event.currentTarget.currentTime);
+            setDuration(event.currentTarget.duration || 0);
+          }}
+          onSeeked={(event) => setTime(event.currentTarget.currentTime)}
+          onPlay={() => setPaused(false)}
+          onPlaying={() => {
+            setPaused(false);
+            setPlaying(true);
+          }}
+          onWaiting={() => setPlaying(false)}
+          onPause={() => {
+            setPaused(true);
+            setPlaying(false);
+          }}
+          onEnded={() => {
+            setPaused(true);
+            setPlaying(false);
+          }}
+        />
         {children}
       </div>
       {media.kind === 'youtube' && !ready && (

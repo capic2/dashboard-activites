@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Maximize2, Minimize2, Pause, Play } from 'lucide-react';
 import { MediaPlaybackControls } from '@dashboard-activites/overlay-layout/media-playback-controls';
+import { MediaPlaybackSurface } from '@dashboard-activites/overlay-layout/media-playback-surface';
 import type { FlightVideoMarker } from '@dashboard-parapente/shared-types';
 import {
   TELEMETRY_CANVAS_HEIGHT,
@@ -1325,43 +1326,39 @@ export function FlightOverlayPlayer({
         data-testid="flight-overlay-media-stage"
         className={`relative grid min-h-0 bg-black ${isInteractive && !isFullscreen ? 'aspect-video' : ''} ${isInteractive && isFullscreen ? 'flex-1' : ''} ${layout === 'side-by-side' ? 'grid-cols-1 md:grid-cols-2' : ''}`}
       >
-        {masterIsYoutube ? (
-          <div
-            className={`${masterMediaClassName} ${isInteractive ? 'pointer-events-none' : ''}`}
-            style={masterMediaStyle}
-            aria-label={cameraLabel}
-          >
-            <div ref={youtubeHostRef} className="h-full w-full" />
-          </div>
-        ) : (
-          <video
-            ref={cameraRef}
-            src={cameraUrl}
-            controls={!isInteractive}
-            playsInline
-            preload="metadata"
-            onPlay={handlePlay}
-            onPause={handlePause}
-            onLoadedMetadata={() => {
-              setCameraDuration(cameraRef.current?.duration ?? 0);
-              syncMedia();
-            }}
-            onTimeUpdate={() => {
-              syncMedia();
-              setCameraCurrentTime(cameraRef.current?.currentTime ?? 0);
-            }}
-            onSeeked={() => syncMedia()}
-            className={masterMediaClassName}
-            style={masterMediaStyle}
-            onClick={() => {
-              if (isInteractive) handleTogglePlay();
-              else if (layout === 'flight-main') setLayout('camera-main');
-            }}
-            aria-label={cameraLabel}
-          >
-            <track kind="captions" />
-          </video>
-        )}
+        <MediaPlaybackSurface
+          media={
+            masterIsYoutube
+              ? {
+                  kind: 'youtube',
+                  videoId: youtubeId ?? '',
+                  title: cameraLabel,
+                }
+              : { kind: 'file', src: cameraUrl, title: cameraLabel }
+          }
+          videoRef={cameraRef}
+          youtubeHostRef={youtubeHostRef}
+          controls={!isInteractive}
+          playsInline
+          preload="metadata"
+          onPlay={handlePlay}
+          onPause={handlePause}
+          onLoadedMetadata={() => {
+            setCameraDuration(cameraRef.current?.duration ?? 0);
+            syncMedia();
+          }}
+          onTimeUpdate={() => {
+            syncMedia();
+            setCameraCurrentTime(cameraRef.current?.currentTime ?? 0);
+          }}
+          onSeeked={() => syncMedia()}
+          className={`${masterMediaClassName} ${masterIsYoutube && isInteractive ? 'pointer-events-none' : ''}`}
+          style={masterMediaStyle}
+          onClick={() => {
+            if (isInteractive) handleTogglePlay();
+            else if (layout === 'flight-main') setLayout('camera-main');
+          }}
+        />
         {isInteractive && masterIsYoutube && !activePip && (
           <button
             type="button"

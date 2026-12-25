@@ -30,6 +30,21 @@ import {
 
 export const DEFAULT_OVERLAY_LAYOUT: OverlayWidget[] = [
   {
+    id: 'datetime',
+    metric: 'datetime',
+    x: 20,
+    y: 20,
+    width: 420,
+    height: 72,
+    size: 30,
+    color: '#ffffff',
+    visible: true,
+    show_label: false,
+    show_unit: false,
+    background: false,
+    variant: 'value',
+  },
+  {
     id: 'speed',
     metric: 'speed',
     x: 42,
@@ -107,6 +122,13 @@ export const DEFAULT_OVERLAY_LAYOUT: OverlayWidget[] = [
 ];
 
 export const OVERLAY_METRICS = [
+  {
+    id: 'datetime',
+    label: 'Date et heure',
+    keys: ['datetime'],
+    factor: 1,
+    unit: '',
+  },
   {
     id: 'speed',
     label: 'Vitesse',
@@ -250,7 +272,9 @@ function interpolateValues(
 ) {
   const samples = points.flatMap((point) => {
     const time = point.timestamp ? Date.parse(point.timestamp) : NaN;
-    return Number.isFinite(time) ? [{ time, values: point.values }] : [];
+    return Number.isFinite(time)
+      ? [{ time, values: { ...point.values, datetime: point.timestamp ?? '' } }]
+      : [];
   });
   if (!samples.length) return {} as Record<string, number | string>;
   const target = telemetryTimestampAtVideoTime(
@@ -311,6 +335,20 @@ export function normalizedMetricValue(
       accelerationZ,
     };
   const raw = values[key];
+  if (metricId === 'datetime') {
+    const timestamp = typeof raw === 'string' ? Date.parse(raw) : NaN;
+    return {
+      value: raw,
+      displayValue: Number.isFinite(timestamp)
+        ? new Date(timestamp).toLocaleString('fr-FR')
+        : String(raw),
+      label: metric.label,
+      unit: metric.unit,
+      accelerationX,
+      accelerationY,
+      accelerationZ,
+    };
+  }
   const isKartingSpeed =
     metricId === 'speed' &&
     ['speed_kmh', 'speed_kph', 'speed kmh', 'speed kph'].includes(

@@ -12,7 +12,7 @@ import type { GlobalOverlayLayout } from './api';
 import { createTelemetryPipLayout } from '@dashboard-activites/overlay-layout';
 import { MediaWorkflow } from './MediaWorkflow';
 import { AppUpdateBanner, isNewerVersion, Login, VersionBadge, ArrowRightIcon } from './components/common/AppChrome';
-import { RunDetails } from './components/sessions/RunDetails';
+import { SessionDetails } from './components/sessions/SessionDetails';
 import { SessionSummary } from './components/sessions/SessionSummary';
 import { displayTelemetryValue } from './components/sessions/telemetryDisplay';
 import { SessionLibrary } from './components/sessions/SessionLibrary';
@@ -682,7 +682,7 @@ function App() {
               <button id="session-tab-video" role="tab" aria-selected={activeSessionTab === 'video'} aria-controls="session-panel-video" className={`flex min-h-[35px] flex-1 items-center justify-center gap-2 rounded-md border px-3 py-2 text-[11px] font-semibold transition-colors ${activeSessionTab === 'video' ? 'border-[#3e4930] bg-[#252b1f] text-[#c8f05a]' : 'border-transparent text-[#9da297] hover:bg-[#20241e] hover:text-[#e8ecdf]'}`} onClick={() => setActiveSessionTab('video')}><Film size={14} /> Médias</button>
             </div>
             {activeSessionTab === 'summary' ? <div id="session-panel-summary" role="tabpanel" aria-labelledby="session-tab-summary" className="grid min-w-0 gap-3">
-              <RunDetails key={selected.id} session={selected} onSaved={updated => { applySessionResponse(updated, undefined, true); setToast('Date, heure et circuit enregistrés'); }} onError={message => setToast(message)} />
+              <SessionDetails key={selected.id} session={selected} onSaved={updated => { applySessionResponse(updated, undefined, true); setToast('Date, heure et circuit enregistrés'); }} onError={message => setToast(message)} />
               <SessionSummary
                 session={selected}
                 telemetryPoints={telemetryPoints}

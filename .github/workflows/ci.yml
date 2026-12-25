@@ -243,8 +243,6 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     if: github.event_name == 'pull_request'
-    env:
-      NODE_OPTIONS: --preserve-symlinks
 
     steps:
       - name: 📥 Checkout

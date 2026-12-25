@@ -15,6 +15,7 @@ METRIC_XML_NAMES = {
     "engine_temp": ("temp", None),
     "exhaust_temp": ("exhaust_temp", None),
     "heart_rate": ("hr", None),
+    "datetime": ("datetime", None),
 }
 _COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 _XML_10_INVALID_CHARS = re.compile(r"[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\U00010000-\U0010FFFF]")
@@ -43,6 +44,7 @@ METRIC_LABELS = {
     "exhaust_temp": "TEMP. ÉCHAPPEMENT",
     "heart_rate": "FRÉQUENCE CARDIAQUE",
     "g_force": "FORCE G",
+    "datetime": "DATE ET HEURE",
 }
 METRIC_UNITS = {
     "speed": "km/h",
@@ -435,6 +437,28 @@ def overlay_layout_xml(layout: list[dict[str, Any]]) -> bytes:
             ).text = (
                 item.get("name") or METRIC_LABELS[item["metric"]]
             )
+        if item["metric"] == "datetime":
+            ET.SubElement(
+                parent,
+                "component",
+                {
+                    "type": "datetime",
+                    "format": "%d/%m/%Y %H:%M:%S",
+                    "size": str(item["size"]),
+                    "x": str(x),
+                    "align": item["text_align"],
+                    "y": str(
+                        y
+                        + max(
+                            8,
+                            round(item["size"] * (0.55 if item["show_label"] else 0.1)),
+                        )
+                    ),
+                    "name": f"karting_{item['id']}",
+                    "rgb": rgb,
+                },
+            )
+            continue
         attributes = {
             "type": "metric",
             "metric": metric,

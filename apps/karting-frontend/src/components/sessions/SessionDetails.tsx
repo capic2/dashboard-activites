@@ -10,7 +10,7 @@ function localDateTime(value: string | null) {
   return local.toISOString().slice(0, 16);
 }
 
-export function RunDetails({ session, onSaved, onError }: { session: KartingSession; onSaved: (updated: KartingSession) => void; onError: (message: string) => void }) {
+export function SessionDetails({ session, onSaved, onError }: { session: KartingSession; onSaved: (updated: KartingSession) => void; onError: (message: string) => void }) {
   const [runAt, setRunAt] = useState(localDateTime(session.run_at));
   const [track, setTrack] = useState(session.track ?? '');
   const [saving, setSaving] = useState(false);

@@ -34,6 +34,27 @@
       "options": {
         "command": "vitest run --environment node libs/telemetry-sync/src/telemetrySync.test.ts"
       }
+    },
+    "storybook": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec storybook dev -p 6009",
+        "cwd": "libs/telemetry-sync"
+      }
+    },
+    "build-storybook": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/storybook/telemetry-sync"],
+      "options": {
+        "command": "pnpm exec storybook build -o ../../dist/storybook/telemetry-sync",
+        "cwd": "libs/telemetry-sync"
+      }
+    },
+    "test-storybook": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config libs/telemetry-sync/vitest.config.ts --project storybook"
+      }
     }
   }
 }

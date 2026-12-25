@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: write
   packages: write
 
@@ -38,7 +39,24 @@ jobs:
 
       - name: Set deployment version
         id: version
-        run: echo "value=$(date -u +'%Y.%m.%d').${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          date_utc="$(date -u +'%Y.%m.%d')"
+          run_date="${date_utc//./-}"
+          successful_deployments_today="$(gh run list \
+            --workflow deploy-activites.yml \
+            --created "$run_date" \
+            --status success \
+            --limit 1000 \
+            --json databaseId \
+            --jq 'length')"
+          next_number=$((successful_deployments_today + 1))
+          while gh release view "deploy/${date_utc}.${next_number}" >/dev/null 2>&1; do
+            next_number=$((next_number + 1))
+          done
+          echo "value=${date_utc}.${next_number}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4

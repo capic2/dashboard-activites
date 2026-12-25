@@ -1,6 +1,6 @@
 import type React from 'react';
-import { useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ExternalLink, RefreshCw } from 'lucide-react';
 import { api } from '../../api';
 import type { AppVersion } from '../../api';
 
@@ -44,6 +44,70 @@ export function Login({ onLogin, appVersion }: { onLogin: () => void; appVersion
 
 export function VersionBadge({ appVersion }: { appVersion: AppVersion }) {
   const [open, setOpen] = useState(false);
+  const [selectedBaseVersion, setSelectedBaseVersion] = useState('');
+  const [publishedVersions, setPublishedVersions] = useState<string[]>([]);
+  const [versionsLoading, setVersionsLoading] = useState(false);
+  const [versionsError, setVersionsError] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const controller = new AbortController();
+    setVersionsLoading(true);
+    setVersionsError(false);
+
+    const loadVersions = async (url: string, versions: string[] = []): Promise<string[]> => {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+      if (!response.ok) throw new Error('Could not load published versions');
+      const releases: unknown = await response.json();
+      if (!Array.isArray(releases)) throw new Error('Invalid releases response');
+      versions.push(...releases.flatMap((release: unknown) => {
+        if (!release || typeof release !== 'object') return [];
+        const item = release as Record<string, unknown>;
+        if (
+          typeof item.tag_name !== 'string' ||
+          !/^deploy\/\d{4}\.\d{2}\.\d{2}\.\d+$/u.test(item.tag_name) ||
+          item.draft !== false ||
+          item.prerelease !== false
+        ) return [];
+        return [item.tag_name.slice('deploy/'.length)];
+      }));
+      const nextPage = response.headers.get('Link')?.match(/<([^>]+)>; rel="next"/u)?.[1];
+      return nextPage ? loadVersions(nextPage, versions) : versions;
+    };
+
+    loadVersions('https://api.github.com/repos/capic2/dashboard-activites/releases?per_page=100')
+      .then(versions => setPublishedVersions(versions))
+      .catch(error => {
+        if ((error as Error).name !== 'AbortError') setVersionsError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setVersionsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [open]);
+
+  const earlierVersions = useMemo(
+    () => publishedVersions
+      .filter(version => isNewerVersion(appVersion.version, version))
+      .sort((left, right) => {
+        if (isNewerVersion(left, right)) return -1;
+        if (isNewerVersion(right, left)) return 1;
+        return 0;
+      }),
+    [appVersion.version, publishedVersions],
+  );
+  const compareVersion = earlierVersions.includes(selectedBaseVersion)
+    ? selectedBaseVersion
+    : earlierVersions[0] ?? '';
+  const comparisonUrl = compareVersion
+    ? `https://github.com/capic2/dashboard-activites/compare/deploy/${compareVersion}...deploy/${appVersion.version}`
+    : null;
+
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -56,17 +120,39 @@ export function VersionBadge({ appVersion }: { appVersion: AppVersion }) {
     <button className="version-badge" onClick={() => setOpen(true)} aria-haspopup="dialog">
       Version {appVersion.version}
     </button>
-    {open && <div className="modal-backdrop" onClick={() => setOpen(false)}>
-      <section className="version-modal" role="dialog" aria-modal="true" aria-labelledby="version-title" onClick={event => event.stopPropagation()}>
+    {open && <dialog open aria-modal="true" className="version-modal-backdrop" aria-label="Informations de version">
+      <section className="version-modal" aria-labelledby="version-title">
         <button className="modal-close icon-button" onClick={() => setOpen(false)} aria-label="Fermer">×</button>
         <div className="eyebrow">INFORMATIONS DE VERSION</div>
         <h2 id="version-title">Version {appVersion.version}</h2>
         <p>Déployée le {appVersion.build_date} · build {appVersion.build_number}</p>
         {appVersion.release_notes_url
-          ? <a href={appVersion.release_notes_url} target="_blank" rel="noreferrer">Voir le commit ↗</a>
+          ? <a href={appVersion.release_notes_url} target="_blank" rel="noreferrer">Voir les notes de version <ExternalLink size={13} /></a>
           : <p>Aucun récapitulatif n’est disponible pour cette version.</p>}
+        <section className="version-comparison">
+          <label htmlFor="version-comparison-base">Comparer avec la version</label>
+          <p>Choisissez la version de départ de la comparaison.</p>
+          <select
+            id="version-comparison-base"
+            value={compareVersion}
+            onChange={event => setSelectedBaseVersion(event.target.value)}
+            disabled={versionsLoading || earlierVersions.length === 0}
+          >
+            {versionsLoading && <option value="">Chargement des versions…</option>}
+            {!versionsLoading && !versionsError && earlierVersions.length === 0 && (
+              <option value="">Aucune version précédente</option>
+            )}
+            {earlierVersions.map(version => <option key={version} value={version}>{version}</option>)}
+          </select>
+          {versionsError && <output>Impossible de charger les versions publiées.</output>}
+          {comparisonUrl && (
+            <a href={comparisonUrl} target="_blank" rel="noopener noreferrer">
+              Voir le différentiel <ExternalLink size={13} />
+            </a>
+          )}
+        </section>
       </section>
-    </div>}
+    </dialog>}
   </>;
 }
 

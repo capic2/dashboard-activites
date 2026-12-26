@@ -1,5 +1,5 @@
 import preview from '../../../.storybook/preview';
-import { translate } from '../../../../../apps/parapente-frontend/.storybook/translate';
+import i18n from '../../../../../apps/parapente-frontend/.storybook/i18n';
 import { METRIC_LABELS, type MetricKey } from '../../telemetry/metrics';
 import {
   OverlayLayoutReader,
@@ -11,7 +11,8 @@ import parapenteLayoutXml from '../../fixtures/parapente-layout.xml?raw';
 
 const cards = parseTelemetryLayoutXml(parapenteLayoutXml);
 
-const metricLabel = (metric: MetricKey) => translate(METRIC_LABELS[metric]);
+const metricLabel = (metric: MetricKey) =>
+  i18n.t(`flights.${METRIC_LABELS[metric]}`);
 
 const metricValues = {
   altitude: { value: '1 842', unit: 'm', label: metricLabel('altitude') },

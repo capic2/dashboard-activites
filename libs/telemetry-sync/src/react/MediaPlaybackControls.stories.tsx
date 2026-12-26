@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import preview from '../../.storybook/preview';
-import { translate } from '../../../../apps/parapente-frontend/.storybook/translate';
+import i18n from '../../../../apps/parapente-frontend/.storybook/i18n';
 import { expect } from 'storybook/test';
 import { MediaPlaybackControls } from './MediaPlaybackControls';
 
@@ -16,9 +16,11 @@ function PlaybackExample() {
           <div className="text-5xl" aria-hidden="true">
             ⛰
           </div>
-          <p className="mt-3 font-medium">{translate('viewer.videoSection')}</p>
+          <p className="mt-3 font-medium">
+            {i18n.t('flights.viewer.videoSection')}
+          </p>
           <p className="mt-1 text-sm text-white/65">
-            {translate('overlayInteractivePreview')}
+            {i18n.t('flights.overlayInteractivePreview')}
           </p>
         </div>
       </div>
@@ -33,9 +35,9 @@ function PlaybackExample() {
           playing={playing}
           onTogglePlayback={() => setPlaying((value) => !value)}
           onSeek={setCurrentTime}
-          playLabel={translate('viewer.play')}
-          pauseLabel={translate('viewer.pause')}
-          positionLabel={translate('viewer.position')}
+          playLabel={i18n.t('flights.viewer.play')}
+          pauseLabel={i18n.t('flights.viewer.pause')}
+          positionLabel={i18n.t('flights.viewer.position')}
           fullscreen={fullscreen}
           onToggleFullscreen={() => setFullscreen((value) => !value)}
         />
@@ -62,16 +64,18 @@ export const Default = meta.story({
   render: () => <PlaybackExample />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
-      canvas.getByRole('button', { name: translate('viewer.play') })
+      canvas.getByRole('button', { name: i18n.t('flights.viewer.play') })
     );
     await expect(
-      canvas.getByRole('button', { name: translate('viewer.pause') })
+      canvas.getByRole('button', { name: i18n.t('flights.viewer.pause') })
     ).toBeInTheDocument();
     await userEvent.click(
-      canvas.getByRole('button', { name: translate('viewer.fullscreen') })
+      canvas.getByRole('button', { name: i18n.t('flights.viewer.fullscreen') })
     );
     await expect(
-      canvas.getByRole('button', { name: translate('viewer.exitFullscreen') })
+      canvas.getByRole('button', {
+        name: i18n.t('flights.viewer.exitFullscreen'),
+      })
     ).toBeInTheDocument();
   },
 });
@@ -87,12 +91,12 @@ export const Disabled = meta.story({
         disabled
         onTogglePlayback={() => undefined}
         onSeek={() => undefined}
-        playLabel={translate('viewer.play')}
-        pauseLabel={translate('viewer.pause')}
-        positionLabel={translate('viewer.position')}
+        playLabel={i18n.t('flights.viewer.play')}
+        pauseLabel={i18n.t('flights.viewer.pause')}
+        positionLabel={i18n.t('flights.viewer.position')}
       />
       <p className="mt-3 text-sm text-white/60">
-        {translate('overlayInteractivePreviewUnavailable')}
+        {i18n.t('flights.overlayInteractivePreviewUnavailable')}
       </p>
     </div>
   ),

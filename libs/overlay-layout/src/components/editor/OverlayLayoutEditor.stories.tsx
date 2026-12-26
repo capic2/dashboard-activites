@@ -1,7 +1,7 @@
 import { ArrowLeft, Flag, Gauge } from 'lucide-react';
 import preview from '../../../.storybook/preview';
 import { expect, fn } from 'storybook/test';
-import fr from '../../../../../apps/parapente-frontend/src/locales/fr/translation.json';
+import fr from '../../locales/fr/translation.json';
 import {
   DEFAULT_FLIGHT_TELEMETRY_LAYOUT,
   type TelemetryLayout,

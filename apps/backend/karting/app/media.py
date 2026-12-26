@@ -6,9 +6,10 @@ import shutil
 import subprocess
 from datetime import datetime
 from functools import lru_cache
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from .config import settings
 from .models import KartingSession
+from .overlay_layout import video_role_key
 
 VIDEO_SUFFIXES = {".mp4", ".mov", ".m4v"}
 OSV_SUFFIX = ".osv"
@@ -53,6 +54,74 @@ def video_duration_seconds(relative_path_value: str | None) -> int | None:
     except (OSError, ValueError):
         return None
     return _probe_video_duration(str(path), stat.st_mtime_ns, stat.st_size)
+
+
+def session_local_video_paths(
+    session: KartingSession,
+    default_source: str,
+    default_layout_json: str | None,
+    *,
+    youtube_anchor_path: str | None = None,
+    media_root: Path | None = None,
+) -> set[str]:
+    used_paths: set[str] = set()
+    main_source = session.main_video_source or default_source
+    if session.video_path and main_source in {"auto", "session"}:
+        used_paths.add(session.video_path)
+
+    layout_json = session.overlay_layout_json or default_layout_json
+    if not layout_json:
+        return used_paths
+    try:
+        layout = json.loads(layout_json)
+    except (TypeError, json.JSONDecodeError):
+        return used_paths
+    if not isinstance(layout, list):
+        return used_paths
+
+    pip_item = next(
+        (
+            item
+            for item in layout
+            if isinstance(item, dict)
+            and item.get("type") == "pip"
+            and item.get("visible") is not False
+        ),
+        None,
+    )
+    if not pip_item:
+        return used_paths
+
+    pip_source = str(pip_item.get("source") or "file:role:arriere")
+    if not pip_source.startswith("file:"):
+        return used_paths
+    if pip_source in {"file:face", "file:pilote", "file:vol"}:
+        if session.video_path:
+            used_paths.add(session.video_path)
+        return used_paths
+    if not pip_source.startswith("file:role:"):
+        return used_paths
+
+    anchor = session.video_path or youtube_anchor_path
+    if not anchor:
+        return used_paths
+    root = (media_root or settings.media_root).resolve()
+    anchor_parent = PurePosixPath(anchor).parent
+    folder = (root / Path(anchor_parent.as_posix())).resolve()
+    if (folder != root and root not in folder.parents) or not folder.is_dir():
+        return used_paths
+    role = pip_source.removeprefix("file:role:")
+    matches = sorted(
+        path
+        for path in folder.iterdir()
+        if path.is_file()
+        and not path.is_symlink()
+        and path.suffix.lower() in VIDEO_SUFFIXES
+        and video_role_key(path.name) == role
+    )
+    if len(matches) == 1:
+        used_paths.add((anchor_parent / matches[0].name).as_posix())
+    return used_paths
 
 
 @lru_cache(maxsize=256)

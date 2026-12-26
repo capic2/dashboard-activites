@@ -8,6 +8,7 @@ export default defineMain({
     getAbsolutePath('@storybook/addon-vitest'),
     getAbsolutePath('@storybook/addon-a11y'),
     getAbsolutePath('@storybook/addon-docs'),
+    getAbsolutePath('storybook-react-i18next'),
   ],
   framework: {
     name: getAbsolutePath('@storybook/react-vite'),

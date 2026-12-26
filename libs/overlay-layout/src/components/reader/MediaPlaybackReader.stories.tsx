@@ -1,12 +1,12 @@
 import preview from '../../../.storybook/preview';
-import { translate } from '../../../../../apps/parapente-frontend/.storybook/translate';
+import i18n from '../../../../../apps/parapente-frontend/.storybook/i18n';
 import { expect, fn } from 'storybook/test';
 import { MediaPlaybackReader } from './MediaPlaybackReader';
 
 const localMedia = {
   kind: 'file' as const,
   src: 'data:video/mp4;base64,',
-  title: translate('viewer.videoSection'),
+  title: i18n.t('flights.viewer.videoSection'),
 };
 
 const meta = preview.meta({
@@ -17,14 +17,14 @@ const meta = preview.meta({
     layout: 'padded',
     docs: {
       description: {
-        component: translate('viewer.playbackSection'),
+        component: i18n.t('flights.viewer.playbackSection'),
       },
     },
   },
 });
 
 export const LocalVideo = meta.story({
-  name: translate('viewer.videoSection'),
+  name: i18n.t('flights.viewer.videoSection'),
 });
 
 LocalVideo.test(
@@ -42,7 +42,7 @@ LocalVideo.test(
 
     try {
       await userEvent.click(
-        canvas.getByRole('button', { name: translate('viewer.play') })
+        canvas.getByRole('button', { name: i18n.t('flights.viewer.play') })
       );
       await expect(play).toHaveBeenCalledOnce();
     } finally {
@@ -56,7 +56,7 @@ LocalVideo.test(
 );
 
 export const WithTelemetryOverlay = meta.story({
-  name: translate('overlayInteractivePreview'),
+  name: i18n.t('flights.overlayInteractivePreview'),
   render: (args) => (
     <MediaPlaybackReader {...args}>
       <div className="absolute right-[8%] top-[8%] rounded-lg bg-slate-950/75 px-4 py-3 font-mono text-white">

@@ -1,5 +1,5 @@
 import preview from '../../../.storybook/preview';
-import { translate } from '../../../../../apps/parapente-frontend/.storybook/translate';
+import i18n from '../../../../../apps/parapente-frontend/.storybook/i18n';
 import type { FlightTelemetryLayoutItem } from '../../layout/types';
 import { TelemetryReader } from './TelemetryReader';
 
@@ -45,7 +45,7 @@ const layout: readonly FlightTelemetryLayoutItem[] = [
 const media = {
   kind: 'file' as const,
   src: 'data:video/mp4;base64,',
-  title: translate('overlayInteractivePreview'),
+  title: i18n.t('flights.overlayInteractivePreview'),
 };
 
 const telemetryAtPlayerTime = (seconds: number): StoryTelemetry => ({
@@ -58,17 +58,17 @@ const metricValues = (telemetry: StoryTelemetry) => ({
   altitude: {
     value: telemetry.altitude,
     unit: 'm',
-    label: translate('telemetryAltitude'),
+    label: i18n.t('flights.telemetryAltitude'),
   },
   speed: {
     value: telemetry.speed,
     unit: 'km/h',
-    label: translate('telemetrySpeed'),
+    label: i18n.t('flights.telemetrySpeed'),
   },
   vario: {
     value: telemetry.vario,
     unit: 'm/s',
-    label: translate('telemetryVario'),
+    label: i18n.t('flights.telemetryVario'),
   },
 });
 
@@ -86,12 +86,12 @@ const meta = preview.meta({
     layout: 'fullscreen',
     docs: {
       description: {
-        component: translate('overlayInteractiveSectionDescription'),
+        component: i18n.t('flights.overlayInteractiveSectionDescription'),
       },
     },
   },
 });
 
 export const FlightTelemetry = meta.story({
-  name: translate('telemetryVideoFilter'),
+  name: i18n.t('flights.telemetryVideoFilter'),
 });

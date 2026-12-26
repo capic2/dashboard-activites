@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@dashboard-parapente/design-system/core/button';
 import { Card } from '@dashboard-parapente/design-system/core/card';
 import { tv } from 'tailwind-variants';
@@ -73,6 +74,7 @@ export function TelemetryCalibrationPanel({
   className,
   variant = 'default',
 }: TelemetryCalibrationPanelProps) {
+  const { t } = useTranslation();
   const [target, setTarget] = useState<'start' | 'end'>('start');
   const effectiveOffsetLabelId = useId();
   const styles = calibrationPanel();
@@ -94,7 +96,10 @@ export function TelemetryCalibrationPanel({
   return (
     <section
       className={`${styles.root()} ${className ?? ''}`}
-      aria-label={labels?.sectionLabel ?? 'Calage télémétrie'}
+      aria-label={
+        labels?.sectionLabel ??
+        t('telemetrySync.calibrationSection', 'Calage télémétrie')
+      }
       data-activity-theme={variant === 'dark' ? 'karting' : 'parapente'}
     >
       {metrics.length > 0 && (
@@ -103,7 +108,9 @@ export function TelemetryCalibrationPanel({
             <Card key={metric.id} padding="sm" className="min-w-0">
               <div className={styles.metricLabel()}>{metric.label}</div>
               <div className={styles.metricValue()}>
-                {metric.value || labels?.unavailable || '—'}
+                {metric.value ||
+                  labels?.unavailable ||
+                  t('telemetrySync.unavailable', 'Indisponible')}
               </div>
             </Card>
           ))}
@@ -112,7 +119,8 @@ export function TelemetryCalibrationPanel({
       <Card padding="sm" className={styles.effectiveCard()}>
         <div className={styles.effectiveRow()}>
           <span id={effectiveOffsetLabelId}>
-            {labels?.effectiveOffset ?? 'Décalage effectif'}
+            {labels?.effectiveOffset ??
+              t('telemetrySync.effectiveOffset', 'Décalage effectif')}
           </span>
           <output
             aria-labelledby={effectiveOffsetLabelId}
@@ -123,7 +131,13 @@ export function TelemetryCalibrationPanel({
         </div>
         <div className={styles.automaticOffset()}>
           {labels?.automaticOffset ??
-            `Décalage automatique : ${automaticOffset.toFixed(1)} s`}
+            t(
+              'telemetrySync.automaticOffset',
+              'Décalage automatique : {{offset}} s',
+              {
+                offset: automaticOffset.toFixed(1),
+              }
+            )}
         </div>
       </Card>
       <div className={styles.adjustGrid()}>
@@ -132,7 +146,16 @@ export function TelemetryCalibrationPanel({
             key={delta}
             type="button"
             onPress={() => adjust(delta)}
-            aria-label={labels?.adjustOffset?.(delta)}
+            aria-label={
+              labels?.adjustOffset?.(delta) ??
+              t(
+                'telemetrySync.adjustOffset',
+                'Ajuster le décalage de {{delta}} s',
+                {
+                  delta,
+                }
+              )
+            }
             isDisabled={disabled}
             variant="outline"
             size="sm"
@@ -147,7 +170,8 @@ export function TelemetryCalibrationPanel({
         <>
           <fieldset className={styles.alignFieldset()}>
             <legend className={styles.alignLegend()}>
-              {labels?.alignTarget ?? 'Aligner la télémétrie sur'}
+              {labels?.alignTarget ??
+                t('telemetrySync.alignTarget', 'Aligner la télémétrie sur')}
             </legend>
             <div className={styles.targetGroup()}>
               {(['start', 'end'] as const).map((value) => (
@@ -174,8 +198,8 @@ export function TelemetryCalibrationPanel({
                   className={styles.targetButton()}
                 >
                   {value === 'start'
-                    ? (labels?.start ?? 'Début')
-                    : (labels?.end ?? 'Fin')}
+                    ? (labels?.start ?? t('telemetrySync.start', 'Début'))
+                    : (labels?.end ?? t('telemetrySync.end', 'Fin'))}
                 </Button>
               ))}
             </div>
@@ -192,8 +216,10 @@ export function TelemetryCalibrationPanel({
             className={styles.alignButton()}
           >
             {target === 'start'
-              ? (labels?.alignStart ?? 'Aligner le début')
-              : (labels?.alignEnd ?? 'Aligner la fin')}
+              ? (labels?.alignStart ??
+                t('telemetrySync.alignStart', 'Aligner le début'))
+              : (labels?.alignEnd ??
+                t('telemetrySync.alignEnd', 'Aligner la fin'))}
           </Button>
         </>
       )}

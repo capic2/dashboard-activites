@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   loadYoutubeIframeApi,
   MediaPlaybackView,
@@ -32,6 +33,7 @@ export function MediaPlaybackReader({
   onTimeChange,
   onPlaybackChange,
 }: MediaPlaybackReaderProps) {
+  const { t } = useTranslation();
   const preview = useRef<HTMLDivElement>(null);
   const youtubeHost = useRef<HTMLDivElement>(null);
   const youtubePlayer = useRef<YoutubeIframePlayer | null>(null);
@@ -282,8 +284,16 @@ export function MediaPlaybackReader({
         type="button"
         className="absolute bottom-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-md bg-black/70 text-lg text-white shadow hover:bg-black/90"
         onClick={toggleFullscreen}
-        aria-label={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
-        title={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+        aria-label={
+          fullscreen
+            ? t('telemetryLayout.exitFullscreen', 'Quitter le plein écran')
+            : t('telemetryLayout.fullscreen', 'Plein écran')
+        }
+        title={
+          fullscreen
+            ? t('telemetryLayout.exitFullscreen', 'Quitter le plein écran')
+            : t('telemetryLayout.fullscreen', 'Plein écran')
+        }
       >
         {fullscreen ? '⤢' : '⛶'}
       </button>

@@ -1,0 +1,19 @@
+{
+  "telemetrySync": {
+    "calibrationSection": "Calage télémétrie",
+    "effectiveOffset": "Décalage effectif",
+    "automaticOffset": "Décalage automatique : {{offset}} s",
+    "adjustOffset": "Ajuster le décalage de {{delta}} seconde(s)",
+    "alignTarget": "Aligner la télémétrie sur",
+    "start": "Début",
+    "end": "Fin",
+    "alignStart": "Aligner le début",
+    "alignEnd": "Aligner la fin",
+    "unavailable": "Indisponible",
+    "play": "Lecture",
+    "pause": "Pause",
+    "position": "Position de lecture",
+    "fullscreen": "Plein écran",
+    "exitFullscreen": "Quitter le plein écran"
+  }
+}

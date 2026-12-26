@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { tv } from 'tailwind-variants';
 
 const toast = tv({
@@ -50,6 +51,7 @@ export function Toast({
   onClose,
   autoDismissMs = 5000,
 }: ToastProps) {
+  const { t } = useTranslation();
   useEffect(() => {
     if (autoDismissMs === false) {
       return undefined;
@@ -69,7 +71,7 @@ export function Toast({
       <span className="font-medium flex-1">{title}</span>
       <button
         type="button"
-        aria-label="Fermer la notification"
+        aria-label={t('toast.close', 'Fermer la notification')}
         onClick={() => onClose(id)}
         className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
       >

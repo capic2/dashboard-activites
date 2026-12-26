@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import preview from '../../.storybook/preview';
+import { translate } from '../../../../apps/parapente-frontend/.storybook/translate';
 import { expect } from 'storybook/test';
 import { MediaPlaybackControls } from './MediaPlaybackControls';
 
@@ -15,9 +16,9 @@ function PlaybackExample() {
           <div className="text-5xl" aria-hidden="true">
             ⛰
           </div>
-          <p className="mt-3 font-medium">Lecture de la vidéo de vol</p>
+          <p className="mt-3 font-medium">{translate('viewer.videoSection')}</p>
           <p className="mt-1 text-sm text-white/65">
-            Surface média de démonstration
+            {translate('overlayInteractivePreview')}
           </p>
         </div>
       </div>
@@ -32,9 +33,9 @@ function PlaybackExample() {
           playing={playing}
           onTogglePlayback={() => setPlaying((value) => !value)}
           onSeek={setCurrentTime}
-          playLabel="Lire"
-          pauseLabel="Mettre en pause"
-          positionLabel="Position de lecture"
+          playLabel={translate('viewer.play')}
+          pauseLabel={translate('viewer.pause')}
+          positionLabel={translate('viewer.position')}
           fullscreen={fullscreen}
           onToggleFullscreen={() => setFullscreen((value) => !value)}
         />
@@ -60,13 +61,17 @@ export const Default = meta.story({
   name: 'Lecture et recherche',
   render: () => <PlaybackExample />,
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Lire' }));
+    await userEvent.click(
+      canvas.getByRole('button', { name: translate('viewer.play') })
+    );
     await expect(
-      canvas.getByRole('button', { name: 'Mettre en pause' })
+      canvas.getByRole('button', { name: translate('viewer.pause') })
     ).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole('button', { name: 'Plein écran' }));
+    await userEvent.click(
+      canvas.getByRole('button', { name: translate('viewer.fullscreen') })
+    );
     await expect(
-      canvas.getByRole('button', { name: 'Quitter le plein écran' })
+      canvas.getByRole('button', { name: translate('viewer.exitFullscreen') })
     ).toBeInTheDocument();
   },
 });
@@ -82,11 +87,13 @@ export const Disabled = meta.story({
         disabled
         onTogglePlayback={() => undefined}
         onSeek={() => undefined}
-        playLabel="Lire"
-        pauseLabel="Mettre en pause"
-        positionLabel="Position de lecture"
+        playLabel={translate('viewer.play')}
+        pauseLabel={translate('viewer.pause')}
+        positionLabel={translate('viewer.position')}
       />
-      <p className="mt-3 text-sm text-white/60">Aucun média chargé</p>
+      <p className="mt-3 text-sm text-white/60">
+        {translate('overlayInteractivePreviewUnavailable')}
+      </p>
     </div>
   ),
 });

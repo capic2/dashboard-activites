@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@dashboard-parapente/design-system/core/button';
 import { Card } from '@dashboard-parapente/design-system/core/card';
 import { tv } from 'tailwind-variants';
@@ -74,6 +74,7 @@ export function TelemetryCalibrationPanel({
   variant = 'default',
 }: TelemetryCalibrationPanelProps) {
   const [target, setTarget] = useState<'start' | 'end'>('start');
+  const effectiveOffsetLabelId = useId();
   const styles = calibrationPanel();
   const adjust = (delta: number) => {
     if (disabled) return;
@@ -110,10 +111,15 @@ export function TelemetryCalibrationPanel({
       )}
       <Card padding="sm" className={styles.effectiveCard()}>
         <div className={styles.effectiveRow()}>
-          <span>{labels?.effectiveOffset ?? 'Décalage effectif'}</span>
-          <span className={styles.effectiveValue()}>
-            {(automaticOffset + offset).toFixed(1)} s
+          <span id={effectiveOffsetLabelId}>
+            {labels?.effectiveOffset ?? 'Décalage effectif'}
           </span>
+          <output
+            aria-labelledby={effectiveOffsetLabelId}
+            className={styles.effectiveValue()}
+          >
+            {(automaticOffset + offset).toFixed(1)} s
+          </output>
         </div>
         <div className={styles.automaticOffset()}>
           {labels?.automaticOffset ??

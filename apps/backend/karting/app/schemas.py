@@ -12,8 +12,9 @@ class LoginRequest(BaseModel):
 
 class SourceUpdate(BaseModel):
     video_path: str | None = None
-    osv_paths: list[str] = Field(default_factory=list)
+    osv_paths: list[str] | None = None
     csv_path: str | None = None
+    gpx_path: str | None = None
 
 
 class SessionDetailsUpdate(BaseModel):
@@ -39,6 +40,10 @@ class YouTubeUploadRequest(BaseModel):
     title: str = Field(min_length=1, max_length=100)
     description: str = Field(default="", max_length=5000)
     privacy: str = Field(default="unlisted", pattern="^(private|unlisted|public)$")
+
+
+class YouTubeSourceTitleResponse(BaseModel):
+    title: str | None = None
 
 
 class MediaYouTubeUploadRequest(YouTubeUploadRequest):

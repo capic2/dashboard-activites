@@ -13,6 +13,7 @@ export interface KartingSession {
   duration_seconds: number | null;
   osv_paths: string[];
   csv_path: string | null;
+  gpx_path: string | null;
   video_url: string | null;
   output_url: string | null;
   render_status: 'ready' | 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled';
@@ -27,9 +28,8 @@ export interface KartingSession {
   ready_to_render: boolean;
 }
 
-export interface OverlayWidget {
+interface OverlayLayoutItemBase {
   id: string;
-  metric: string;
   x: number;
   y: number;
   size: number;
@@ -40,16 +40,46 @@ export interface OverlayWidget {
   show_label?: boolean;
   show_unit?: boolean;
   background?: boolean;
-  variant?: 'value' | 'gauge' | 'speedometer' | 'arc' | 'radial' | 'digital' | 'compass' | 'bar' | 'chart' | 'asi';
   text_align?: 'left' | 'center' | 'right';
   name?: string;
   group_name?: string;
+  parent_group_name?: string;
 }
+
+export interface OverlayMetricWidget extends OverlayLayoutItemBase {
+  type?: 'widget';
+  metric: string;
+  variant?: 'value' | 'gauge' | 'speedometer' | 'arc' | 'radial' | 'digital' | 'compass' | 'bar' | 'chart' | 'asi';
+  value_prefix?: string;
+  value_align?: 'left' | 'center' | 'right';
+  click_action?: 'none' | 'cycle_metric' | null;
+  long_press_action?: 'none' | 'cycle_metric' | null;
+}
+
+export interface OverlayTextItem extends OverlayLayoutItemBase {
+  type: 'text';
+  content: string;
+}
+
+export interface OverlayIconItem extends OverlayLayoutItemBase {
+  type: 'icon';
+  icon: string;
+}
+
+export interface OverlayPipItem extends OverlayLayoutItemBase {
+  type: 'pip';
+  action: 'switch_video' | null;
+  source: string | null;
+  apply_offset?: boolean;
+}
+
+export type OverlayWidget = OverlayMetricWidget | OverlayTextItem | OverlayIconItem | OverlayPipItem;
 
 export interface Candidates {
   videos: { path: string; name: string }[];
   osvs: { path: string; name: string }[];
   csvs: { path: string; name: string }[];
+  gpxs: { path: string; name: string }[];
 }
 
 export interface MediaVideo {
@@ -91,9 +121,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-async function uploadCsv(file: File): Promise<KartingSession> {
+async function uploadCsv(files: File[]): Promise<KartingSession> {
   const form = new FormData();
-  form.append('file', file);
+  for (const file of files) {
+    if (!/\.(csv|gpx|osv)$/i.test(file.name)) continue;
+    form.append('files', file);
+    form.append('relative_paths', file.webkitRelativePath || file.name);
+  }
   const response = await fetch('/api/import/csv', { method: 'POST', credentials: 'same-origin', body: form });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
@@ -126,7 +160,7 @@ export const api = {
   deleteSession: (id: string) => request<void>(`/api/sessions/${id}`, { method: 'DELETE' }),
   importCsv: uploadCsv,
   candidates: (id: string) => request<Candidates>(`/api/sessions/${id}/candidates`),
-  sources: (id: string, data: { video_path: string | null; osv_paths: string[]; csv_path: string | null }) =>
+  sources: (id: string, data: { video_path?: string | null; osv_paths?: string[]; csv_path?: string | null; gpx_path?: string | null }) =>
     request<KartingSession>(`/api/sessions/${id}/sources`, { method: 'PATCH', body: JSON.stringify(data) }),
   sessionDetails: (id: string, data: { run_at: string | null; track: string | null }) =>
     request<KartingSession>(`/api/sessions/${id}/details`, { method: 'PATCH', body: JSON.stringify(data) }),
@@ -138,6 +172,8 @@ export const api = {
   telemetry: (id: string) => request<{ start_time: string | null; points: TelemetryPoint[]; gpx_offset_seconds: number }>(`/api/sessions/${id}/telemetry`),
   videoOverlay: (id: string, data: { youtube_source_url: string | null; main_video_source?: KartingSession['main_video_source']; layout_id?: string | null; overlay_layout?: OverlayWidget[] | null; gpx_offset_seconds: number }) =>
     request<KartingSession>(`/api/sessions/${id}/video-overlay`, { method: 'PATCH', body: JSON.stringify(data) }),
+  youtubeSourceTitle: (id: string) =>
+    request<{ title: string | null }>(`/api/sessions/${id}/youtube-source-title`),
   youtube: () => request<{ connected: boolean; channel: string | null }>('/api/youtube/status'),
   youtubeAuthorize: () => request<{ url: string }>('/api/youtube/authorize'),
   youtubeCookies: uploadYoutubeCookies,

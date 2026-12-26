@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Maximize2, Minimize2, Pause, Play } from 'lucide-react';
+import { MediaPlaybackView } from '@dashboard-activites/telemetry-sync/react';
 import type { FlightVideoMarker } from '@dashboard-parapente/shared-types';
 import {
   TELEMETRY_CANVAS_HEIGHT,
@@ -1324,43 +1325,135 @@ export function FlightOverlayPlayer({
         data-testid="flight-overlay-media-stage"
         className={`relative grid min-h-0 bg-black ${isInteractive && !isFullscreen ? 'aspect-video' : ''} ${isInteractive && isFullscreen ? 'flex-1' : ''} ${layout === 'side-by-side' ? 'grid-cols-1 md:grid-cols-2' : ''}`}
       >
-        {masterIsYoutube ? (
-          <div
-            className={`${masterMediaClassName} ${isInteractive ? 'pointer-events-none' : ''}`}
-            style={masterMediaStyle}
-            aria-label={cameraLabel}
-          >
-            <div ref={youtubeHostRef} className="h-full w-full" />
-          </div>
-        ) : (
-          <video
-            ref={cameraRef}
-            src={cameraUrl}
-            controls={!isInteractive}
-            playsInline
-            preload="metadata"
-            onPlay={handlePlay}
-            onPause={handlePause}
-            onLoadedMetadata={() => {
+        <MediaPlaybackView
+          media={
+            masterIsYoutube
+              ? {
+                  kind: 'youtube',
+                  videoId: youtubeId ?? '',
+                  title: cameraLabel,
+                }
+              : { kind: 'file', src: cameraUrl, title: cameraLabel }
+          }
+          videoRef={cameraRef}
+          youtubeHostRef={youtubeHostRef}
+          surfaceClassName={`${masterMediaClassName} ${masterIsYoutube && isInteractive ? 'pointer-events-none' : ''}`}
+          surfaceStyle={masterMediaStyle}
+          surfaceProps={{
+            controls: !isInteractive,
+            playsInline: true,
+            preload: 'metadata',
+            onPlay: handlePlay,
+            onPause: handlePause,
+            onLoadedMetadata: () => {
               setCameraDuration(cameraRef.current?.duration ?? 0);
               syncMedia();
-            }}
-            onTimeUpdate={() => {
+            },
+            onTimeUpdate: () => {
               syncMedia();
               setCameraCurrentTime(cameraRef.current?.currentTime ?? 0);
-            }}
-            onSeeked={() => syncMedia()}
-            className={masterMediaClassName}
-            style={masterMediaStyle}
-            onClick={() => {
+            },
+            onSeeked: () => syncMedia(),
+            onClick: () => {
               if (isInteractive) handleTogglePlay();
               else if (layout === 'flight-main') setLayout('camera-main');
-            }}
-            aria-label={cameraLabel}
-          >
-            <track kind="captions" />
-          </video>
-        )}
+            },
+          }}
+          controls={
+            isInteractive
+              ? {
+                  className: 'flex flex-wrap items-center gap-2 sm:gap-3',
+                  playButtonClassName:
+                    'flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400',
+                  timelineClassName:
+                    'min-w-[8rem] flex-1 cursor-pointer accent-sky-500 disabled:cursor-not-allowed disabled:opacity-50',
+                  timeClassName: 'shrink-0 font-mono text-xs text-gray-200',
+                  fullscreenButtonClassName:
+                    'flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400',
+                  currentTime: cameraCurrentTime,
+                  duration: cameraDuration,
+                  playing: cameraIsPlaying,
+                  onTogglePlayback: handleTogglePlay,
+                  onSeek: (time) => {
+                    if (isFullscreen) {
+                      fullscreenSeekTargetRef.current = time;
+                      fullscreenPlaybackSnapshotRef.current = {
+                        currentTime: time,
+                        wasPlaying:
+                          cameraIsPlayingRef.current ||
+                          playbackRequestedRef.current,
+                      };
+                    }
+                    if (masterIsYoutube) {
+                      if (
+                        isInteractive &&
+                        youtubeId &&
+                        !playbackRequestedRef.current
+                      ) {
+                        cueYoutubeAt(youtubeId, time);
+                      } else {
+                        youtubeRef.current?.seekTo(time, true);
+                      }
+                    } else {
+                      handleTimelineChange(time);
+                    }
+                  },
+                  playLabel: t('flights.goproOverlayPlay'),
+                  pauseLabel: t('flights.goproOverlayPause'),
+                  positionLabel: t('flights.goproOverlayTimeline'),
+                  playIcon: <Play className="h-4 w-4" aria-hidden="true" />,
+                  pauseIcon: <Pause className="h-4 w-4" aria-hidden="true" />,
+                  fullscreen: isFullscreen,
+                  onToggleFullscreen: handleToggleFullscreen,
+                  fullscreenLabel: t('flights.goproOverlayFullscreen'),
+                  exitFullscreenLabel: t('flights.goproOverlayExitFullscreen'),
+                  fullscreenIcon: (
+                    <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                  ),
+                  exitFullscreenIcon: (
+                    <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                  ),
+                  step: 0.01,
+                  timelineDisabled: !cameraDuration,
+                }
+              : undefined
+          }
+          controlsContainerTestId="flight-overlay-controls"
+          controlsContainerClassName={`absolute inset-x-0 bottom-0 z-40 max-h-full overflow-y-auto bg-gradient-to-t from-slate-950 via-slate-950/95 to-slate-950/0 px-3 pb-3 pt-12 text-white transition-opacity duration-200 sm:px-4 sm:pb-4 ${isInteractive ? (controlsVisible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0') : 'hidden'}`}
+          controlsChildren={
+            sortedVideoMarkers.length > 0 ? (
+              <ul
+                className="mt-2 m-0 flex max-w-full list-none gap-2 overflow-x-auto p-0 pb-1"
+                aria-label={t('flights.overlayVideoMarkersLabel')}
+              >
+                {sortedVideoMarkers.map((marker) => (
+                  <li key={marker.id} className="shrink-0">
+                    <button
+                      type="button"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-slate-800/90 px-2.5 py-1 text-xs text-slate-100 transition-colors hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
+                      disabled={!canSeekVideoMarkers}
+                      aria-label={t('flights.overlayVideoMarkerAt', {
+                        title: getVideoMarkerTitle(marker, videoMarkerLabels),
+                        time: formatVideoMarkerTime(marker.timestamp_seconds),
+                      })}
+                      onClick={() => {
+                        if (youtubeId)
+                          cueYoutubeAt(youtubeId, marker.timestamp_seconds);
+                      }}
+                    >
+                      <time className="font-mono text-sky-200">
+                        {formatVideoMarkerTime(marker.timestamp_seconds)}
+                      </time>
+                      <span>
+                        {getVideoMarkerTitle(marker, videoMarkerLabels)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null
+          }
+        />
         {isInteractive && masterIsYoutube && !activePip && (
           <button
             type="button"
@@ -1589,123 +1682,6 @@ export function FlightOverlayPlayer({
               {t('flights.goproOverlayInteractiveUnavailable')}
             </p>
             {overlayError && <p className="mt-1 text-xs">{overlayError}</p>}
-          </div>
-        )}
-        {isInteractive && (
-          <div
-            data-testid="flight-overlay-controls"
-            className={`absolute inset-x-0 bottom-0 z-40 max-h-full overflow-y-auto bg-gradient-to-t from-slate-950 via-slate-950/95 to-slate-950/0 px-3 pb-3 pt-12 text-white transition-opacity duration-200 sm:px-4 sm:pb-4 ${controlsVisible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'}`}
-          >
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <button
-                type="button"
-                onClick={handleTogglePlay}
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                aria-label={
-                  cameraIsPlaying
-                    ? t('flights.goproOverlayPause')
-                    : t('flights.goproOverlayPlay')
-                }
-              >
-                {cameraIsPlaying ? (
-                  <Pause className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Play className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-              <input
-                type="range"
-                min={0}
-                max={cameraDuration || 0}
-                step={0.01}
-                value={Math.min(cameraCurrentTime, cameraDuration || 0)}
-                onChange={(event) => {
-                  const time = Number(event.target.value);
-                  if (isFullscreen) {
-                    fullscreenSeekTargetRef.current = time;
-                    fullscreenPlaybackSnapshotRef.current = {
-                      currentTime: time,
-                      wasPlaying:
-                        cameraIsPlayingRef.current ||
-                        playbackRequestedRef.current,
-                    };
-                  }
-                  if (masterIsYoutube) {
-                    if (
-                      isInteractive &&
-                      youtubeId &&
-                      !playbackRequestedRef.current
-                    ) {
-                      cueYoutubeAt(youtubeId, time);
-                    } else {
-                      youtubeRef.current?.seekTo(time, true);
-                    }
-                  } else {
-                    handleTimelineChange(time);
-                  }
-                }}
-                disabled={!cameraDuration}
-                className="min-w-[8rem] flex-1 cursor-pointer accent-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label={t('flights.goproOverlayTimeline')}
-              />
-              <span className="shrink-0 font-mono text-xs text-gray-200">
-                {Math.floor(cameraCurrentTime / 60)}:
-                {Math.floor(cameraCurrentTime % 60)
-                  .toString()
-                  .padStart(2, '0')}{' '}
-                / {Math.floor(cameraDuration / 60)}:
-                {Math.floor(cameraDuration % 60)
-                  .toString()
-                  .padStart(2, '0')}
-              </span>
-              <button
-                type="button"
-                onClick={handleToggleFullscreen}
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                aria-label={
-                  isFullscreen
-                    ? t('flights.goproOverlayExitFullscreen')
-                    : t('flights.goproOverlayFullscreen')
-                }
-              >
-                {isFullscreen ? (
-                  <Minimize2 className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Maximize2 className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-            {sortedVideoMarkers.length > 0 && (
-              <ul
-                className="mt-2 m-0 flex max-w-full list-none gap-2 overflow-x-auto p-0 pb-1"
-                aria-label={t('flights.overlayVideoMarkersLabel')}
-              >
-                {sortedVideoMarkers.map((marker) => (
-                  <li key={marker.id} className="shrink-0">
-                    <button
-                      type="button"
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-slate-800/90 px-2.5 py-1 text-xs text-slate-100 transition-colors hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
-                      disabled={!canSeekVideoMarkers}
-                      aria-label={t('flights.overlayVideoMarkerAt', {
-                        title: getVideoMarkerTitle(marker, videoMarkerLabels),
-                        time: formatVideoMarkerTime(marker.timestamp_seconds),
-                      })}
-                      onClick={() => {
-                        if (youtubeId)
-                          cueYoutubeAt(youtubeId, marker.timestamp_seconds);
-                      }}
-                    >
-                      <time className="font-mono text-sky-200">
-                        {formatVideoMarkerTime(marker.timestamp_seconds)}
-                      </time>
-                      <span>
-                        {getVideoMarkerTitle(marker, videoMarkerLabels)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         )}
       </div>

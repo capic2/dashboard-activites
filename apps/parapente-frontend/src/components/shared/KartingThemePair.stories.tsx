@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { TelemetryInstrument } from '../../../../karting-frontend/src/YoutubeOverlayPreview';
+import { TelemetrySpeedometer } from '@dashboard-activites/overlay-layout/telemetry';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 // oxlint-disable-next-line import/no-unassigned-import
 import '@dashboard-parapente/design-system/themes.css';
@@ -38,11 +38,11 @@ function KartingThemePair() {
               background: 'var(--ds-surface-muted)',
             }}
           >
-            <TelemetryInstrument
-              metricId="speed"
+            <TelemetrySpeedometer
+              metric="speed"
               variant="speedometer"
-              value="124 km/h"
-              color="currentColor"
+              value={124}
+              unit="km/h"
             />
           </div>
         </section>

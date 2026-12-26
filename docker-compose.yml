@@ -14,8 +14,8 @@ x-backend-environment: &backend-environment
   BACKEND_GOPRO_OVERLAY_QUEUE_NAME: gopro_overlays
   BACKEND_GOPRO_PREVIEW_QUEUE_NAME: gopro_previews
   BACKEND_JWT_SECRET: ${ACTIVITES_JWT_SECRET:?Set ACTIVITES_JWT_SECRET}
-  BACKEND_ADMIN_EMAIL: ${ACTIVITES_ADMIN_EMAIL:?Set ACTIVITES_ADMIN_EMAIL}
-  BACKEND_ADMIN_PASSWORD: ${ACTIVITES_ADMIN_PASSWORD:?Set ACTIVITES_ADMIN_PASSWORD}
+  BACKEND_ADMIN_EMAIL: ${PARAPENTE_ADMIN_EMAIL:-}
+  BACKEND_ADMIN_PASSWORD: ${PARAPENTE_ADMIN_PASSWORD:-}
   BACKEND_LOG_FILE: /tmp/dashboard-activites.log
   BACKEND_METRICS_TOKEN: ${BACKEND_METRICS_TOKEN:?Set BACKEND_METRICS_TOKEN}
   BACKEND_VERSION_STATE_FILE: /app/db/version-state.json
@@ -42,15 +42,15 @@ x-backend-environment: &backend-environment
   KARTING_ADMIN_PASSWORD: ${ACTIVITES_ADMIN_PASSWORD:?Set ACTIVITES_ADMIN_PASSWORD}
   KARTING_JWT_SECRET: ${ACTIVITES_JWT_SECRET:?Set ACTIVITES_JWT_SECRET}
   KARTING_FRONTEND_ORIGIN: ${KARTING_FRONTEND_ORIGIN:-http://localhost:5174}
-  YOUTUBE_CLIENT_ID: ${YOUTUBE_CLIENT_ID:-}
-  YOUTUBE_CLIENT_SECRET: ${YOUTUBE_CLIENT_SECRET:-}
+  YOUTUBE_CLIENT_ID: ${YOUTUBE_CLIENT_ID:-${BACKEND_YOUTUBE_CLIENT_ID:-}}
+  YOUTUBE_CLIENT_SECRET: ${YOUTUBE_CLIENT_SECRET:-${BACKEND_YOUTUBE_CLIENT_SECRET:-}}
   YOUTUBE_REDIRECT_URI: ${YOUTUBE_REDIRECT_URI:-http://localhost:5174/api/youtube/callback}
 
 x-activity-volumes: &activity-volumes
-  - ${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/parapente/db:/app/db
-  - ${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/parapente/media:/app/parapente
-  - ${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/karting/data:/data
-  - ${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/karting/media:/media/karting
+  - ${PARAPENTE_DB_HOST_DIR:-/home/capic/docker-data/dashboard-parapente/db}:/app/db
+  - ${PARAPENTE_MEDIA_HOST_DIR:-${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/parapente/media}:/app/parapente
+  - ${KARTING_DATABASE_DIR:-/home/capic/docker-data/dashboard-karting/db}:/data
+  - ${KARTING_MEDIA_HOST_DIR:-${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/karting/media}:/media/karting
   - ${ACTIVITES_DATA_ROOT:-/home/capic/docker-data/dashboard-activites}/karting/videos:/outputs
 
 x-worker-defaults: &worker-defaults

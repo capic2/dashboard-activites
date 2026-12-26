@@ -4,27 +4,25 @@ Monorepo Nx qui réunit les tableaux de bord Parapente et Karting avec une API F
 
 ## Démarrage local
 
-1. Importer les copies locales des bases et médias dans un nouveau répertoire isolé :
-
-   ```bash
-   scripts/import-local-data.sh \
-     /home/capic/docker-data/dashboard-parapente/db/dashboard.db \
-     /home/capic/docker-data/dashboard-karting/db/karting.db \
-     /media/nas/DS211_Synology_2/parapente \
-     /media/nas/DS211_Synology_2/karting
-   ```
-
-   Le script sauvegarde les bases SQLite, copie les médias parapente référencés par les vols et les exports, et copie le dossier média karting. Il refuse d’écraser des bases déjà importées.
-
-2. Générer les identifiants locaux privés et créer les répertoires de données :
+1. Initialiser l’environnement local :
 
    ```bash
    scripts/bootstrap-local.sh
    ```
 
+   Parapente monte directement `/home/capic/docker-data/dashboard-parapente/db` et `/media/nas/DS211_Synology_2/parapente`, comme le projet historique. Les réglages `PARAPENTE_DB_HOST_DIR` et `PARAPENTE_MEDIA_HOST_DIR` permettent de changer ces chemins. L’API utilise donc la base originale, et ses écritures et migrations s’appliquent à cette base.
+
+   L’API ne crée ni ne réinitialise de compte Parapente au démarrage; les utilisateurs restent ceux de la base historique.
+
+   Karting monte directement `/home/capic/docker-data/dashboard-karting/db`, comme le projet historique. Le réglage `KARTING_DATABASE_DIR` permet de changer ce chemin. L’API utilise donc la base originale, et ses écritures et migrations s’appliquent à cette base.
+
+   Les médias Karting, ses vidéos et Redis restent sous `.local/dashboard-activites`.
+
+   Pour créer un bac à sable isolé Parapente, importer les données avec `scripts/import-local-data.sh`, puis définir `PARAPENTE_DB_HOST_DIR` et `PARAPENTE_MEDIA_HOST_DIR` vers les dossiers importés dans `.local/dashboard-activites/parapente` avant de lancer Docker Compose.
+
    Le fichier `.env` généré est ignoré par Git. Les valeurs d’accès restent dedans.
 
-3. Lancer les services :
+2. Lancer les services :
 
    ```bash
    docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
@@ -34,7 +32,7 @@ Monorepo Nx qui réunit les tableaux de bord Parapente et Karting avec une API F
    - Karting : <http://localhost:15174>
    - API commune : <http://localhost:18000/health>
 
-Les deux frontends partagent les routes d’authentification `/api/auth/*`. Les autres routes passent sous `/api/parapente/api/*` ou `/api/karting/api/*`. La base et les médias de chaque activité occupent des chemins séparés sous `ACTIVITES_DATA_ROOT`. Redis utilise des bases logiques et des noms de files distincts.
+Les deux frontends partagent les routes d’authentification `/api/auth/*`. Les autres routes passent sous `/api/parapente/api/*` ou `/api/karting/api/*`. Les bases Parapente et Karting restent dans leurs dossiers historiques; les médias Karting, les vidéos et Redis utilisent `ACTIVITES_DATA_ROOT`. Redis utilise des bases logiques et des noms de files distincts.
 
 Le bootstrap configure une clé météo locale factice pour permettre au service de démarrer. Les appels météo réels nécessitent une valeur valide de `BACKEND_WEATHERAPI_KEY` dans `.env`.
 
@@ -57,7 +55,7 @@ Avec Nx, les ports Vite par défaut sont 5173 et 5174. Dans Compose local, les p
 - Une poussée sur `main` publie les images GHCR puis met à jour uniquement la stack Portainer `dashboard-activites` sur l’endpoint 2. Le workflow refuse de continuer si l’identifiant de stack manque ou pointe vers un autre nom.
 - Le staging de PR est désactivé. Les domaines et stacks existants restent indépendants.
 
-Avant d’activer le déploiement GitHub, créer la stack Portainer dédiée à partir de `docker-compose.yml`, avec les variables d’environnement décrites dans `.env.example`. En production, renseigner une vraie clé WeatherAPI, un jeton de métriques aléatoire et les identifiants d’administration. Configurer ensuite le secret `PORTAINER_API_KEY`, la variable `ACTIVITES_PORTAINER_STACK_ID`, ainsi que `CHROMATIC_PROJECT_TOKEN` et `VITE_CESIUM_ION_TOKEN` dans le nouveau dépôt GitHub. Garder `ACTIVITES_DATA_ROOT` sur un répertoire propre à cette stack.
+Avant d’activer le déploiement GitHub, créer la stack Portainer dédiée à partir de `docker-compose.yml`, avec les variables d’environnement décrites dans `.env.example`. En production, renseigner une vraie clé WeatherAPI, un jeton de métriques aléatoire et les identifiants Karting. Pour une base Parapente vide uniquement, renseigner aussi `PARAPENTE_ADMIN_EMAIL` et `PARAPENTE_ADMIN_PASSWORD`; les laisser vides pour préserver les comptes d’une base existante. Configurer ensuite le secret `PORTAINER_API_KEY`, la variable `ACTIVITES_PORTAINER_STACK_ID`, ainsi que `CHROMATIC_PROJECT_TOKEN` et `VITE_CESIUM_ION_TOKEN` dans le nouveau dépôt GitHub. Garder `ACTIVITES_DATA_ROOT` sur un répertoire propre à cette stack.
 
 Le fichier `docker-compose.yml` est celui utilisé par Portainer et référence les images publiées. Pour construire les images sur cette machine, le fichier complémentaire `docker-compose.build.yml` ajoute les directives `build`.
 

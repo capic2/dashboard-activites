@@ -76,12 +76,12 @@ vi.mock('@dashboard-parapente/core/Button/Button', () => ({
   ),
 }));
 
-vi.mock('@dashboard-parapente/core/Lightbox', () => ({
+vi.mock('@dashboard-parapente/core/Lightbox/Lightbox', () => ({
   Lightbox: ({ isOpen }: { isOpen: boolean }) =>
     isOpen ? <dialog open>Lightbox</dialog> : null,
 }));
 
-vi.mock('@dashboard-parapente/core/Modal', () => ({
+vi.mock('@dashboard-parapente/core/Modal/Modal', () => ({
   Modal: ({
     children,
     isOpen,
@@ -98,7 +98,7 @@ vi.mock('@dashboard-parapente/core/Modal', () => ({
     ) : null,
 }));
 
-vi.mock('@dashboard-parapente/core/Tabs', async () => {
+vi.mock('@dashboard-parapente/core/Tabs/Tabs', async () => {
   const React = await import('react');
   const MockTabsContext = React.createContext<{
     selectedKey: string;

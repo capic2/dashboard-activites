@@ -1,5 +1,6 @@
 @import '@dashboard-parapente/design-system/styles.css';
 @source "../../../libs/design-system/src";
+@source "../../../libs/overlay-layout/src";
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Global styles - keep minimal, use Tailwind classes in components instead */

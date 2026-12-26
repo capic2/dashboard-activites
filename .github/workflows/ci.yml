@@ -243,8 +243,6 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     if: github.event_name == 'pull_request'
-    env:
-      NODE_OPTIONS: --preserve-symlinks
 
     steps:
       - name: 📥 Checkout
@@ -330,7 +328,7 @@ jobs:
           if [[ "$IS_AUTOMERGE" == "true" ]]; then
             NX_ARGS+=(--skip-nx-cache)
           fi
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm exec nx e2e e2e --configuration=ci --skipInstall "${NX_ARGS[@]}" 2>&1 | tee /tmp/e2e.log
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm exec nx e2e e2e --configuration=ci "${NX_ARGS[@]}" 2>&1 | tee /tmp/e2e.log
         env:
           DEBUG: pw:webserver
           ENVIRONMENT: test
@@ -347,7 +345,7 @@ jobs:
             echo "NX Cloud credits exhausted - retrying with local cache"
             gh api repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels \
               -f "labels[]=nx-cloud-no-credit" -f "labels[]=skip-nx-cloud" || true
-            NX_NO_CLOUD=true PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm exec nx e2e e2e --configuration=ci --skipInstall
+            NX_NO_CLOUD=true PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm exec nx e2e e2e --configuration=ci
           else
             echo "E2E failed for non-NX-Cloud reason"
             exit 1
@@ -369,37 +367,3 @@ jobs:
           name: e2e-results
           path: apps/e2e/test-results
           retention-days: 7
-
-  docker-build:
-    name: Build application image
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build shared API image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile
-          push: false
-          build-contexts: gopro-overlay-src=https://github.com/capic2/gopro-dashboard-overlay.git
-          secrets: |
-            VITE_CESIUM_ION_TOKEN=${{ secrets.VITE_CESIUM_ION_TOKEN }}
-          cache-from: type=gha,scope=dashboard-activites-api
-          cache-to: type=gha,scope=dashboard-activites-api,mode=max
-
-      - name: Build both frontend variants
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile.frontend
-          push: false
-          secrets: |
-            VITE_CESIUM_ION_TOKEN=${{ secrets.VITE_CESIUM_ION_TOKEN }}
-          cache-from: type=gha,scope=dashboard-activites-frontend
-          cache-to: type=gha,scope=dashboard-activites-frontend,mode=max

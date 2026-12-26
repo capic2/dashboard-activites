@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Paragliding Dashboard - Weather, Flights, and Analytics - Nx Monorepo",
   "private": true,
-  "packageManager": "pnpm@12.5.1",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "dev": "nx run-many -t serve -p parapente,karting,backend --parallel=3",
     "build": "nx run-many -t build --all",

@@ -11,8 +11,14 @@ import { Link } from '@tanstack/react-router';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Input, Label, TextField } from 'react-aria-components';
 import { Search } from 'lucide-react';
+import { tv } from 'tailwind-variants';
 import { Button } from '@dashboard-parapente/core/Button/Button';
-import { Tab, TabList, TabPanel, Tabs } from '@dashboard-parapente/core/Tabs';
+import {
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+} from '@dashboard-parapente/core/Tabs/Tabs';
 import { sitesQueryOptions } from '../hooks/sites/useSites';
 import {
   useWeatherSources,
@@ -40,6 +46,75 @@ import {
 } from '../hooks/settings/useAppSettings';
 import { getSiteDisplayName } from '../lib/siteDisplay';
 import { Route, settingsTabs, type SettingsTabKey } from '../routes/settings';
+
+const settingsChoiceStyles = tv({
+  base: 'rounded-lg font-medium transition-all text-sm',
+  variants: {
+    size: {
+      sm: 'px-5 py-2',
+      md: 'px-6 py-2',
+    },
+    selected: {
+      true: 'bg-sky-600 text-white shadow-md',
+      false:
+        'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+    },
+    disabled: {
+      true: 'disabled:opacity-50',
+      false: '',
+    },
+  },
+  defaultVariants: {
+    size: 'md',
+    selected: false,
+  },
+});
+
+const savedStatusStyles = tv({
+  base: 'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-opacity duration-200',
+  variants: {
+    visible: {
+      true: 'border-emerald-200 bg-emerald-50 text-emerald-700 opacity-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
+      false:
+        'border-sky-200 bg-white/80 text-sky-700 opacity-70 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300',
+    },
+  },
+});
+
+const dataFeedbackStyles = tv({
+  base: 'mt-4 rounded-lg p-3 text-sm',
+  variants: {
+    kind: {
+      loading: 'bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200',
+      ready: 'bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200',
+      success:
+        'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200',
+      error: 'bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200',
+    },
+  },
+});
+
+const favoriteSiteCardStyles = tv({
+  base: 'flex flex-col gap-3 rounded-xl border p-4 transition-colors sm:flex-row sm:items-center sm:justify-between',
+  variants: {
+    favorite: {
+      true: 'border-sky-300 bg-sky-50 dark:border-sky-700 dark:bg-sky-900/20',
+      false:
+        'border-gray-200 bg-gray-50 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:hover:border-gray-600',
+    },
+  },
+});
+
+const favoriteSiteButtonStyles = tv({
+  base: 'px-4 py-2 rounded-lg font-medium transition-colors sm:ml-4',
+  variants: {
+    favorite: {
+      true: 'bg-sky-600 text-white hover:bg-sky-700',
+      false:
+        'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600',
+    },
+  },
+});
 
 // Site interface as returned by API
 interface ApiSite {
@@ -161,11 +236,7 @@ function SavedStatus({ isVisible }: { isVisible: boolean }) {
     <output
       aria-live="polite"
       aria-atomic="true"
-      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-opacity duration-200 ${
-        isVisible
-          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 opacity-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-          : 'border-sky-200 bg-white/80 text-sky-700 opacity-70 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300'
-      }`}
+      className={savedStatusStyles({ visible: isVisible })}
     >
       <SettingsIcon name={isVisible ? 'check' : 'settings'} />
       <span>{isVisible ? t('settings.saved') : t('settings.autoSave')}</span>
@@ -191,17 +262,6 @@ type DataFeedback = {
   kind: 'loading' | 'ready' | 'success' | 'error';
   message: string;
 };
-
-function getDataFeedbackClassName(kind: DataFeedback['kind']): string {
-  switch (kind) {
-    case 'error':
-      return 'bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200';
-    case 'success':
-      return 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200';
-    default:
-      return 'bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200';
-  }
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -360,11 +420,9 @@ function SitesTab({
               {filteredSites.map((site: ApiSite) => (
                 <div
                   key={site.id}
-                  className={`flex flex-col gap-3 rounded-xl border p-4 transition-colors sm:flex-row sm:items-center sm:justify-between ${
-                    settings.favoriteSites.includes(site.id)
-                      ? 'border-sky-300 bg-sky-50 dark:border-sky-700 dark:bg-sky-900/20'
-                      : 'border-gray-200 bg-gray-50 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:hover:border-gray-600'
-                  }`}
+                  className={favoriteSiteCardStyles({
+                    favorite: settings.favoriteSites.includes(site.id),
+                  })}
                 >
                   <div className="flex-1">
                     <h3 className="font-semibold text-gray-900 dark:text-white">
@@ -386,11 +444,9 @@ function SitesTab({
                   <Button
                     onClick={() => toggleFavorite(site.id)}
                     aria-pressed={settings.favoriteSites.includes(site.id)}
-                    className={`px-4 py-2 rounded-lg font-medium transition-colors sm:ml-4 ${
-                      settings.favoriteSites.includes(site.id)
-                        ? 'bg-sky-600 text-white hover:bg-sky-700'
-                        : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-                    }`}
+                    className={favoriteSiteButtonStyles({
+                      favorite: settings.favoriteSites.includes(site.id),
+                    })}
                   >
                     {settings.favoriteSites.includes(site.id)
                       ? t('settings.favorites.favorite')
@@ -866,11 +922,10 @@ function PerformanceSection() {
                 key={opt.value}
                 onClick={() => setFreshnessLevel(opt.value as FreshnessLevel)}
                 aria-pressed={freshnessLevel === opt.value}
-                className={`px-5 py-2 rounded-lg font-medium transition-all text-sm ${
-                  freshnessLevel === opt.value
-                    ? 'bg-sky-600 text-white shadow-md'
-                    : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                }`}
+                className={settingsChoiceStyles({
+                  size: 'sm',
+                  selected: freshnessLevel === opt.value,
+                })}
               >
                 {opt.label}
               </Button>
@@ -931,11 +986,10 @@ function PerformanceSection() {
                 key={opt.value}
                 onClick={() => setHttpTimeout(opt.value as HttpTimeout)}
                 aria-pressed={httpTimeout === opt.value}
-                className={`px-5 py-2 rounded-lg font-medium transition-all text-sm ${
-                  httpTimeout === opt.value
-                    ? 'bg-sky-600 text-white shadow-md'
-                    : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                }`}
+                className={settingsChoiceStyles({
+                  size: 'sm',
+                  selected: httpTimeout === opt.value,
+                })}
               >
                 {opt.label}
               </Button>
@@ -990,11 +1044,11 @@ function PerformanceSection() {
                 }
                 aria-pressed={currentCacheTtl === opt.value}
                 isDisabled={updateBackend.isPending}
-                className={`px-5 py-2 rounded-lg font-medium transition-all text-sm ${
-                  currentCacheTtl === opt.value
-                    ? 'bg-sky-600 text-white shadow-md'
-                    : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                } disabled:opacity-50`}
+                className={settingsChoiceStyles({
+                  size: 'sm',
+                  selected: currentCacheTtl === opt.value,
+                  disabled: updateBackend.isPending,
+                })}
               >
                 {opt.label}
               </Button>
@@ -1039,11 +1093,11 @@ function PerformanceSection() {
                 }
                 aria-pressed={currentSpotairRadius === opt.value}
                 isDisabled={updateBackend.isPending}
-                className={`px-5 py-2 rounded-lg font-medium transition-all text-sm ${
-                  currentSpotairRadius === opt.value
-                    ? 'bg-sky-600 text-white shadow-md'
-                    : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                } disabled:opacity-50`}
+                className={settingsChoiceStyles({
+                  size: 'sm',
+                  selected: currentSpotairRadius === opt.value,
+                  disabled: updateBackend.isPending,
+                })}
               >
                 {opt.label}
               </Button>
@@ -1091,11 +1145,11 @@ function PerformanceSection() {
                 }
                 aria-pressed={currentSpotairCacheTtl === opt.value}
                 isDisabled={updateBackend.isPending}
-                className={`px-5 py-2 rounded-lg font-medium transition-all text-sm ${
-                  currentSpotairCacheTtl === opt.value
-                    ? 'bg-sky-600 text-white shadow-md'
-                    : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                } disabled:opacity-50`}
+                className={settingsChoiceStyles({
+                  size: 'sm',
+                  selected: currentSpotairCacheTtl === opt.value,
+                  disabled: updateBackend.isPending,
+                })}
               >
                 {opt.label}
               </Button>
@@ -1139,11 +1193,11 @@ function PerformanceSection() {
                 }
                 aria-pressed={currentSchedulerInterval === opt.value}
                 isDisabled={updateBackend.isPending}
-                className={`px-5 py-2 rounded-lg font-medium transition-all text-sm ${
-                  currentSchedulerInterval === opt.value
-                    ? 'bg-sky-600 text-white shadow-md'
-                    : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                } disabled:opacity-50`}
+                className={settingsChoiceStyles({
+                  size: 'sm',
+                  selected: currentSchedulerInterval === opt.value,
+                  disabled: updateBackend.isPending,
+                })}
               >
                 {opt.label}
               </Button>
@@ -1474,11 +1528,9 @@ export default function Settings() {
                         }))
                       }
                       aria-pressed={settings.units.distance === 'km'}
-                      className={`px-6 py-2 rounded-lg font-medium transition-all ${
-                        settings.units.distance === 'km'
-                          ? 'bg-sky-600 text-white shadow-md'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                      }`}
+                      className={settingsChoiceStyles({
+                        selected: settings.units.distance === 'km',
+                      })}
                     >
                       {t('settings.units.kilometers')}
                     </Button>
@@ -1490,11 +1542,9 @@ export default function Settings() {
                         }))
                       }
                       aria-pressed={settings.units.distance === 'miles'}
-                      className={`px-6 py-2 rounded-lg font-medium transition-all ${
-                        settings.units.distance === 'miles'
-                          ? 'bg-sky-600 text-white shadow-md'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                      }`}
+                      className={settingsChoiceStyles({
+                        selected: settings.units.distance === 'miles',
+                      })}
                     >
                       {t('settings.units.miles')}
                     </Button>
@@ -1514,11 +1564,9 @@ export default function Settings() {
                         }))
                       }
                       aria-pressed={settings.units.altitude === 'm'}
-                      className={`px-6 py-2 rounded-lg font-medium transition-all ${
-                        settings.units.altitude === 'm'
-                          ? 'bg-sky-600 text-white shadow-md'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                      }`}
+                      className={settingsChoiceStyles({
+                        selected: settings.units.altitude === 'm',
+                      })}
                     >
                       {t('settings.units.meters')}
                     </Button>
@@ -1530,11 +1578,9 @@ export default function Settings() {
                         }))
                       }
                       aria-pressed={settings.units.altitude === 'ft'}
-                      className={`px-6 py-2 rounded-lg font-medium transition-all ${
-                        settings.units.altitude === 'ft'
-                          ? 'bg-sky-600 text-white shadow-md'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                      }`}
+                      className={settingsChoiceStyles({
+                        selected: settings.units.altitude === 'ft',
+                      })}
                     >
                       {t('settings.units.feet')}
                     </Button>
@@ -1554,11 +1600,9 @@ export default function Settings() {
                         }))
                       }
                       aria-pressed={settings.units.speed === 'kmh'}
-                      className={`px-6 py-2 rounded-lg font-medium transition-all ${
-                        settings.units.speed === 'kmh'
-                          ? 'bg-sky-600 text-white shadow-md'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                      }`}
+                      className={settingsChoiceStyles({
+                        selected: settings.units.speed === 'kmh',
+                      })}
                     >
                       km/h
                     </Button>
@@ -1570,11 +1614,9 @@ export default function Settings() {
                         }))
                       }
                       aria-pressed={settings.units.speed === 'mph'}
-                      className={`px-6 py-2 rounded-lg font-medium transition-all ${
-                        settings.units.speed === 'mph'
-                          ? 'bg-sky-600 text-white shadow-md'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                      }`}
+                      className={settingsChoiceStyles({
+                        selected: settings.units.speed === 'mph',
+                      })}
                     >
                       mph
                     </Button>
@@ -1600,11 +1642,9 @@ export default function Settings() {
                         updateSettings((prev) => ({ ...prev, language: 'fr' }));
                       }}
                       aria-pressed={settings.language === 'fr'}
-                      className={`px-6 py-2 rounded-lg font-medium transition-all ${
-                        settings.language === 'fr'
-                          ? 'bg-sky-600 text-white shadow-md'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                      }`}
+                      className={settingsChoiceStyles({
+                        selected: settings.language === 'fr',
+                      })}
                     >
                       Français
                     </Button>
@@ -1613,11 +1653,9 @@ export default function Settings() {
                         updateSettings((prev) => ({ ...prev, language: 'en' }));
                       }}
                       aria-pressed={settings.language === 'en'}
-                      className={`px-6 py-2 rounded-lg font-medium transition-all ${
-                        settings.language === 'en'
-                          ? 'bg-sky-600 text-white shadow-md'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                      }`}
+                      className={settingsChoiceStyles({
+                        selected: settings.language === 'en',
+                      })}
                     >
                       English
                     </Button>
@@ -1640,11 +1678,9 @@ export default function Settings() {
                           updateSettings((prev) => ({ ...prev, theme }));
                         }}
                         aria-pressed={themePreference === theme}
-                        className={`px-6 py-2 rounded-lg font-medium transition-all ${
-                          themePreference === theme
-                            ? 'bg-sky-600 text-white shadow-md'
-                            : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                        }`}
+                        className={settingsChoiceStyles({
+                          selected: themePreference === theme,
+                        })}
                       >
                         {t(`settings.languageTheme.${theme}`)}
                       </Button>
@@ -1799,7 +1835,7 @@ export default function Settings() {
                 {(dataFeedback?.scope === 'import' ||
                   dataFeedback?.scope === 'export') && (
                   <p
-                    className={`mt-4 rounded-lg p-3 text-sm ${getDataFeedbackClassName(dataFeedback.kind)}`}
+                    className={dataFeedbackStyles({ kind: dataFeedback.kind })}
                     role={dataFeedback.kind === 'error' ? 'alert' : 'status'}
                     aria-live={
                       dataFeedback.kind === 'error' ? 'assertive' : 'polite'

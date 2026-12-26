@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  actions: read
+  contents: write
   packages: write
 
 concurrency:
@@ -36,6 +37,27 @@ jobs:
           name="$(jq -er '.Name' <<< "$stack")"
           test "$name" = "dashboard-activites" || { echo "::error::Refusing to update Portainer stack '$name'"; exit 1; }
 
+      - name: Set deployment version
+        id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          date_utc="$(date -u +'%Y.%m.%d')"
+          run_date="${date_utc//./-}"
+          successful_deployments_today="$(gh run list \
+            --workflow deploy-activites.yml \
+            --created "$run_date" \
+            --status success \
+            --limit 1000 \
+            --json databaseId \
+            --jq 'length')"
+          next_number=$((successful_deployments_today + 1))
+          while gh release view "deploy/${date_utc}.${next_number}" >/dev/null 2>&1; do
+            next_number=$((next_number + 1))
+          done
+          echo "value=${date_utc}.${next_number}" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -53,6 +75,9 @@ jobs:
           file: Dockerfile
           push: true
           build-contexts: gopro-overlay-src=https://github.com/capic2/gopro-dashboard-overlay.git
+          build-args: |
+            BACKEND_DEPLOY_VERSION=${{ steps.version.outputs.value }}
+            BACKEND_RELEASE_NOTES_URL=https://github.com/${{ github.repository }}/releases/tag/deploy/${{ steps.version.outputs.value }}
           secrets: |
             VITE_CESIUM_ION_TOKEN=${{ secrets.VITE_CESIUM_ION_TOKEN }}
           tags: |
@@ -75,6 +100,20 @@ jobs:
           cache-from: type=gha,scope=dashboard-activites-frontend
           cache-to: type=gha,scope=dashboard-activites-frontend,mode=max
 
+      - name: Publish deployment release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          set -euo pipefail
+          tag="deploy/${DEPLOY_VERSION}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" \
+              --target "$GITHUB_SHA" \
+              --title "Dashboard Activités ${DEPLOY_VERSION}" \
+              --generate-notes
+          fi
+
       - name: Update the dedicated Portainer stack
         env:
           PORTAINER_API_KEY: ${{ secrets.PORTAINER_API_KEY }}
@@ -84,7 +123,11 @@ jobs:
           stack_url="https://portainer.capic.ignorelist.com/api/stacks/${PORTAINER_STACK_ID}?endpointId=2"
           stack_json="$(curl --fail --silent --show-error \
             --header "X-API-Key: $PORTAINER_API_KEY" "$stack_url")"
-          stack_env="$(jq -c '.Env // []' <<< "$stack_json")"
+          stack_env="$(jq -c '
+            (.Env // [])
+            | map(select(.name != "KARTING_MEDIA_HOST_DIR"))
+            + [{"name":"KARTING_MEDIA_HOST_DIR","value":"/media/nas/DS211_Synology_2/karting"}]
+          ' <<< "$stack_json")"
           jq -n \
             --rawfile compose docker-compose.yml \
             --argjson env "$stack_env" \

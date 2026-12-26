@@ -19,9 +19,14 @@ import {
   Upload,
 } from 'lucide-react';
 import { Button } from '@dashboard-parapente/core/Button/Button';
-import { Modal } from '@dashboard-parapente/core/Modal';
-import { Select } from '@dashboard-parapente/core/Select';
-import { Tab, TabList, TabPanel, Tabs } from '@dashboard-parapente/core/Tabs';
+import { Modal } from '@dashboard-parapente/core/Modal/Modal';
+import { Select } from '@dashboard-parapente/core/Select/Select';
+import {
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+} from '@dashboard-parapente/core/Tabs/Tabs';
 import {
   useCreateFlight,
   useCreateFlightFromGPX,

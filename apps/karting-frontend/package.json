@@ -6,20 +6,24 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build --output-dir ../../dist/storybook/karting-frontend"
   },
   "dependencies": {
     "@dashboard-parapente/design-system": "workspace:*",
-    "@vitejs/plugin-react": "6.3.1",
-    "lucide-react": "1.91.0",
+    "@dashboard-activites/overlay-layout": "workspace:*",
+    "@dashboard-activites/telemetry-sync": "workspace:*",
+    "@vitejs/plugin-react": "6.4.0",
+    "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "typescript": "~7.0.0",
-    "vite": "8.4.2"
+    "typescript": "~7.1.0",
+    "vite": "8.4.6"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "tailwindcss": "4.3.5"
   }

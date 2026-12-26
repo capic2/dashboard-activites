@@ -1,0 +1,12 @@
+@import '../../../apps/parapente-frontend/src/App.css';
+
+.overlay-layout-reader {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.overlay-layout-reader > .pointer-events-none {
+  position: absolute;
+  pointer-events: none;
+}

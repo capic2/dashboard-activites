@@ -18,6 +18,10 @@
     },
     "./styles.css": "./src/styles.css",
     "./themes.css": "./src/themes.css",
+    "./locales": {
+      "types": "./src/locales.ts",
+      "import": "./src/locales.ts"
+    },
     "./form": {
       "types": "./src/components/form/index.ts",
       "import": "./src/components/form/index.ts"

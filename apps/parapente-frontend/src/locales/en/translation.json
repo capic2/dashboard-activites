@@ -537,7 +537,9 @@
       "singleForecastSource": "Only one forecast source available",
       "lowDiagnostic": "Low forecast confidence"
     },
-    "landing": { "title": "Landings" },
+    "landing": {
+      "title": "Landings"
+    },
     "landingSafety": {
       "notConfigured": "Not evaluated",
       "unavailable": "Unavailable",
@@ -893,69 +895,111 @@
         "title": "Wind (km/h)",
         "help": "Mainly affects the base Para-Index score and the low / optimal / strong wind categorization.",
         "fields": {
-          "para_wind_very_low_max": { "label": "Very low wind max" },
-          "para_wind_low_max": { "label": "Low wind max" },
-          "para_wind_weak_max": { "label": "Optimal zone start" },
-          "para_wind_optimal_max": { "label": "Optimal zone max" },
-          "para_wind_high_max": { "label": "High wind max" }
+          "para_wind_very_low_max": {
+            "label": "Very low wind max"
+          },
+          "para_wind_low_max": {
+            "label": "Low wind max"
+          },
+          "para_wind_weak_max": {
+            "label": "Optimal zone start"
+          },
+          "para_wind_optimal_max": {
+            "label": "Optimal zone max"
+          },
+          "para_wind_high_max": {
+            "label": "High wind max"
+          }
         }
       },
       "gust": {
         "title": "Gusts (km/h)",
         "help": "Strongly influences safety penalties and volatility alerts.",
         "fields": {
-          "para_gust_low_max": { "label": "Low gusts max" },
-          "para_gust_moderate_max": { "label": "Moderate gusts max" },
-          "para_gust_high_max": { "label": "High gusts min" }
+          "para_gust_low_max": {
+            "label": "Low gusts max"
+          },
+          "para_gust_moderate_max": {
+            "label": "Moderate gusts max"
+          },
+          "para_gust_high_max": {
+            "label": "High gusts min"
+          }
         }
       },
       "precipitation": {
         "title": "Rain (mm)",
         "help": "Adjusts rain bonuses / penalties and the rainfall limit for a flyable slot.",
         "fields": {
-          "para_precip_none_max": { "label": "No rain max" },
-          "para_precip_light_max": { "label": "Light rain max" },
-          "para_precip_heavy_min": { "label": "Heavy rain min" },
-          "para_slot_precipitation_max": { "label": "Flyable slot rain max" }
+          "para_precip_none_max": {
+            "label": "No rain max"
+          },
+          "para_precip_light_max": {
+            "label": "Light rain max"
+          },
+          "para_precip_heavy_min": {
+            "label": "Heavy rain min"
+          },
+          "para_slot_precipitation_max": {
+            "label": "Flyable slot rain max"
+          }
         }
       },
       "instability": {
         "title": "Instability (Lifted Index)",
         "help": "Controls how sensitive the score and time slots are to atmospheric instability.",
         "fields": {
-          "para_li_stable_min": { "label": "Stable above" },
+          "para_li_stable_min": {
+            "label": "Stable above"
+          },
           "para_li_slightly_unstable_min": {
             "label": "Slightly unstable above"
           },
-          "para_li_very_unstable_max": { "label": "Very unstable below" }
+          "para_li_very_unstable_max": {
+            "label": "Very unstable below"
+          }
         }
       },
       "temperature": {
         "title": "Temperature (°C)",
         "help": "Defines the temperature bonus thresholds applied to the hourly score.",
         "fields": {
-          "para_temp_cool_min": { "label": "Small bonus above" },
-          "para_temp_warm_min": { "label": "Large bonus above" }
+          "para_temp_cool_min": {
+            "label": "Small bonus above"
+          },
+          "para_temp_warm_min": {
+            "label": "Large bonus above"
+          }
         }
       },
       "verdict": {
         "title": "Para-Index verdict",
         "help": "Defines the boundaries between GOOD, MEDIUM, LIMIT, and BAD.",
         "fields": {
-          "para_verdict_good_min": { "label": "GOOD min" },
-          "para_verdict_medium_min": { "label": "MEDIUM min" },
-          "para_verdict_limit_min": { "label": "LIMIT min" }
+          "para_verdict_good_min": {
+            "label": "GOOD min"
+          },
+          "para_verdict_medium_min": {
+            "label": "MEDIUM min"
+          },
+          "para_verdict_limit_min": {
+            "label": "LIMIT min"
+          }
         }
       },
       "ui": {
         "title": "UI display",
         "help": "Adjusts the textual reasons shown in the flyability column (frontend only).",
         "fields": {
-          "ui_reason_wind_moderate_min": { "label": "UI: moderate wind min" },
+          "ui_reason_wind_moderate_min": {
+            "label": "UI: moderate wind min"
+          },
           "ui_reason_wind_very_strong_min": {
             "label": "UI: very strong wind min"
           },
-          "ui_reason_gust_high_min": { "label": "UI: high gusts min" },
+          "ui_reason_gust_high_min": {
+            "label": "UI: high gusts min"
+          },
           "ui_reason_cloud_very_cloudy_min": {
             "label": "UI: very cloudy min (%)"
           }
@@ -2152,151 +2196,6 @@
       "deployingElapsed_other": "Deploying for {{count}} minutes.",
       "openRun": "Open GitHub Actions"
     }
-  },
-  "telemetryLayout": {
-    "title": "Telemetry layout",
-    "flightTitle": "Flight telemetry layout",
-    "description": "Add icons and telemetry fields, then arrange them in the interactive preview. The default layout applies to every flight without an override.",
-    "flightDescription": "Customize this flight without changing the global telemetry layout.",
-    "back": "Back",
-    "configure": "Configure layout",
-    "loading": "Loading layout…",
-    "loadError": "Unable to load the telemetry layout.",
-    "retry": "Retry",
-    "canvasHint": "Add fields or icons. Ctrl/Cmd-click selects multiple items. Ctrl/Cmd+C copies the selection and Ctrl/Cmd+V pastes it.",
-    "canvasLabel": "Telemetry layout canvas",
-    "dragHint": "1920 × 1080 · normalized coordinates",
-    "properties": "Element properties",
-    "hierarchy": "Layout hierarchy",
-    "widgetModel": "Gauge model",
-    "widgetModels": {
-      "value": "Simple value",
-      "speedometer": "Needle gauge",
-      "arc": "Arc gauge",
-      "radial": "Radial gauge",
-      "digital": "Digital gauge",
-      "compass": "Compass",
-      "bar": "Progress bar",
-      "chart": "History chart",
-      "asi": "Airspeed indicator",
-      "force_rose": "G-force rose"
-    },
-    "zoomIn": "Zoom in",
-    "zoomOut": "Zoom out",
-    "resetZoom": "Reset zoom",
-    "align": "Align",
-    "alignComponents": "Align components",
-    "alignLeft": "Align left",
-    "alignCenter": "Center horizontally",
-    "alignRight": "Align right",
-    "alignTop": "Align top",
-    "alignMiddle": "Center vertically",
-    "alignBottom": "Align bottom",
-    "sameRow": "Place on the same row",
-    "sameColumn": "Place in the same column",
-    "copy": "Copy",
-    "paste": "Paste",
-    "undo": "Undo",
-    "nothingToCopy": "Select at least one element to copy.",
-    "copySuccess": "Element(s) copied.",
-    "nothingToPaste": "No copied elements.",
-    "pasteSuccess": "Element(s) pasted.",
-    "pasteLimit": "Too many elements to paste into this layout.",
-    "selectedGroup": "Selected group",
-    "groupSelectionHint": "Select a group in the hierarchy to edit its properties.",
-    "collapseGroup": "Collapse group",
-    "expandGroup": "Expand group",
-    "content": "Content",
-    "appearance": "Appearance",
-    "layout": "Position and size",
-    "fullscreen": "Fullscreen",
-    "exitFullscreen": "Exit fullscreen",
-    "name": "Name",
-    "groupName": "Group name",
-    "groupBackgroundColor": "Background color",
-    "groupBackgroundOpacity": "Background opacity",
-    "groupBorderRadius": "Group corner radius",
-    "fieldBackgroundColor": "Field background color",
-    "fieldBackgroundOpacity": "Field background opacity",
-    "addField": "Add field",
-    "addElement": "Add element",
-    "telemetryElements": "Telemetry",
-    "visualElements": "Visual elements",
-    "addIcon": "Add icon",
-    "addSpeedometer": "Add speedometer",
-    "addText": "Add text",
-    "addPip": "Add video PiP",
-    "pip": "Video PiP",
-    "pipAction": "PiP action",
-    "mainVideoSource": "Main video source",
-    "mainVideoAuto": "Automatic",
-    "mainVideoUnavailable": "The selected main video source is unavailable.",
-    "videoSource": "Video source",
-    "youtubeFace": "YouTube: face",
-    "youtubePilote": "YouTube: pilot",
-    "youtubeVol": "YouTube: flight",
-    "fileFace": "File: face",
-    "filePilote": "File: pilot",
-    "fileVol": "File: flight",
-    "pipApplyOffset": "Apply synchronization offset",
-    "actionSwitchVideo": "Switch video on click",
-    "icon": "Icon",
-    "text": "Text",
-    "transparentBackground": "Transparent background",
-    "showBorder": "Show border",
-    "group": "Group",
-    "ungroup": "Ungroup",
-    "grouped": "Group",
-    "removeField": "Remove field",
-    "metric": "Metric",
-    "visible": "Visible",
-    "showLabel": "Show label",
-    "showUnit": "Show unit",
-    "valuePrefix": "Value prefix",
-    "valuePrefixPlaceholder": "E.g. + or −",
-    "fontSize": "Font size (px)",
-    "valueAlignment": "Value alignment",
-    "textAlignment": "Text alignment",
-    "alignLeft": "Left",
-    "alignCenter": "Center",
-    "alignRight": "Right",
-    "interactions": "Interactions",
-    "clickAction": "Click action",
-    "longPressAction": "Long-press action",
-    "actionNone": "No action",
-    "actionCycleMetric": "Change metric",
-    "loadGpx": "Load GPX",
-    "playGpx": "Play",
-    "pauseGpx": "Pause",
-    "restartGpx": "Restart",
-    "gpxProgress": "GPX playback progress",
-    "gpxError": "Invalid or empty GPX",
-    "backgroundImage": "Background image",
-    "removeBackground": "Remove background",
-    "x": "X",
-    "y": "Y",
-    "width": "Width",
-    "height": "Height",
-    "pixelSize": "Pixel size",
-    "resizeHint": "Drag the blue handle to resize",
-    "selectWidget": "Select a widget on the canvas.",
-    "usingDefault": "This flight currently uses the global default.",
-    "save": "Save",
-    "saveSuccess": "Layout saved",
-    "saveError": "Error saving the layout",
-    "resetError": "Unable to reset the layout",
-    "nameTooLong": "An element name cannot exceed 100 characters",
-    "groupNameTooLong": "A group name cannot exceed 100 characters",
-    "textRequired": "Text cannot be empty",
-    "layoutTooLarge": "The layout is too large",
-    "invalidXml": "The layout contains a character that XML does not allow",
-    "backgroundImageTooLarge": "The background image could not be reduced enough",
-    "saving": "Saving…",
-    "import": "Import XML",
-    "importSuccess": "XML layout imported. Remember to save it.",
-    "importError": "Unable to import this XML layout",
-    "export": "Export XML",
-    "reset": "Use global default"
   },
   "operations": {
     "title": "Treatments",

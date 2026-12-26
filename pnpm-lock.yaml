@@ -670,6 +670,9 @@ importers:
       react-aria-components:
         specifier: 'catalog:'
         version: 1.23.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-i18next:
+        specifier: 'catalog:'
+        version: 18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
     devDependencies:
       '@storybook/addon-a11y':
         specifier: 'catalog:'
@@ -707,6 +710,9 @@ importers:
       react:
         specifier: 19.3.1
         version: 19.3.1
+      react-i18next:
+        specifier: 'catalog:'
+        version: 18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
       tailwind-variants:
         specifier: 'catalog:'
         version: 4.2.1

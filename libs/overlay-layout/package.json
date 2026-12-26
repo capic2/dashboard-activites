@@ -8,6 +8,10 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts"
     },
+    "./locales": {
+      "types": "./src/locales.ts",
+      "import": "./src/locales.ts"
+    },
     "./layout": {
       "types": "./src/layout/index.ts",
       "import": "./src/layout/index.ts"
@@ -62,7 +66,8 @@
     "react-aria-components": "catalog:"
   },
   "peerDependencies": {
-    "react": "catalog:"
+    "react": "catalog:",
+    "react-i18next": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",

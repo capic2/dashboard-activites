@@ -1,4 +1,6 @@
 import preview from '../../../.storybook/preview';
+import { translate } from '../../../../../apps/parapente-frontend/.storybook/translate';
+import { METRIC_LABELS, type MetricKey } from '../../telemetry/metrics';
 import {
   OverlayLayoutReader,
   type OverlayLayoutGroupBackground,
@@ -9,23 +11,58 @@ import parapenteLayoutXml from '../../fixtures/parapente-layout.xml?raw';
 
 const cards = parseTelemetryLayoutXml(parapenteLayoutXml);
 
+const metricLabel = (metric: MetricKey) => translate(METRIC_LABELS[metric]);
+
 const metricValues = {
-  altitude: { value: '1 842', unit: 'm', label: 'Altitude' },
-  altitude_min: { value: '1 204', unit: 'm', label: 'Altitude minimale' },
-  altitude_max: { value: '1 978', unit: 'm', label: 'Altitude maximale' },
-  speed: { value: '38', unit: 'km/h', label: 'Vitesse', maximum: 100 },
-  heart_rate: { value: '112', unit: 'bpm', label: 'Fréquence cardiaque' },
-  heart_rate_min: { value: '82', unit: 'bpm', label: 'Fréquence min.' },
-  heart_rate_max: { value: '168', unit: 'bpm', label: 'Fréquence max.' },
-  total_gain: { value: '684', unit: 'm', label: 'Gain total' },
-  total_loss: { value: '214', unit: 'm', label: 'Perte totale' },
-  climb_from_takeoff: { value: '450', unit: 'm', label: 'Au-dessus du déco' },
-  descent_from_takeoff: { value: '120', unit: 'm', label: 'Sous le déco' },
-  vario: { value: '2,4', unit: 'm/s', label: 'Variomètre' },
-  vario_min: { value: '-4,1', unit: 'm/s', label: 'Vario min.' },
-  vario_max: { value: '5,8', unit: 'm/s', label: 'Vario max.' },
-  distance: { value: '18,6', unit: 'km', label: 'Distance' },
-  datetime: { value: '12:42:18', displayValue: '12:42:18', label: 'Date' },
+  altitude: { value: '1 842', unit: 'm', label: metricLabel('altitude') },
+  altitude_min: {
+    value: '1 204',
+    unit: 'm',
+    label: metricLabel('altitude_min'),
+  },
+  altitude_max: {
+    value: '1 978',
+    unit: 'm',
+    label: metricLabel('altitude_max'),
+  },
+  speed: {
+    value: '38',
+    unit: 'km/h',
+    label: metricLabel('speed'),
+    maximum: 100,
+  },
+  heart_rate: { value: '112', unit: 'bpm', label: metricLabel('heart_rate') },
+  heart_rate_min: {
+    value: '82',
+    unit: 'bpm',
+    label: metricLabel('heart_rate_min'),
+  },
+  heart_rate_max: {
+    value: '168',
+    unit: 'bpm',
+    label: metricLabel('heart_rate_max'),
+  },
+  total_gain: { value: '684', unit: 'm', label: metricLabel('total_gain') },
+  total_loss: { value: '214', unit: 'm', label: metricLabel('total_loss') },
+  climb_from_takeoff: {
+    value: '450',
+    unit: 'm',
+    label: metricLabel('climb_from_takeoff'),
+  },
+  descent_from_takeoff: {
+    value: '120',
+    unit: 'm',
+    label: metricLabel('descent_from_takeoff'),
+  },
+  vario: { value: '2,4', unit: 'm/s', label: metricLabel('vario') },
+  vario_min: { value: '-4,1', unit: 'm/s', label: metricLabel('vario_min') },
+  vario_max: { value: '5,8', unit: 'm/s', label: metricLabel('vario_max') },
+  distance: { value: '18,6', unit: 'km', label: metricLabel('distance') },
+  datetime: {
+    value: '12:42:18',
+    displayValue: '12:42:18',
+    label: metricLabel('datetime'),
+  },
 };
 
 const parapenteGroupBackgrounds: OverlayLayoutGroupBackground[] = Array.from(

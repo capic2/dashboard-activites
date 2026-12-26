@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Table, Row } from '@tanstack/react-table';
+import type { Table, Row, RowData, StockFeatures } from '@tanstack/react-table';
 import {
   Button,
   Collection,
@@ -95,9 +95,12 @@ export interface SortableColumn {
   label: string;
 }
 
-export interface DataListProps<TData> {
-  table: Table<TData>;
-  renderItem: (row: Row<TData>, options: { isSelected: boolean }) => ReactNode;
+export interface DataListProps<TData extends RowData> {
+  table: Table<StockFeatures, TData>;
+  renderItem: (
+    row: Row<StockFeatures, TData>,
+    options: { isSelected: boolean }
+  ) => ReactNode;
   sortableColumns?: SortableColumn[];
   emptyMessage?: string;
   className?: string;
@@ -110,7 +113,7 @@ export interface DataListProps<TData> {
   selectionMode?: 'none' | 'single' | 'multiple';
   selectedKeys?: Selection;
   onSelectionChange?: (keys: Selection) => void;
-  getTextValue?: (row: Row<TData>) => string;
+  getTextValue?: (row: Row<StockFeatures, TData>) => string;
   onLoadMore?: () => void;
   isLoadingMore?: boolean;
   loadingMoreMessage?: string;
@@ -126,7 +129,7 @@ function EmptyState({ label }: { label: string }) {
   );
 }
 
-export function DataList<TData>({
+export function DataList<TData extends RowData>({
   table,
   renderItem,
   sortableColumns,
@@ -148,13 +151,13 @@ export function DataList<TData>({
 }: DataListProps<TData>) {
   const { t } = useTranslation();
   const emptyLabel = emptyMessage ?? t('dataList.noItems');
-  const { pageIndex, pageSize } = table.getState().pagination;
+  const { pageIndex, pageSize } = table.store.state.pagination;
   const startIndex = pageIndex * pageSize;
   const sortedRows = table.getSortedRowModel().rows;
   const rows = isVirtualized
     ? sortedRows
     : sortedRows.slice(startIndex, startIndex + pageSize);
-  const sorting = table.getState().sorting;
+  const sorting = table.store.state.sorting;
   const pageCount = table.getPageCount();
   const isSelectable = selectionMode !== 'none';
 

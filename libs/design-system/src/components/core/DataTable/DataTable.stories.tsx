@@ -1,11 +1,11 @@
 import preview from '../../../../.storybook/preview';
 import { useState } from 'react';
 import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
+  useTable,
+  stockFeatures,
   createColumnHelper,
   type SortingState,
+  type StockFeatures,
 } from '@tanstack/react-table';
 import { DataTable } from './DataTable';
 
@@ -24,25 +24,24 @@ const mockData: MockRow[] = [
   { id: '5', name: 'Epsilon', value: 63, category: 'B' },
 ];
 
-const columnHelper = createColumnHelper<MockRow>();
+const columnHelper = createColumnHelper<StockFeatures, MockRow>();
 
-const columns = [
+const columns = columnHelper.columns([
   columnHelper.accessor('name', { header: 'Nom' }),
   columnHelper.accessor('value', { header: 'Valeur' }),
   columnHelper.accessor('category', { header: 'Catégorie' }),
-];
+]);
 
 function DataTableWrapper({ data }: { data: MockRow[] }) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  const table = useReactTable({
+  const table = useTable({
+    features: stockFeatures,
     data,
     columns,
     state: { sorting },
     onSortingChange: setSorting,
     getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   return <DataTable table={table} />;

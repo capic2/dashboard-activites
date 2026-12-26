@@ -15,12 +15,12 @@ import {
 } from 'lucide-react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
+  useTable,
+  stockFeatures,
   createColumnHelper,
   type SortingState,
   type Row,
+  type StockFeatures,
 } from '@tanstack/react-table';
 import { sitesQueryOptions, useCreateSite } from '../hooks/sites/useSites';
 import { useUpdateSite, useDeleteSite } from '../hooks/sites/useSiteMutations';
@@ -35,30 +35,30 @@ import { EditSiteModal } from '../components/sites/EditSiteModal';
 import { getSiteDisplayName } from '../lib/siteDisplay';
 import { getApiErrorMessage } from '../lib/api';
 
-const columnHelper = createColumnHelper<Site>();
+const columnHelper = createColumnHelper<StockFeatures, Site>();
 
-const columns = [
+const columns = columnHelper.columns([
   columnHelper.accessor('name', {
-    sortingFn: (rowA, rowB) =>
+    sortFn: (rowA, rowB) =>
       getSiteDisplayName(rowA.original).localeCompare(
         getSiteDisplayName(rowB.original)
       ),
   }),
   columnHelper.accessor('region', {
-    sortingFn: (rowA, rowB) => {
+    sortFn: (rowA, rowB) => {
       const a = rowA.original.region || '';
       const b = rowB.original.region || '';
       return a.localeCompare(b);
     },
   }),
   columnHelper.accessor('elevation_m', {
-    sortingFn: (rowA, rowB) => {
+    sortFn: (rowA, rowB) => {
       const a = rowA.original.elevation_m ?? -Infinity;
       const b = rowB.original.elevation_m ?? -Infinity;
       return a - b;
     },
   }),
-];
+]);
 
 const SITE_SORTABLE_COLUMNS = [
   { id: 'name', labelKey: 'editSite.siteName' },
@@ -68,7 +68,7 @@ const SITE_SORTABLE_COLUMNS = [
 
 interface SiteGroup {
   location: string;
-  rows: Row<Site>[];
+  rows: Row<StockFeatures, Site>[];
 }
 
 const SITE_USAGE_GROUPS = [
@@ -135,14 +135,13 @@ export const Sites: React.FC = () => {
     setTypeFilter('all');
   };
 
-  const table = useReactTable({
+  const table = useTable({
+    features: stockFeatures,
     data: filteredSites,
     columns,
     state: { sorting },
     onSortingChange: setSorting,
     getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   const sortedSiteRows = table.getSortedRowModel().rows;
@@ -216,7 +215,7 @@ export const Sites: React.FC = () => {
   };
 
   const renderSiteCard = (
-    row: Row<Site>,
+    row: Row<StockFeatures, Site>,
     _options: { isSelected: boolean }
   ) => {
     const site = row.original;

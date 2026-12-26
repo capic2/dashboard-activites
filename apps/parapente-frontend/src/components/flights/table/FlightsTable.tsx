@@ -5,6 +5,7 @@ import type {
   RowSelectionState,
   OnChangeFn,
   SortingState,
+  StockFeatures,
 } from '@tanstack/react-table';
 import type { Selection } from 'react-aria-components';
 import { DataList } from '@dashboard-parapente/core/DataList/DataList';
@@ -122,7 +123,7 @@ export function FlightsTable({
     (keys: Selection) => {
       if (keys === 'all') {
         const allSelected: RowSelectionState = {};
-        for (const row of table.getPrePaginationRowModel().rows) {
+        for (const row of table.getPrePaginatedRowModel().rows) {
           allSelected[row.id] = true;
         }
         onRowSelectionChange(() => allSelected);
@@ -162,7 +163,10 @@ export function FlightsTable({
   }, [groupByDate, hasMoreFlights, isLoadingMore, onLoadMore]);
 
   const renderFlightCard = useCallback(
-    (row: Row<FlightSummary>, { isSelected }: { isSelected: boolean }) => {
+    (
+      row: Row<StockFeatures, FlightSummary>,
+      { isSelected }: { isSelected: boolean }
+    ) => {
       const flight = row.original;
 
       return (

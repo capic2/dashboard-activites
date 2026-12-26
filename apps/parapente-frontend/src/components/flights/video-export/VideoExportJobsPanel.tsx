@@ -3,10 +3,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   createColumnHelper,
-  getCoreRowModel,
-  getSortedRowModel,
-  useReactTable,
+  stockFeatures,
+  useTable,
+  sortFn_alphanumeric,
+  sortFn_basic,
   type SortingState,
+  type StockFeatures,
 } from '@tanstack/react-table';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { DataTable } from '@dashboard-parapente/core/DataTable/DataTable';
@@ -116,7 +118,7 @@ const activeStatusLabels = new Set([
 ]);
 const STALLED_JOB_THRESHOLD_MS = 5 * 60 * 1000;
 
-const columnHelper = createColumnHelper<VideoExportJob>();
+const columnHelper = createColumnHelper<StockFeatures, VideoExportJob>();
 
 type PendingVideoConfirm = {
   message: string;
@@ -1337,90 +1339,90 @@ export function VideoExportJobsPanel({
   );
 
   const columns = useMemo(
-    () => [
-      columnHelper.accessor('status', {
-        header: t('videoJobs.table.status', 'Statut'),
-        cell: ({ row }) => <JobStatusBadge job={row.original} />,
-        sortingFn: 'alphanumeric',
-      }),
-      columnHelper.accessor((job) => getFlightLabel(job), {
-        id: 'flight',
-        header: t('videoJobs.table.flight', 'Nom'),
-        cell: ({ row, getValue }) => (
-          <div className="max-w-64">
-            <p className="truncate font-semibold text-gray-900 dark:text-white">
-              {getValue()}
-            </p>
-            {(row.original.message || row.original.error) && (
-              <p
-                className={`mt-0.5 truncate text-xs ${
-                  row.original.error
-                    ? 'text-red-600 dark:text-red-300'
-                    : 'text-gray-500 dark:text-gray-400'
-                }`}
-              >
-                {row.original.error || row.original.message}
+    () =>
+      columnHelper.columns([
+        columnHelper.accessor('status', {
+          header: t('videoJobs.table.status', 'Statut'),
+          cell: ({ row }) => <JobStatusBadge job={row.original} />,
+          sortFn: sortFn_alphanumeric,
+        }),
+        columnHelper.accessor((job) => getFlightLabel(job), {
+          id: 'flight',
+          header: t('videoJobs.table.flight', 'Nom'),
+          cell: ({ row, getValue }) => (
+            <div className="max-w-64">
+              <p className="truncate font-semibold text-gray-900 dark:text-white">
+                {getValue()}
               </p>
-            )}
-          </div>
-        ),
-        sortingFn: 'alphanumeric',
-      }),
-      columnHelper.accessor((job) => getJobTypeLabelParts(job).fallback, {
-        id: 'type',
-        header: t('videoJobs.table.type', 'Type'),
-        cell: ({ row }) => <JobTypeBadge job={row.original} />,
-        sortingFn: 'alphanumeric',
-      }),
-      columnHelper.accessor((job) => getProgress(job), {
-        id: 'progress',
-        header: t('videoJobs.table.progress', 'Progression'),
-        cell: ({ getValue }) => <ProgressMeter progress={getValue()} />,
-        sortingFn: 'basic',
-      }),
-      columnHelper.accessor((job) => getLastActivityTime(job), {
-        id: 'last_activity',
-        header: t('videoJobs.table.lastActivity', 'Dernière activité'),
-        cell: ({ row }) => getDateLabel(row.original) || '-',
-        sortingFn: 'basic',
-      }),
-      columnHelper.display({
-        id: 'technicalDetails',
-        header: t('videoJobs.table.details', 'Détails'),
-        cell: ({ row }) => <JobTechnicalDetails job={row.original} />,
-      }),
-      columnHelper.display({
-        id: 'eta',
-        header: t('videoJobs.table.eta', 'Temps restant'),
-        cell: ({ row }) => (
-          <span className="whitespace-nowrap text-xs text-gray-700 dark:text-gray-200">
-            {row.original.status === 'completed'
-              ? t('videoJobs.done', 'Terminé')
-              : formatDuration(
-                  getLastLogMetrics(row.original).etaSeconds ??
-                    row.original.eta_seconds
-                )}
-          </span>
-        ),
-      }),
-      columnHelper.display({
-        id: 'actions',
-        header: t('videoJobs.table.actions', 'Actions'),
-        cell: ({ row }) => renderJobActions(row.original),
-      }),
-    ],
+              {(row.original.message || row.original.error) && (
+                <p
+                  className={`mt-0.5 truncate text-xs ${
+                    row.original.error
+                      ? 'text-red-600 dark:text-red-300'
+                      : 'text-gray-500 dark:text-gray-400'
+                  }`}
+                >
+                  {row.original.error || row.original.message}
+                </p>
+              )}
+            </div>
+          ),
+          sortFn: sortFn_alphanumeric,
+        }),
+        columnHelper.accessor((job) => getJobTypeLabelParts(job).fallback, {
+          id: 'type',
+          header: t('videoJobs.table.type', 'Type'),
+          cell: ({ row }) => <JobTypeBadge job={row.original} />,
+          sortFn: sortFn_alphanumeric,
+        }),
+        columnHelper.accessor((job) => getProgress(job), {
+          id: 'progress',
+          header: t('videoJobs.table.progress', 'Progression'),
+          cell: ({ getValue }) => <ProgressMeter progress={getValue()} />,
+          sortFn: sortFn_basic,
+        }),
+        columnHelper.accessor((job) => getLastActivityTime(job), {
+          id: 'last_activity',
+          header: t('videoJobs.table.lastActivity', 'Dernière activité'),
+          cell: ({ row }) => getDateLabel(row.original) || '-',
+          sortFn: sortFn_basic,
+        }),
+        columnHelper.display({
+          id: 'technicalDetails',
+          header: t('videoJobs.table.details', 'Détails'),
+          cell: ({ row }) => <JobTechnicalDetails job={row.original} />,
+        }),
+        columnHelper.display({
+          id: 'eta',
+          header: t('videoJobs.table.eta', 'Temps restant'),
+          cell: ({ row }) => (
+            <span className="whitespace-nowrap text-xs text-gray-700 dark:text-gray-200">
+              {row.original.status === 'completed'
+                ? t('videoJobs.done', 'Terminé')
+                : formatDuration(
+                    getLastLogMetrics(row.original).etaSeconds ??
+                      row.original.eta_seconds
+                  )}
+            </span>
+          ),
+        }),
+        columnHelper.display({
+          id: 'actions',
+          header: t('videoJobs.table.actions', 'Actions'),
+          cell: ({ row }) => renderJobActions(row.original),
+        }),
+      ]),
     [renderJobActions, t]
   );
 
   // TanStack Table exposes functions that React Compiler cannot safely memoize.
   // oxlint-disable-next-line react/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: stockFeatures,
     data: visibleJobs,
     columns,
     state: { sorting },
     onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   function handleCleanupTempFiles() {

@@ -5,12 +5,13 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
+  useTable,
+  stockFeatures,
+  sortFn_alphanumeric,
   createColumnHelper,
   type CellContext,
   type SortingState,
+  type StockFeatures,
 } from '@tanstack/react-table';
 import {
   useLatestEmagram,
@@ -28,7 +29,10 @@ import { useAuthStore } from '../stores/authStore';
 import { AnnotatedEmagramLightbox } from '../components/dashboard/AnnotatedEmagramLightbox';
 import { EmagramExplanationTooltip } from '../components/dashboard/EmagramExplanationTooltip';
 
-const historyColumnHelper = createColumnHelper<EmagramListItem>();
+const historyColumnHelper = createColumnHelper<
+  StockFeatures,
+  EmagramListItem
+>();
 
 function ScoreCell({ score }: { score: number | null }) {
   return (
@@ -44,7 +48,9 @@ function ScoreCell({ score }: { score: number | null }) {
   );
 }
 
-function scoreCell(info: CellContext<EmagramListItem, number | null>) {
+function scoreCell(
+  info: CellContext<StockFeatures, EmagramListItem, number | null>
+) {
   return <ScoreCell score={info.getValue()} />;
 }
 
@@ -60,7 +66,9 @@ function AnalysisMethodCell({ method }: { method: string }) {
   );
 }
 
-function analysisMethodCell(info: CellContext<EmagramListItem, string>) {
+function analysisMethodCell(
+  info: CellContext<StockFeatures, EmagramListItem, string>
+) {
   return <AnalysisMethodCell method={info.getValue()} />;
 }
 
@@ -80,63 +88,63 @@ function ThermalHistoryTable({ history }: { history: EmagramListItem[] }) {
   ]);
 
   const historyColumns = useMemo(
-    () => [
-      historyColumnHelper.accessor('created_at', {
-        header: t('thermal.tableDate'),
-        cell: (info) => parseApiUtcDate(info.getValue()).toLocaleDateString(),
-        sortingFn: 'alphanumeric',
-      }),
-      historyColumnHelper.accessor('score_volabilite', {
-        header: t('thermal.tableScore'),
-        cell: scoreCell,
-        sortingFn: (rowA, rowB) => {
-          const a = rowA.original.score_volabilite ?? -Infinity;
-          const b = rowB.original.score_volabilite ?? -Infinity;
-          return a - b;
-        },
-      }),
-      historyColumnHelper.accessor('plafond_thermique_m', {
-        header: t('thermal.tableCeiling'),
-        cell: (info) => {
-          const val = info.getValue();
-          return val == null ? '-' : `${val}m`;
-        },
-        sortingFn: (rowA, rowB) => {
-          const a = rowA.original.plafond_thermique_m ?? -Infinity;
-          const b = rowB.original.plafond_thermique_m ?? -Infinity;
-          return a - b;
-        },
-      }),
-      historyColumnHelper.accessor('force_thermique_ms', {
-        header: t('thermal.tableStrength'),
-        meta: { className: 'hidden sm:table-cell' },
-        cell: (info) => {
-          const val = info.getValue();
-          return val == null ? '-' : `${val.toFixed(1)} m/s`;
-        },
-        sortingFn: (rowA, rowB) => {
-          const a = rowA.original.force_thermique_ms ?? -Infinity;
-          const b = rowB.original.force_thermique_ms ?? -Infinity;
-          return a - b;
-        },
-      }),
-      historyColumnHelper.accessor('analysis_method', {
-        header: t('thermal.tableMethod'),
-        meta: { className: 'hidden sm:table-cell' },
-        cell: analysisMethodCell,
-      }),
-    ],
+    () =>
+      historyColumnHelper.columns([
+        historyColumnHelper.accessor('created_at', {
+          header: t('thermal.tableDate'),
+          cell: (info) => parseApiUtcDate(info.getValue()).toLocaleDateString(),
+          sortFn: sortFn_alphanumeric,
+        }),
+        historyColumnHelper.accessor('score_volabilite', {
+          header: t('thermal.tableScore'),
+          cell: scoreCell,
+          sortFn: (rowA, rowB) => {
+            const a = rowA.original.score_volabilite ?? -Infinity;
+            const b = rowB.original.score_volabilite ?? -Infinity;
+            return a - b;
+          },
+        }),
+        historyColumnHelper.accessor('plafond_thermique_m', {
+          header: t('thermal.tableCeiling'),
+          cell: (info) => {
+            const val = info.getValue();
+            return val == null ? '-' : `${val}m`;
+          },
+          sortFn: (rowA, rowB) => {
+            const a = rowA.original.plafond_thermique_m ?? -Infinity;
+            const b = rowB.original.plafond_thermique_m ?? -Infinity;
+            return a - b;
+          },
+        }),
+        historyColumnHelper.accessor('force_thermique_ms', {
+          header: t('thermal.tableStrength'),
+          meta: { className: 'hidden sm:table-cell' },
+          cell: (info) => {
+            const val = info.getValue();
+            return val == null ? '-' : `${val.toFixed(1)} m/s`;
+          },
+          sortFn: (rowA, rowB) => {
+            const a = rowA.original.force_thermique_ms ?? -Infinity;
+            const b = rowB.original.force_thermique_ms ?? -Infinity;
+            return a - b;
+          },
+        }),
+        historyColumnHelper.accessor('analysis_method', {
+          header: t('thermal.tableMethod'),
+          meta: { className: 'hidden sm:table-cell' },
+          cell: analysisMethodCell,
+        }),
+      ]),
     [t]
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features: stockFeatures,
     data: history,
     columns: historyColumns,
     state: { sorting },
     onSortingChange: setSorting,
     getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   return (

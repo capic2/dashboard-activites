@@ -1,13 +1,11 @@
 import preview from '../../../../.storybook/preview';
-import type { Row } from '@tanstack/react-table';
+import type { Row, StockFeatures } from '@tanstack/react-table';
 import {
   createColumnHelper,
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
+  stockFeatures,
   type PaginationState,
   type SortingState,
-  useReactTable,
+  useTable,
 } from '@tanstack/react-table';
 import { useState } from 'react';
 import type { Selection } from 'react-aria-components';
@@ -42,13 +40,13 @@ const mockData: MockItem[] = [
   { id: '8', name: 'Theta', value: 12, category: 'B' },
 ];
 
-const columnHelper = createColumnHelper<MockItem>();
+const columnHelper = createColumnHelper<StockFeatures, MockItem>();
 
-const columns = [
+const columns = columnHelper.columns([
   columnHelper.accessor('name', {}),
   columnHelper.accessor('value', {}),
   columnHelper.accessor('category', {}),
-];
+]);
 
 const sortableColumns = [
   { id: 'name', label: 'Nom' },
@@ -74,16 +72,14 @@ function DataListWrapper({
   });
   const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set());
 
-  const table = useReactTable({
+  const table = useTable({
+    features: stockFeatures,
     data,
     columns,
     state: { sorting, pagination },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
     getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -97,8 +93,8 @@ function DataListWrapper({
         setSelectedKeys(keys);
         onSelectionChange?.(keys);
       }}
-      getTextValue={(row: Row<MockItem>) => row.original.name}
-      renderItem={(row: Row<MockItem>, { isSelected }) => (
+      getTextValue={(row: Row<StockFeatures, MockItem>) => row.original.name}
+      renderItem={(row: Row<StockFeatures, MockItem>, { isSelected }) => (
         <div
           className={`bg-white dark:bg-gray-800 rounded-lg p-3 shadow-sm border transition-colors ${
             isSelected

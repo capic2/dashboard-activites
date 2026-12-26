@@ -7,6 +7,14 @@
   "datepicker": {
     "openCalendar": "Open calendar"
   },
+  "toast": {
+    "close": "Close notification"
+  },
+  "lightbox": {
+    "close": "Close",
+    "previousImage": "Previous image",
+    "nextImage": "Next image"
+  },
   "dataList": {
     "noItems": "No items",
     "sortOptions": "Sort options",

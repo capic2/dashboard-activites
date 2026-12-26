@@ -1,0 +1,19 @@
+{
+  "telemetrySync": {
+    "calibrationSection": "Telemetry calibration",
+    "effectiveOffset": "Effective offset",
+    "automaticOffset": "Automatic offset: {{offset}} s",
+    "adjustOffset": "Adjust offset by {{delta}} second(s)",
+    "alignTarget": "Align telemetry to",
+    "start": "Start",
+    "end": "End",
+    "alignStart": "Align start",
+    "alignEnd": "Align end",
+    "unavailable": "Unavailable",
+    "play": "Play",
+    "pause": "Pause",
+    "position": "Playback position",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen"
+  }
+}

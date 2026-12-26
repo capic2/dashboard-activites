@@ -7,6 +7,7 @@ import {
   Heading,
 } from 'react-aria-components';
 import { tv } from 'tailwind-variants';
+import { useTranslation } from 'react-i18next';
 
 const lightbox = tv({
   slots: {
@@ -49,6 +50,7 @@ export function Lightbox({
   images,
   initialIndex = 0,
 }: LightboxProps) {
+  const { t } = useTranslation();
   const [index, setIndex] = useState(initialIndex);
 
   useEffect(() => {
@@ -144,7 +146,7 @@ export function Lightbox({
           {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
           <div className={styles.root()} onKeyDown={handleKeyDown}>
             <Button
-              aria-label="Fermer"
+              aria-label={t('lightbox.close', 'Fermer')}
               onPress={onClose}
               className={styles.closeButton()}
             >
@@ -160,7 +162,7 @@ export function Lightbox({
             <div className={styles.footer()}>
               {multi && (
                 <Button
-                  aria-label="Image précédente"
+                  aria-label={t('lightbox.previousImage', 'Image précédente')}
                   onPress={goToPrev}
                   isDisabled={!hasPrev}
                   className={lightbox({ disabled: !hasPrev }).navButton()}
@@ -174,7 +176,7 @@ export function Lightbox({
               </Heading>
               {multi && (
                 <Button
-                  aria-label="Image suivante"
+                  aria-label={t('lightbox.nextImage', 'Image suivante')}
                   onPress={goToNext}
                   isDisabled={!hasNext}
                   className={lightbox({ disabled: !hasNext }).navButton()}

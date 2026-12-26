@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export interface MediaPlaybackControlsProps {
   currentTime: number;
@@ -6,9 +7,9 @@ export interface MediaPlaybackControlsProps {
   playing: boolean;
   onTogglePlayback: () => void;
   onSeek: (seconds: number) => void;
-  playLabel: string;
-  pauseLabel: string;
-  positionLabel: string;
+  playLabel?: string;
+  pauseLabel?: string;
+  positionLabel?: string;
   playIcon?: ReactNode;
   pauseIcon?: ReactNode;
   className?: string;
@@ -50,8 +51,8 @@ export function MediaPlaybackControls({
   timeClassName = 'whitespace-nowrap font-mono tabular-nums',
   fullscreen = false,
   onToggleFullscreen,
-  fullscreenLabel = 'Plein écran',
-  exitFullscreenLabel = 'Quitter le plein écran',
+  fullscreenLabel,
+  exitFullscreenLabel,
   fullscreenIcon = '⛶',
   exitFullscreenIcon = '⤢',
   fullscreenButtonClassName = 'grid h-9 w-9 place-items-center rounded-md bg-black/70 text-lg text-white shadow hover:bg-black/90',
@@ -59,6 +60,16 @@ export function MediaPlaybackControls({
   disabled = false,
   timelineDisabled = false,
 }: MediaPlaybackControlsProps) {
+  const { t } = useTranslation();
+  const resolvedPlayLabel = playLabel ?? t('telemetrySync.play', 'Lecture');
+  const resolvedPauseLabel = pauseLabel ?? t('telemetrySync.pause', 'Pause');
+  const resolvedPositionLabel =
+    positionLabel ?? t('telemetrySync.position', 'Position de lecture');
+  const resolvedFullscreenLabel =
+    fullscreenLabel ?? t('telemetrySync.fullscreen', 'Plein écran');
+  const resolvedExitFullscreenLabel =
+    exitFullscreenLabel ??
+    t('telemetrySync.exitFullscreen', 'Quitter le plein écran');
   const safeDuration = Number.isFinite(duration) ? Math.max(0, duration) : 0;
   const safeCurrentTime = Number.isFinite(currentTime)
     ? Math.max(0, Math.min(safeDuration || currentTime, currentTime))
@@ -72,12 +83,12 @@ export function MediaPlaybackControls({
         type="button"
         className={playButtonClassName}
         onClick={onTogglePlayback}
-        aria-label={playing ? pauseLabel : playLabel}
+        aria-label={playing ? resolvedPauseLabel : resolvedPlayLabel}
         disabled={disabled}
       >
         {playing
-          ? (pauseIcon ?? `Ⅱ ${pauseLabel}`)
-          : (playIcon ?? `▶ ${playLabel}`)}
+          ? (pauseIcon ?? `Ⅱ ${resolvedPauseLabel}`)
+          : (playIcon ?? `▶ ${resolvedPlayLabel}`)}
       </button>
       <input
         className={timelineClassName}
@@ -87,7 +98,7 @@ export function MediaPlaybackControls({
         step={step}
         value={Math.min(safeCurrentTime, safeDuration || safeCurrentTime)}
         onChange={(event) => onSeek(Number(event.currentTarget.value))}
-        aria-label={positionLabel}
+        aria-label={resolvedPositionLabel}
         disabled={disabled || timelineDisabled || !safeDuration}
       />
       <span className={timeClassName}>
@@ -98,8 +109,12 @@ export function MediaPlaybackControls({
           type="button"
           className={fullscreenButtonClassName}
           onClick={onToggleFullscreen}
-          aria-label={fullscreen ? exitFullscreenLabel : fullscreenLabel}
-          title={fullscreen ? exitFullscreenLabel : fullscreenLabel}
+          aria-label={
+            fullscreen ? resolvedExitFullscreenLabel : resolvedFullscreenLabel
+          }
+          title={
+            fullscreen ? resolvedExitFullscreenLabel : resolvedFullscreenLabel
+          }
         >
           {fullscreen ? exitFullscreenIcon : fullscreenIcon}
         </button>

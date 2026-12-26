@@ -859,8 +859,16 @@ describe('FlightOverlayPlayer', () => {
       />
     );
 
-    await waitFor(() => expect(MockYoutubePlayer.instances).toHaveLength(2));
+    await waitFor(() => {
+      expect(MockYoutubePlayer.instances).toHaveLength(2);
+      expect(
+        screen.getByRole('button', { name: 'flights.overlayVideoMarkerAt' })
+      ).toBeEnabled();
+    });
     const pipPlayer = MockYoutubePlayer.instances[1];
+    await waitFor(() =>
+      expect(pipPlayer.cueVideoById).toHaveBeenCalledWith('pipVideo001', 0)
+    );
     pipPlayer.state = 3;
 
     fireEvent.click(

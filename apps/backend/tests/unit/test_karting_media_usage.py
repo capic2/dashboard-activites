@@ -42,9 +42,9 @@ def test_hidden_local_pip_does_not_keep_local_video_in_use() -> None:
 def test_global_pip_layout_is_used_when_session_has_no_layout() -> None:
     layout = '[{"type":"pip","visible":true,"source":"file:face"}]'
 
-    assert session_local_video_paths(
-        session(main_video_source="youtube"), "youtube", layout
-    ) == {"20260524/01/face.mp4"}
+    assert session_local_video_paths(session(main_video_source="youtube"), "youtube", layout) == {
+        "20260524/01/face.mp4"
+    }
 
 
 def test_visible_role_pip_protects_the_matching_neighbor_video(tmp_path) -> None:

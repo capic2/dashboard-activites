@@ -9,6 +9,8 @@ import {
   stockFeatures,
   sortFn_alphanumeric,
   createColumnHelper,
+  createSortedRowModel,
+  tableFeatures,
   type CellContext,
   type SortingState,
   type StockFeatures,
@@ -24,10 +26,16 @@ import type { EmagramListItem } from '../types/emagram';
 import { DataTable } from '@dashboard-parapente/core/DataTable/DataTable';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { parseApiUtcDate } from '../lib/date';
+
 import { getApiUrlWithSearchParams } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
 import { AnnotatedEmagramLightbox } from '../components/dashboard/AnnotatedEmagramLightbox';
 import { EmagramExplanationTooltip } from '../components/dashboard/EmagramExplanationTooltip';
+
+const tableFeaturesWithSorting = tableFeatures({
+  ...stockFeatures,
+  sortedRowModel: createSortedRowModel(),
+});
 
 const historyColumnHelper = createColumnHelper<
   StockFeatures,
@@ -139,7 +147,7 @@ function ThermalHistoryTable({ history }: { history: EmagramListItem[] }) {
   );
 
   const table = useTable({
-    features: stockFeatures,
+    features: tableFeaturesWithSorting,
     data: history,
     columns: historyColumns,
     state: { sorting },

@@ -3,12 +3,19 @@ import {
   stockFeatures,
   sortFn_alphanumeric,
   createColumnHelper,
+  createSortedRowModel,
+  tableFeatures,
   type SortingState,
   type RowSelectionState,
   type OnChangeFn,
   type StockFeatures,
 } from '@tanstack/react-table';
 import type { FlightSummary } from '@dashboard-parapente/shared-types';
+
+const features = tableFeatures({
+  ...stockFeatures,
+  sortedRowModel: createSortedRowModel(),
+});
 
 const columnHelper = createColumnHelper<StockFeatures, FlightSummary>();
 
@@ -60,7 +67,7 @@ export function useFlightsTable({
   onSortingChange,
 }: UseFlightsTableOptions) {
   const table = useTable({
-    features: stockFeatures,
+    features,
     data,
     columns,
     state: {

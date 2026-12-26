@@ -4,6 +4,8 @@ import {
   useTable,
   stockFeatures,
   createColumnHelper,
+  createSortedRowModel,
+  tableFeatures,
   type SortingState,
   type StockFeatures,
 } from '@tanstack/react-table';
@@ -22,6 +24,11 @@ const COLORS = [
   '#9c755f',
   '#bab0ab',
 ];
+
+const features = tableFeatures({
+  ...stockFeatures,
+  sortedRowModel: createSortedRowModel(),
+});
 
 interface SiteDetail {
   siteId: string;
@@ -146,7 +153,7 @@ export default function SiteStats({ flights }: SiteStatsProps) {
   }, [flights]);
 
   const table = useTable({
-    features: stockFeatures,
+    features,
     data: siteDetails,
     columns,
     state: { sorting },

@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   createColumnHelper,
+  createSortedRowModel,
   stockFeatures,
+  tableFeatures,
   useTable,
   sortFn_alphanumeric,
   sortFn_basic,
@@ -22,6 +24,7 @@ import {
   Square,
   Trash2,
 } from 'lucide-react';
+
 import {
   Button as AriaButton,
   Menu,
@@ -52,6 +55,11 @@ import { api } from '../../../lib/api';
 import { parseApiUtcDate } from '../../../lib/date';
 import { useToast } from '../../../hooks/useToast';
 import { JobLiveLogsPanel } from './JobLiveLogsPanel';
+
+const tableFeaturesWithSorting = tableFeatures({
+  ...stockFeatures,
+  sortedRowModel: createSortedRowModel(),
+});
 
 const statusLabelFallbacks: Record<string, string> = {
   queued: 'En attente',
@@ -1418,7 +1426,7 @@ export function VideoExportJobsPanel({
   // TanStack Table exposes functions that React Compiler cannot safely memoize.
   // oxlint-disable-next-line react/incompatible-library
   const table = useTable({
-    features: stockFeatures,
+    features: tableFeaturesWithSorting,
     data: visibleJobs,
     columns,
     state: { sorting },

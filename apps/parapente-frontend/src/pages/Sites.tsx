@@ -18,12 +18,19 @@ import {
   useTable,
   stockFeatures,
   createColumnHelper,
+  createSortedRowModel,
+  tableFeatures,
   type SortingState,
   type Row,
   type StockFeatures,
 } from '@tanstack/react-table';
 import { sitesQueryOptions, useCreateSite } from '../hooks/sites/useSites';
 import { useUpdateSite, useDeleteSite } from '../hooks/sites/useSiteMutations';
+
+const tableFeaturesWithSorting = tableFeatures({
+  ...stockFeatures,
+  sortedRowModel: createSortedRowModel(),
+});
 
 const locationChevronStyles = tv({
   base: 'h-5 w-5 shrink-0 transition-transform duration-200',
@@ -136,7 +143,7 @@ export const Sites: React.FC = () => {
   };
 
   const table = useTable({
-    features: stockFeatures,
+    features: tableFeaturesWithSorting,
     data: filteredSites,
     columns,
     state: { sorting },

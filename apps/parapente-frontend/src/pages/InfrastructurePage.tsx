@@ -13,7 +13,9 @@ import { parseApiUtcDate } from '../lib/date';
 import { Checkbox, Input, TextField } from 'react-aria-components';
 import {
   createColumnHelper,
+  createSortedRowModel,
   stockFeatures,
+  tableFeatures,
   useTable,
   type SortingState,
   type StockFeatures,
@@ -28,6 +30,7 @@ import {
   Tabs,
 } from '@dashboard-parapente/core/Tabs/Tabs';
 import { useToast } from '../hooks/useToast';
+
 import {
   useCacheOverview,
   useCacheKeyDetail,
@@ -47,6 +50,11 @@ import {
   type InfrastructureSearch,
   type InfrastructureTab,
 } from '../routes/infrastructure';
+
+const tableFeaturesWithSorting = tableFeatures({
+  ...stockFeatures,
+  sortedRowModel: createSortedRowModel(),
+});
 
 // --- Helpers ---
 
@@ -1128,7 +1136,7 @@ function GroupSection({
 
   // oxlint-disable-next-line react/incompatible-library -- TanStack Table exposes non-memoizable functions; this component intentionally relies on its local table state.
   const table = useTable({
-    features: stockFeatures,
+    features: tableFeaturesWithSorting,
     data: group.keys,
     columns,
     state: { sorting },

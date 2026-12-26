@@ -4,10 +4,17 @@ import {
   useTable,
   stockFeatures,
   createColumnHelper,
+  createSortedRowModel,
+  tableFeatures,
   type SortingState,
   type StockFeatures,
 } from '@tanstack/react-table';
 import { DataTable } from './DataTable';
+
+const features = tableFeatures({
+  ...stockFeatures,
+  sortedRowModel: createSortedRowModel(),
+});
 
 interface MockRow {
   id: string;
@@ -36,7 +43,7 @@ function DataTableWrapper({ data }: { data: MockRow[] }) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
   const table = useTable({
-    features: stockFeatures,
+    features,
     data,
     columns,
     state: { sorting },

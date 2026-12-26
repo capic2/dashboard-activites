@@ -2,7 +2,9 @@ import preview from '../../../../.storybook/preview';
 import type { Row, StockFeatures } from '@tanstack/react-table';
 import {
   createColumnHelper,
+  createSortedRowModel,
   stockFeatures,
+  tableFeatures,
   type PaginationState,
   type SortingState,
   useTable,
@@ -12,6 +14,11 @@ import type { Selection } from 'react-aria-components';
 import { DataList } from './DataList';
 import { expect, fn } from 'storybook/test';
 import type { StoryContext } from '@storybook/react';
+
+const features = tableFeatures({
+  ...stockFeatures,
+  sortedRowModel: createSortedRowModel(),
+});
 
 interface DataListContext extends StoryContext {
   parameters: {
@@ -73,7 +80,7 @@ function DataListWrapper({
   const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set());
 
   const table = useTable({
-    features: stockFeatures,
+    features,
     data,
     columns,
     state: { sorting, pagination },

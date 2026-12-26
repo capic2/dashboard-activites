@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
-import { flexRender, type RowData, type Table } from '@tanstack/react-table';
+import {
+  flexRender,
+  type RowData,
+  type StockFeatures,
+  type Table,
+} from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { tv } from 'tailwind-variants';
 
@@ -30,7 +35,7 @@ const dataTable = tv({
 });
 
 declare module '@tanstack/react-table' {
-  interface ColumnMeta<TData extends RowData, TValue> {
+  interface ColumnMeta<TFeatures, TData extends RowData, TValue> {
     className?: string;
     headerClassName?: string;
     cellClassName?: string;
@@ -41,8 +46,8 @@ function classNames(...classes: (string | undefined)[]) {
   return classes.filter(Boolean).join(' ');
 }
 
-interface DataTableProps<TData> {
-  table: Table<TData>;
+interface DataTableProps<TData extends RowData> {
+  table: Table<StockFeatures, TData>;
   className?: string;
   emptyMessage?: string;
 }
@@ -86,7 +91,7 @@ function getAriaSort(
   return undefined;
 }
 
-export function DataTable<TData>({
+export function DataTable<TData extends RowData>({
   table,
   className,
   emptyMessage,

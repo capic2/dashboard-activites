@@ -13,10 +13,12 @@ import { parseApiUtcDate } from '../lib/date';
 import { Checkbox, Input, TextField } from 'react-aria-components';
 import {
   createColumnHelper,
-  getCoreRowModel,
-  getSortedRowModel,
-  useReactTable,
+  createSortedRowModel,
+  stockFeatures,
+  tableFeatures,
+  useTable,
   type SortingState,
+  type StockFeatures,
 } from '@tanstack/react-table';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { DataTable } from '@dashboard-parapente/core/DataTable/DataTable';
@@ -28,6 +30,7 @@ import {
   Tabs,
 } from '@dashboard-parapente/core/Tabs/Tabs';
 import { useToast } from '../hooks/useToast';
+
 import {
   useCacheOverview,
   useCacheKeyDetail,
@@ -47,6 +50,11 @@ import {
   type InfrastructureSearch,
   type InfrastructureTab,
 } from '../routes/infrastructure';
+
+const tableFeaturesWithSorting = tableFeatures({
+  ...stockFeatures,
+  sortedRowModel: createSortedRowModel(),
+});
 
 // --- Helpers ---
 
@@ -289,7 +297,7 @@ function buildCacheColumns({
   onDeleteKey: (key: string) => void;
   isPending: boolean;
 }) {
-  return [
+  return columnHelper.columns([
     columnHelper.accessor('key', {
       header: t('cache.key'),
       cell: (info) => (
@@ -326,7 +334,7 @@ function buildCacheColumns({
         />
       ),
     }),
-  ];
+  ]);
 }
 
 // oxlint-disable-next-line max-lines-per-function
@@ -1097,7 +1105,7 @@ export default function InfrastructurePage() {
 // CACHE GROUP TABLE (unchanged)
 // =============================================================================
 
-const columnHelper = createColumnHelper<CacheKeyInfo>();
+const columnHelper = createColumnHelper<StockFeatures, CacheKeyInfo>();
 
 function GroupSection({
   prefix,
@@ -1127,13 +1135,12 @@ function GroupSection({
   );
 
   // oxlint-disable-next-line react/incompatible-library -- TanStack Table exposes non-memoizable functions; this component intentionally relies on its local table state.
-  const table = useReactTable({
+  const table = useTable({
+    features: tableFeaturesWithSorting,
     data: group.keys,
     columns,
     state: { sorting },
     onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   return (

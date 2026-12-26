@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
+  useTable,
+  stockFeatures,
   createColumnHelper,
+  createSortedRowModel,
+  tableFeatures,
   type SortingState,
+  type StockFeatures,
 } from '@tanstack/react-table';
 import { DataTable } from '@dashboard-parapente/core/DataTable/DataTable';
 import type { Flight } from '../../types';
@@ -23,6 +25,11 @@ const COLORS = [
   '#bab0ab',
 ];
 
+const features = tableFeatures({
+  ...stockFeatures,
+  sortedRowModel: createSortedRowModel(),
+});
+
 interface SiteDetail {
   siteId: string;
   name: string;
@@ -38,9 +45,9 @@ interface SiteStatsProps {
   flights: Flight[];
 }
 
-const columnHelper = createColumnHelper<SiteDetail>();
+const columnHelper = createColumnHelper<StockFeatures, SiteDetail>();
 
-const columns = [
+const columns = columnHelper.columns([
   columnHelper.accessor('name', {
     header: 'Site',
     cell: (info) => (
@@ -76,14 +83,14 @@ const columns = [
       const row = info.row.original;
       return `${row.totalHours}h${row.totalMinutes}m`;
     },
-    sortingFn: (rowA, rowB) => {
+    sortFn: (rowA, rowB) => {
       const a = rowA.original.totalHours * 60 + rowA.original.totalMinutes;
       const b = rowB.original.totalHours * 60 + rowB.original.totalMinutes;
       return a - b;
     },
     enableSorting: true,
   }),
-];
+]);
 
 export default function SiteStats({ flights }: SiteStatsProps) {
   const [sorting, setSorting] = useState<SortingState>([
@@ -145,14 +152,13 @@ export default function SiteStats({ flights }: SiteStatsProps) {
     return { siteData: pieData, siteDetails: details };
   }, [flights]);
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: siteDetails,
     columns,
     state: { sorting },
     onSortingChange: setSorting,
     getRowId: (row) => row.siteId,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   if (!siteData.length) {

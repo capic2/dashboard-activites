@@ -43,6 +43,7 @@ from .media import (
     mychron_metadata,
     relative_path,
     resolve_media_path,
+    session_local_video_paths,
     serialize_session,
 )
 from .gpx_merge import merge_gpx_extensions
@@ -68,6 +69,7 @@ from .youtube import (
     is_connected,
     save_download_cookies,
     start_authorization,
+    youtube_video_id,
 )
 from .timeutils import format_gpx_datetime, parse_gpx_datetime
 from .version import get_app_version
@@ -96,6 +98,37 @@ def _validate_relpath(value: str, suffixes: set[str]) -> str:
     if value.startswith("imports/"):
         return f"imports/{path.relative_to(settings.import_root.resolve()).as_posix()}"
     return relative_path(path)
+
+
+def _local_video_paths_in_use(db: Session) -> set[str]:
+    global_layout = db.get(GlobalOverlayLayout, "default")
+    default_source = global_layout.main_video_source if global_layout else "auto"
+    default_layout_json = global_layout.overlay_layout_json if global_layout else None
+    sessions = db.scalars(select(KartingSession)).all()
+    upload_anchors: dict[str, str] = {}
+    uploads = db.execute(
+        select(MediaYoutubeUpload.source_path, MediaYoutubeUpload.youtube_video_id)
+        .where(
+            MediaYoutubeUpload.status == "uploaded",
+            MediaYoutubeUpload.youtube_video_id.is_not(None),
+        )
+        .order_by(MediaYoutubeUpload.created_at.desc())
+    ).all()
+    for source_path, video_id in uploads:
+        upload_anchors.setdefault(video_id, source_path)
+
+    used_paths: set[str] = set()
+    for session in sessions:
+        video_id = youtube_video_id(session.youtube_source_url)
+        used_paths.update(
+            session_local_video_paths(
+                session,
+                default_source,
+                default_layout_json,
+                youtube_anchor_path=upload_anchors.get(video_id) if video_id else None,
+            )
+        )
+    return used_paths
 
 
 @app.get("/health")
@@ -268,9 +301,7 @@ def list_media_videos(_user: str = AuthUser, db: Session = Depends(get_db)):
     uploads = db.scalars(
         select(MediaYoutubeUpload).order_by(MediaYoutubeUpload.created_at.desc())
     ).all()
-    referenced_video_paths = set(
-        db.scalars(select(KartingSession.video_path).where(KartingSession.video_path.is_not(None)))
-    )
+    referenced_video_paths = _local_video_paths_in_use(db)
     latest_upload = {}
     for upload in uploads:
         latest_upload.setdefault(upload.source_path, upload)
@@ -384,10 +415,18 @@ def delete_uploaded_media_video(
             status_code=409, detail="Cette vidéo doit être publiée sur YouTube avant sa suppression"
         )
 
-    session = db.scalars(
-        select(KartingSession).where(KartingSession.video_path == payload.path).limit(1)
+    active_render = db.scalars(
+        select(KartingSession.id)
+        .where(KartingSession.render_status.in_(["queued", "processing"]))
+        .limit(1)
     ).first()
-    if session:
+    if active_render:
+        raise HTTPException(
+            status_code=409,
+            detail="Attendez la fin des rendus en cours avant de supprimer une vidéo locale",
+        )
+
+    if payload.path in _local_video_paths_in_use(db):
         raise HTTPException(
             status_code=409,
             detail="Cette vidéo est utilisée par une session. Remplacez sa source avant de la supprimer",

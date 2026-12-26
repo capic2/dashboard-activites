@@ -1,4 +1,5 @@
 import preview from '../../../.storybook/preview';
+import { translate } from '../../../../../apps/parapente-frontend/.storybook/translate';
 import type { FlightTelemetryLayoutItem } from '../../layout/types';
 import { TelemetryReader } from './TelemetryReader';
 
@@ -44,7 +45,7 @@ const layout: readonly FlightTelemetryLayoutItem[] = [
 const media = {
   kind: 'file' as const,
   src: 'data:video/mp4;base64,',
-  title: 'Aperçu télémétrique local',
+  title: translate('overlayInteractivePreview'),
 };
 
 const telemetryAtPlayerTime = (seconds: number): StoryTelemetry => ({
@@ -54,9 +55,21 @@ const telemetryAtPlayerTime = (seconds: number): StoryTelemetry => ({
 });
 
 const metricValues = (telemetry: StoryTelemetry) => ({
-  altitude: { value: telemetry.altitude, unit: 'm', label: 'Altitude' },
-  speed: { value: telemetry.speed, unit: 'km/h', label: 'Vitesse' },
-  vario: { value: telemetry.vario, unit: 'm/s', label: 'Variomètre' },
+  altitude: {
+    value: telemetry.altitude,
+    unit: 'm',
+    label: translate('telemetryAltitude'),
+  },
+  speed: {
+    value: telemetry.speed,
+    unit: 'km/h',
+    label: translate('telemetrySpeed'),
+  },
+  vario: {
+    value: telemetry.vario,
+    unit: 'm/s',
+    label: translate('telemetryVario'),
+  },
 });
 
 const meta = preview.meta({
@@ -73,13 +86,12 @@ const meta = preview.meta({
     layout: 'fullscreen',
     docs: {
       description: {
-        component:
-          'Lecteur média local qui calcule et affiche des métriques de télémétrie à la position courante.',
+        component: translate('overlayInteractiveSectionDescription'),
       },
     },
   },
 });
 
 export const FlightTelemetry = meta.story({
-  name: 'Télémétrie de vol',
+  name: translate('telemetryVideoFilter'),
 });

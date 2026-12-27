@@ -1,0 +1,25 @@
+{
+  "storybook": {
+    "telemetrySync": {
+      "calibrationHeading": "Telemetry calibration",
+      "flightVideo": "Aiguilles flight · video 00:42:18",
+      "altitude": "Altitude",
+      "speed": "Speed",
+      "alignmentApplied": "Alignment applied: {{offset}}",
+      "manualOffset": "Manual offset: {{offset}}",
+      "unavailableHeading": "Telemetry unavailable",
+      "unavailableSection": "Calibration unavailable",
+      "noAutomaticOffset": "No automatic offset",
+      "controlsReenable": "Controls become available when telemetry is loaded.",
+      "synchronizedFlight": "Synchronized flight",
+      "fileComposition": "File video composition",
+      "youtubeComposition": "YouTube composition",
+      "youtubeHost": "YouTube host area",
+      "localVideo": "Local video area",
+      "youtubeProvided": "The YouTube player is provided by the calling component.",
+      "addVideoSource": "Add a video source to display media.",
+      "youtubeSurface": "YouTube surface",
+      "fileSurface": "File surface"
+    }
+  }
+}

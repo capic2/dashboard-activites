@@ -1,0 +1,25 @@
+{
+  "storybook": {
+    "telemetrySync": {
+      "calibrationHeading": "Calage de la télémétrie",
+      "flightVideo": "Vol des Aiguilles · vidéo 00:42:18",
+      "altitude": "Altitude",
+      "speed": "Vitesse",
+      "alignmentApplied": "Alignement appliqué : {{offset}}",
+      "manualOffset": "Décalage manuel : {{offset}}",
+      "unavailableHeading": "Télémétrie indisponible",
+      "unavailableSection": "Calage désactivé",
+      "noAutomaticOffset": "Aucun décalage automatique",
+      "controlsReenable": "Les contrôles se réactivent lorsque la télémétrie est chargée.",
+      "synchronizedFlight": "Vol synchronisé",
+      "fileComposition": "Composition fichier vidéo",
+      "youtubeComposition": "Composition YouTube",
+      "youtubeHost": "Zone hôte YouTube",
+      "localVideo": "Zone vidéo locale",
+      "youtubeProvided": "Le lecteur YouTube est fourni par le composant appelant.",
+      "addVideoSource": "Ajoutez une source vidéo pour afficher le média.",
+      "youtubeSurface": "Surface YouTube",
+      "fileSurface": "Surface fichier"
+    }
+  }
+}

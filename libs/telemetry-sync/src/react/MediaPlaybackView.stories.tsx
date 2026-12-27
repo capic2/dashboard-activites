@@ -3,25 +3,8 @@ import { useTranslation } from 'react-i18next';
 import preview from '../../.storybook/preview';
 import { MediaPlaybackView } from './MediaPlaybackView';
 
-const storyCopy = {
-  fr: {
-    synchronizedFlight: 'Vol synchronisé',
-    fileComposition: 'Composition fichier vidéo',
-    youtubeComposition: 'Composition YouTube',
-  },
-  en: {
-    synchronizedFlight: 'Synchronized flight',
-    fileComposition: 'File video composition',
-    youtubeComposition: 'YouTube composition',
-  },
-} as const;
-
 function PlaybackViewExample({ youtube = false }: { youtube?: boolean }) {
-  const { i18n } = useTranslation();
-  const copy =
-    storyCopy[
-      (i18n.resolvedLanguage ?? i18n.language).startsWith('en') ? 'en' : 'fr'
-    ];
+  const { t } = useTranslation();
   const [currentTime, setCurrentTime] = useState(127.4);
   const [playing, setPlaying] = useState(false);
 
@@ -33,12 +16,12 @@ function PlaybackViewExample({ youtube = false }: { youtube?: boolean }) {
             ? {
                 kind: 'youtube',
                 videoId: 'demo-video',
-                title: copy.synchronizedFlight,
+                title: t('storybook.telemetrySync.synchronizedFlight'),
               }
             : {
                 kind: 'file',
                 src: '',
-                title: copy.synchronizedFlight,
+                title: t('storybook.telemetrySync.synchronizedFlight'),
               }
         }
         surfaceClassName="relative aspect-video overflow-hidden rounded-lg bg-gradient-to-br from-sky-900 via-slate-800 to-emerald-950"
@@ -59,7 +42,9 @@ function PlaybackViewExample({ youtube = false }: { youtube?: boolean }) {
         }}
       >
         <p className="py-2 text-center text-sm text-white/75">
-          {youtube ? copy.youtubeComposition : copy.fileComposition}
+          {youtube
+            ? t('storybook.telemetrySync.youtubeComposition')
+            : t('storybook.telemetrySync.fileComposition')}
         </p>
       </MediaPlaybackView>
     </div>

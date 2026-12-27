@@ -1,62 +1,52 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import preview from '../../.storybook/preview';
-import i18n from '../../../../apps/parapente-frontend/.storybook/i18n';
 import { expect } from 'storybook/test';
 import { TelemetryCalibrationPanel } from './TelemetryCalibrationPanel';
 
-i18n.addResourceBundle(
-  'fr',
-  'translation',
-  {
-    storybook: {
-      telemetrySync: {
-        calibrationHeading: 'Calage de la télémétrie',
-        flightVideo: 'Vol des Aiguilles · vidéo 00:42:18',
-        altitude: 'Altitude',
-        speed: 'Vitesse',
-        alignmentApplied: 'Alignement appliqué : {{offset}}',
-        manualOffset: 'Décalage manuel : {{offset}}',
-        unavailableHeading: 'Télémétrie indisponible',
-        unavailableSection: 'Calage désactivé',
-        noAutomaticOffset: 'Aucun décalage automatique',
-        controlsReenable:
-          'Les contrôles se réactivent lorsque la télémétrie est chargée.',
-      },
-    },
+const storyCopy = {
+  fr: {
+    calibrationHeading: 'Calage de la télémétrie',
+    flightVideo: 'Vol des Aiguilles · vidéo 00:42:18',
+    altitude: 'Altitude',
+    speed: 'Vitesse',
+    alignmentApplied: 'Alignement appliqué : {{offset}}',
+    manualOffset: 'Décalage manuel : {{offset}}',
+    unavailableHeading: 'Télémétrie indisponible',
+    unavailableSection: 'Calage désactivé',
+    noAutomaticOffset: 'Aucun décalage automatique',
+    controlsReenable:
+      'Les contrôles se réactivent lorsque la télémétrie est chargée.',
   },
-  true,
-  true
-);
-i18n.addResourceBundle(
-  'en',
-  'translation',
-  {
-    storybook: {
-      telemetrySync: {
-        calibrationHeading: 'Telemetry calibration',
-        flightVideo: 'Aiguilles flight · video 00:42:18',
-        altitude: 'Altitude',
-        speed: 'Speed',
-        alignmentApplied: 'Alignment applied: {{offset}}',
-        manualOffset: 'Manual offset: {{offset}}',
-        unavailableHeading: 'Telemetry unavailable',
-        unavailableSection: 'Calibration unavailable',
-        noAutomaticOffset: 'No automatic offset',
-        controlsReenable: 'Controls become available when telemetry is loaded.',
-      },
-    },
+  en: {
+    calibrationHeading: 'Telemetry calibration',
+    flightVideo: 'Aiguilles flight · video 00:42:18',
+    altitude: 'Altitude',
+    speed: 'Speed',
+    alignmentApplied: 'Alignment applied: {{offset}}',
+    manualOffset: 'Manual offset: {{offset}}',
+    unavailableHeading: 'Telemetry unavailable',
+    unavailableSection: 'Calibration unavailable',
+    noAutomaticOffset: 'No automatic offset',
+    controlsReenable: 'Controls become available when telemetry is loaded.',
   },
-  true,
-  true
-);
+} as const;
+
+function storyLocale(language: string) {
+  return language.startsWith('en') ? 'en' : 'fr';
+}
+
+function interpolate(value: string, offset: string) {
+  return value.replace('{{offset}}', offset);
+}
 
 function CalibrationExample({
   variant = 'default',
 }: {
   variant?: 'default' | 'dark';
 }) {
-  const { t } = useTranslation();
+  const { i18n } = useTranslation();
+  const copy = storyCopy[storyLocale(i18n.resolvedLanguage ?? i18n.language)];
   const [offset, setOffset] = useState(-2.4);
   const [alignedTo, setAlignedTo] = useState('');
 
@@ -65,11 +55,9 @@ function CalibrationExample({
       className={`w-full max-w-md rounded-xl p-5 ${variant === 'dark' ? 'dark bg-[#11130f] text-[#e8ecdf]' : 'bg-slate-50 text-slate-950'}`}
     >
       <header className="mb-4">
-        <h2 className="text-lg font-semibold">
-          {t('storybook.telemetrySync.calibrationHeading')}
-        </h2>
+        <h2 className="text-lg font-semibold">{copy.calibrationHeading}</h2>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {t('storybook.telemetrySync.flightVideo')}
+          {copy.flightVideo}
         </p>
       </header>
       <TelemetryCalibrationPanel
@@ -77,12 +65,12 @@ function CalibrationExample({
         metrics={[
           {
             id: 'altitude',
-            label: t('storybook.telemetrySync.altitude'),
+            label: copy.altitude,
             value: '1 842 m',
           },
           {
             id: 'speed',
-            label: t('storybook.telemetrySync.speed'),
+            label: copy.speed,
             value: '38 km/h',
           },
         ]}
@@ -98,24 +86,21 @@ function CalibrationExample({
         aria-live="polite"
       >
         {alignedTo
-          ? t('storybook.telemetrySync.alignmentApplied', { offset: alignedTo })
-          : t('storybook.telemetrySync.manualOffset', {
-              offset: `${offset.toFixed(1)} s`,
-            })}
+          ? interpolate(copy.alignmentApplied, alignedTo)
+          : interpolate(copy.manualOffset, `${offset.toFixed(1)} s`)}
       </p>
     </section>
   );
 }
 
 function EmptyCalibrationExample() {
-  const { t } = useTranslation();
+  const { i18n, t } = useTranslation();
+  const copy = storyCopy[storyLocale(i18n.resolvedLanguage ?? i18n.language)];
   const [offset, setOffset] = useState(0);
 
   return (
     <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 text-slate-950 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-      <h2 className="mb-4 text-lg font-semibold">
-        {t('storybook.telemetrySync.unavailableHeading')}
-      </h2>
+      <h2 className="mb-4 text-lg font-semibold">{copy.unavailableHeading}</h2>
       <TelemetryCalibrationPanel
         metrics={[]}
         sourceTime={0}
@@ -124,13 +109,13 @@ function EmptyCalibrationExample() {
         offset={offset}
         onOffsetChange={setOffset}
         labels={{
-          sectionLabel: t('storybook.telemetrySync.unavailableSection'),
+          sectionLabel: copy.unavailableSection,
           effectiveOffset: t('telemetrySync.effectiveOffset'),
-          automaticOffset: t('storybook.telemetrySync.noAutomaticOffset'),
+          automaticOffset: copy.noAutomaticOffset,
         }}
       />
       <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-        {t('storybook.telemetrySync.controlsReenable')}
+        {copy.controlsReenable}
       </p>
     </div>
   );
@@ -154,11 +139,7 @@ export const Default = meta.story({
   render: () => <CalibrationExample />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: '+0.1 s' }));
-    await expect(
-      canvas.getByText(
-        i18n.t('storybook.telemetrySync.manualOffset', { offset: '-2.3 s' })
-      )
-    ).toBeInTheDocument();
+    await expect(canvas.getByText(/-2\.3 s/)).toBeInTheDocument();
   },
 });
 

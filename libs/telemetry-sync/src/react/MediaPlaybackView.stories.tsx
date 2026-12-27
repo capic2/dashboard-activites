@@ -1,8 +1,42 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import preview from '../../.storybook/preview';
+import i18n from '../../../../apps/parapente-frontend/.storybook/i18n';
 import { MediaPlaybackView } from './MediaPlaybackView';
 
+i18n.addResourceBundle(
+  'fr',
+  'translation',
+  {
+    storybook: {
+      telemetrySync: {
+        synchronizedFlight: 'Vol synchronisé',
+        fileComposition: 'Composition fichier vidéo',
+        youtubeComposition: 'Composition YouTube',
+      },
+    },
+  },
+  true,
+  true
+);
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    storybook: {
+      telemetrySync: {
+        synchronizedFlight: 'Synchronized flight',
+        fileComposition: 'File video composition',
+        youtubeComposition: 'YouTube composition',
+      },
+    },
+  },
+  true,
+  true
+);
+
 function PlaybackViewExample({ youtube = false }: { youtube?: boolean }) {
+  const { t } = useTranslation();
   const [currentTime, setCurrentTime] = useState(127.4);
   const [playing, setPlaying] = useState(false);
 
@@ -14,9 +48,13 @@ function PlaybackViewExample({ youtube = false }: { youtube?: boolean }) {
             ? {
                 kind: 'youtube',
                 videoId: 'demo-video',
-                title: 'Vol synchronisé',
+                title: t('storybook.telemetrySync.synchronizedFlight'),
               }
-            : { kind: 'file', src: '', title: 'Vol synchronisé' }
+            : {
+                kind: 'file',
+                src: '',
+                title: t('storybook.telemetrySync.synchronizedFlight'),
+              }
         }
         surfaceClassName="relative aspect-video overflow-hidden rounded-lg bg-gradient-to-br from-sky-900 via-slate-800 to-emerald-950"
         surfaceProps={{ playsInline: true, muted: true, preload: 'none' }}
@@ -27,9 +65,6 @@ function PlaybackViewExample({ youtube = false }: { youtube?: boolean }) {
           playing,
           onTogglePlayback: () => setPlaying((value) => !value),
           onSeek: setCurrentTime,
-          playLabel: 'Lire',
-          pauseLabel: 'Mettre en pause',
-          positionLabel: 'Position de lecture',
           className: 'flex items-center gap-3',
           playButtonClassName:
             'rounded-md px-3 py-2 font-semibold hover:bg-white/15',
@@ -39,7 +74,9 @@ function PlaybackViewExample({ youtube = false }: { youtube?: boolean }) {
         }}
       >
         <p className="py-2 text-center text-sm text-white/75">
-          {youtube ? 'Composition YouTube' : 'Composition fichier vidéo'}
+          {youtube
+            ? t('storybook.telemetrySync.youtubeComposition')
+            : t('storybook.telemetrySync.fileComposition')}
         </p>
       </MediaPlaybackView>
     </div>

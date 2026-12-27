@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { telemetrySyncTranslations } from '@dashboard-activites/telemetry-sync/locales';
 import fr from '../src/locales/fr/translation.json';
 import en from '../src/locales/en/translation.json';
 
@@ -11,8 +12,8 @@ i18n.use(initReactI18next).init({
   supportedLngs: ['fr', 'en'],
   interpolation: { escapeValue: false },
   resources: {
-    fr: { translation: fr },
-    en: { translation: en },
+    fr: { translation: { ...fr, ...telemetrySyncTranslations.fr } },
+    en: { translation: { ...en, ...telemetrySyncTranslations.en } },
   },
 });
 

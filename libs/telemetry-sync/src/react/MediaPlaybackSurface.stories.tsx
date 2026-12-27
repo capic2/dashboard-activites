@@ -1,7 +1,51 @@
+import { useTranslation } from 'react-i18next';
 import preview from '../../.storybook/preview';
+import i18n from '../../../../apps/parapente-frontend/.storybook/i18n';
 import { MediaPlaybackSurface } from './MediaPlaybackSurface';
 
+i18n.addResourceBundle(
+  'fr',
+  'translation',
+  {
+    storybook: {
+      telemetrySync: {
+        synchronizedFlight: 'Vol synchronisé',
+        youtubeHost: 'Zone hôte YouTube',
+        localVideo: 'Zone vidéo locale',
+        youtubeProvided:
+          'Le lecteur YouTube est fourni par le composant appelant.',
+        addVideoSource: 'Ajoutez une source vidéo pour afficher le média.',
+        youtubeSurface: 'Surface YouTube',
+        fileSurface: 'Surface fichier',
+      },
+    },
+  },
+  true,
+  true
+);
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    storybook: {
+      telemetrySync: {
+        synchronizedFlight: 'Synchronized flight',
+        youtubeHost: 'YouTube host area',
+        localVideo: 'Local video area',
+        youtubeProvided:
+          'The YouTube player is provided by the calling component.',
+        addVideoSource: 'Add a video source to display media.',
+        youtubeSurface: 'YouTube surface',
+        fileSurface: 'File surface',
+      },
+    },
+  },
+  true,
+  true
+);
+
 function SurfaceExample({ youtube = false }: { youtube?: boolean }) {
+  const { t } = useTranslation();
   return (
     <div className="w-full max-w-3xl">
       <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-950 shadow-xl">
@@ -11,12 +55,12 @@ function SurfaceExample({ youtube = false }: { youtube?: boolean }) {
               ? {
                   kind: 'youtube',
                   videoId: 'demo-video',
-                  title: 'Vol de démonstration',
+                  title: t('storybook.telemetrySync.synchronizedFlight'),
                 }
               : {
                   kind: 'file',
                   src: '',
-                  title: 'Vidéo locale de démonstration',
+                  title: t('storybook.telemetrySync.synchronizedFlight'),
                 }
           }
           className="absolute inset-0 h-full w-full"
@@ -30,18 +74,23 @@ function SurfaceExample({ youtube = false }: { youtube?: boolean }) {
               {youtube ? '▶' : '⛰'}
             </div>
             <p className="mt-3 font-medium">
-              {youtube ? 'Zone hôte YouTube' : 'Zone vidéo locale'}
+              {youtube
+                ? t('storybook.telemetrySync.youtubeHost')
+                : t('storybook.telemetrySync.localVideo')}
             </p>
             <p className="mt-1 text-sm text-white/70">
               {youtube
-                ? 'Le lecteur YouTube est fourni par le composant appelant.'
-                : 'Ajoutez une source vidéo pour afficher le média.'}
+                ? t('storybook.telemetrySync.youtubeProvided')
+                : t('storybook.telemetrySync.addVideoSource')}
             </p>
           </div>
         </div>
       </div>
       <p className="mt-2 text-sm text-slate-500">
-        Surface {youtube ? 'YouTube' : 'fichier'} · ratio 16:9
+        {youtube
+          ? t('storybook.telemetrySync.youtubeSurface')
+          : t('storybook.telemetrySync.fileSurface')}{' '}
+        · ratio 16:9
       </p>
     </div>
   );

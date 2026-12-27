@@ -19,7 +19,10 @@
       "youtubeProvided": "Le lecteur YouTube est fourni par le composant appelant.",
       "addVideoSource": "Ajoutez une source vidéo pour afficher le média.",
       "youtubeSurface": "Surface YouTube",
-      "fileSurface": "Surface fichier"
+      "fileSurface": "Surface fichier",
+      "controlsPreview": "Aperçu de la vidéo",
+      "interactivePreview": "Aperçu avec contrôles actifs",
+      "unavailablePreview": "Aperçu indisponible sans média"
     }
   }
 }

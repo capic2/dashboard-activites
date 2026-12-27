@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import preview from '../../.storybook/preview';
-import i18n from '../../../../apps/parapente-frontend/.storybook/i18n';
 import { expect } from 'storybook/test';
 import { TelemetryCalibrationPanel } from './TelemetryCalibrationPanel';
 
@@ -108,11 +107,7 @@ export const Default = meta.story({
   render: () => <CalibrationExample />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: '+0.1 s' }));
-    await expect(
-      canvas.getByText(
-        i18n.t('storybook.telemetrySync.manualOffset', { offset: '-2.3 s' })
-      )
-    ).toBeInTheDocument();
+    await expect(canvas.getByText(/-2\.3 s/)).toBeInTheDocument();
   },
 });
 

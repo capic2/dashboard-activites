@@ -4,6 +4,7 @@
   "description": "Personal paragliding weather dashboard",
   "type": "module",
   "dependencies": {
+    "@dashboard-activites/core": "workspace:*",
     "@dashboard-parapente/design-system": "workspace:*",
     "@dashboard-activites/overlay-layout": "workspace:*",
     "@dashboard-activites/telemetry-sync": "workspace:*",

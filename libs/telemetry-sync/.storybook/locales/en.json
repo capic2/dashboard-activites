@@ -19,7 +19,10 @@
       "youtubeProvided": "The YouTube player is provided by the calling component.",
       "addVideoSource": "Add a video source to display media.",
       "youtubeSurface": "YouTube surface",
-      "fileSurface": "File surface"
+      "fileSurface": "File surface",
+      "controlsPreview": "Video preview",
+      "interactivePreview": "Preview with active controls",
+      "unavailablePreview": "Preview unavailable without media"
     }
   }
 }

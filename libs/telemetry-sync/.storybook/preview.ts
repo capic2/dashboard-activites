@@ -3,7 +3,7 @@
 import { definePreview } from '@storybook/react-vite';
 import addonA11y from '@storybook/addon-a11y';
 import i18nAddon from 'storybook-react-i18next';
-import i18n from '../../../apps/parapente-frontend/.storybook/i18n';
+import i18n from './i18n';
 // oxlint-disable-next-line import/no-unassigned-import
 import './preview.css';
 

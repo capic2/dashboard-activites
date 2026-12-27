@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import preview from '../../.storybook/preview';
 import i18n from '../../../../apps/parapente-frontend/.storybook/i18n';
 import { expect } from 'storybook/test';
 import { MediaPlaybackControls } from './MediaPlaybackControls';
 
 function PlaybackExample() {
+  const { t } = useTranslation();
   const [currentTime, setCurrentTime] = useState(127.4);
   const [playing, setPlaying] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -16,11 +18,9 @@ function PlaybackExample() {
           <div className="text-5xl" aria-hidden="true">
             ⛰
           </div>
-          <p className="mt-3 font-medium">
-            {i18n.t('flights.viewer.videoSection')}
-          </p>
+          <p className="mt-3 font-medium">{t('flights.viewer.videoSection')}</p>
           <p className="mt-1 text-sm text-white/65">
-            {i18n.t('flights.overlayInteractivePreview')}
+            {t('flights.overlayInteractivePreview')}
           </p>
         </div>
       </div>
@@ -35,9 +35,6 @@ function PlaybackExample() {
           playing={playing}
           onTogglePlayback={() => setPlaying((value) => !value)}
           onSeek={setCurrentTime}
-          playLabel={i18n.t('flights.viewer.play')}
-          pauseLabel={i18n.t('flights.viewer.pause')}
-          positionLabel={i18n.t('flights.viewer.position')}
           fullscreen={fullscreen}
           onToggleFullscreen={() => setFullscreen((value) => !value)}
         />
@@ -64,17 +61,19 @@ export const Default = meta.story({
   render: () => <PlaybackExample />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
-      canvas.getByRole('button', { name: i18n.t('flights.viewer.play') })
+      canvas.getByRole('button', { name: i18n.t('telemetrySync.play') })
     );
     await expect(
-      canvas.getByRole('button', { name: i18n.t('flights.viewer.pause') })
+      canvas.getByRole('button', { name: i18n.t('telemetrySync.pause') })
     ).toBeInTheDocument();
     await userEvent.click(
-      canvas.getByRole('button', { name: i18n.t('flights.viewer.fullscreen') })
+      canvas.getByRole('button', {
+        name: i18n.t('telemetrySync.fullscreen'),
+      })
     );
     await expect(
       canvas.getByRole('button', {
-        name: i18n.t('flights.viewer.exitFullscreen'),
+        name: i18n.t('telemetrySync.exitFullscreen'),
       })
     ).toBeInTheDocument();
   },
@@ -91,9 +90,6 @@ export const Disabled = meta.story({
         disabled
         onTogglePlayback={() => undefined}
         onSeek={() => undefined}
-        playLabel={i18n.t('flights.viewer.play')}
-        pauseLabel={i18n.t('flights.viewer.pause')}
-        positionLabel={i18n.t('flights.viewer.position')}
       />
       <p className="mt-3 text-sm text-white/60">
         {i18n.t('flights.overlayInteractivePreviewUnavailable')}

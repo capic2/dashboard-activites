@@ -24,6 +24,7 @@
     "tailwind-variants": "catalog:"
   },
   "devDependencies": {
+    "@dashboard-activites/core": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@storybook/addon-a11y": "catalog:",
     "@storybook/addon-docs": "catalog:",

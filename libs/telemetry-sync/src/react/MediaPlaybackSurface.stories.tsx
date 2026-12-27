@@ -2,33 +2,8 @@ import { useTranslation } from 'react-i18next';
 import preview from '../../.storybook/preview';
 import { MediaPlaybackSurface } from './MediaPlaybackSurface';
 
-const storyCopy = {
-  fr: {
-    synchronizedFlight: 'Vol synchronisé',
-    youtubeHost: 'Zone hôte YouTube',
-    localVideo: 'Zone vidéo locale',
-    youtubeProvided: 'Le lecteur YouTube est fourni par le composant appelant.',
-    addVideoSource: 'Ajoutez une source vidéo pour afficher le média.',
-    youtubeSurface: 'Surface YouTube',
-    fileSurface: 'Surface fichier',
-  },
-  en: {
-    synchronizedFlight: 'Synchronized flight',
-    youtubeHost: 'YouTube host area',
-    localVideo: 'Local video area',
-    youtubeProvided: 'The YouTube player is provided by the calling component.',
-    addVideoSource: 'Add a video source to display media.',
-    youtubeSurface: 'YouTube surface',
-    fileSurface: 'File surface',
-  },
-} as const;
-
 function SurfaceExample({ youtube = false }: { youtube?: boolean }) {
-  const { i18n } = useTranslation();
-  const copy =
-    storyCopy[
-      (i18n.resolvedLanguage ?? i18n.language).startsWith('en') ? 'en' : 'fr'
-    ];
+  const { t } = useTranslation();
   return (
     <div className="w-full max-w-3xl">
       <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-950 shadow-xl">
@@ -38,12 +13,12 @@ function SurfaceExample({ youtube = false }: { youtube?: boolean }) {
               ? {
                   kind: 'youtube',
                   videoId: 'demo-video',
-                  title: copy.synchronizedFlight,
+                  title: t('storybook.telemetrySync.synchronizedFlight'),
                 }
               : {
                   kind: 'file',
                   src: '',
-                  title: copy.synchronizedFlight,
+                  title: t('storybook.telemetrySync.synchronizedFlight'),
                 }
           }
           className="absolute inset-0 h-full w-full"
@@ -57,16 +32,23 @@ function SurfaceExample({ youtube = false }: { youtube?: boolean }) {
               {youtube ? '▶' : '⛰'}
             </div>
             <p className="mt-3 font-medium">
-              {youtube ? copy.youtubeHost : copy.localVideo}
+              {youtube
+                ? t('storybook.telemetrySync.youtubeHost')
+                : t('storybook.telemetrySync.localVideo')}
             </p>
             <p className="mt-1 text-sm text-white/70">
-              {youtube ? copy.youtubeProvided : copy.addVideoSource}
+              {youtube
+                ? t('storybook.telemetrySync.youtubeProvided')
+                : t('storybook.telemetrySync.addVideoSource')}
             </p>
           </div>
         </div>
       </div>
       <p className="mt-2 text-sm text-slate-500">
-        {youtube ? copy.youtubeSurface : copy.fileSurface} · ratio 16:9
+        {youtube
+          ? t('storybook.telemetrySync.youtubeSurface')
+          : t('storybook.telemetrySync.fileSurface')}{' '}
+        · ratio 16:9
       </p>
     </div>
   );

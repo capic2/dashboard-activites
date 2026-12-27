@@ -24,6 +24,9 @@
       "@dashboard-activites/overlay-layout": [
         "./libs/overlay-layout/src/index.ts"
       ],
+      "@dashboard-activites/core": ["./libs/core/src/index.ts"],
+      "@dashboard-activites/core/i18n": ["./libs/core/src/i18n.ts"],
+      "@dashboard-activites/core/locales": ["./libs/core/src/locales.ts"],
       "@dashboard-activites/telemetry-sync": [
         "./libs/telemetry-sync/src/index.ts"
       ]

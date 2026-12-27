@@ -593,6 +593,9 @@ importers:
 
   apps/parapente-frontend:
     dependencies:
+      '@dashboard-activites/core':
+        specifier: workspace:*
+        version: link:../../libs/core
       '@dashboard-activites/overlay-layout':
         specifier: workspace:*
         version: link:../../libs/overlay-layout
@@ -618,6 +621,15 @@ importers:
       '@types/leaflet':
         specifier: ^1.9.22
         version: 1.9.23
+
+  libs/core:
+    dependencies:
+      i18next:
+        specifier: 'catalog:'
+        version: 27.2.17(typescript@7.1.2)
+      react-i18next:
+        specifier: 'catalog:'
+        version: 18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
 
   libs/design-system:
     dependencies:
@@ -717,6 +729,9 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
     devDependencies:
+      '@dashboard-activites/core':
+        specifier: workspace:*
+        version: link:../core
       '@storybook/addon-a11y':
         specifier: 'catalog:'
         version: 11.1.0(storybook@11.1.0(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1))

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import preview from '../../.storybook/preview';
-import i18n from '../../../../apps/parapente-frontend/.storybook/i18n';
 import { expect } from 'storybook/test';
 import { MediaPlaybackControls } from './MediaPlaybackControls';
 
@@ -18,9 +17,11 @@ function PlaybackExample() {
           <div className="text-5xl" aria-hidden="true">
             ⛰
           </div>
-          <p className="mt-3 font-medium">{t('flights.viewer.videoSection')}</p>
+          <p className="mt-3 font-medium">
+            {t('storybook.telemetrySync.controlsPreview')}
+          </p>
           <p className="mt-1 text-sm text-white/65">
-            {t('flights.overlayInteractivePreview')}
+            {t('storybook.telemetrySync.interactivePreview')}
           </p>
         </div>
       </div>
@@ -60,20 +61,18 @@ export const Default = meta.story({
   name: 'Lecture et recherche',
   render: () => <PlaybackExample />,
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
-      canvas.getByRole('button', { name: i18n.t('telemetrySync.play') })
-    );
+    await userEvent.click(canvas.getByRole('button', { name: /Lecture|Play/ }));
     await expect(
-      canvas.getByRole('button', { name: i18n.t('telemetrySync.pause') })
+      canvas.getByRole('button', { name: 'Pause' })
     ).toBeInTheDocument();
     await userEvent.click(
       canvas.getByRole('button', {
-        name: i18n.t('telemetrySync.fullscreen'),
+        name: /Plein écran|Fullscreen/,
       })
     );
     await expect(
       canvas.getByRole('button', {
-        name: i18n.t('telemetrySync.exitFullscreen'),
+        name: /Quitter le plein écran|Exit fullscreen/,
       })
     ).toBeInTheDocument();
   },
@@ -81,7 +80,13 @@ export const Default = meta.story({
 
 export const Disabled = meta.story({
   name: 'Désactivés · aucun média',
-  render: () => (
+  render: () => <DisabledPlaybackExample />,
+});
+
+function DisabledPlaybackExample() {
+  const { t } = useTranslation();
+
+  return (
     <div className="w-full max-w-3xl rounded-xl bg-slate-950 p-4 text-white">
       <MediaPlaybackControls
         currentTime={0}
@@ -92,8 +97,8 @@ export const Disabled = meta.story({
         onSeek={() => undefined}
       />
       <p className="mt-3 text-sm text-white/60">
-        {i18n.t('flights.overlayInteractivePreviewUnavailable')}
+        {t('storybook.telemetrySync.unavailablePreview')}
       </p>
     </div>
-  ),
-});
+  );
+}

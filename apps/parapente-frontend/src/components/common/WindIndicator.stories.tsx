@@ -1,9 +1,5 @@
 import preview from '../../../.storybook/preview';
-import {
-  WindIndicator,
-  WindIndicatorCompact,
-  type WindIndicatorProps,
-} from './WindIndicator';
+import { WindIndicator, WindIndicatorCompact } from './WindIndicator';
 
 const meta = preview.meta({
   title: 'Components/WindIndicator',
@@ -257,7 +253,7 @@ export const AllStates = meta.story({
  */
 export const Compact = meta.story({
   name: 'Compact Version',
-  render: (args) => <WindIndicatorCompact {...(args as WindIndicatorProps)} />,
+  render: (args) => <WindIndicatorCompact {...args} />,
   args: {
     windDirection: 'N',
     siteOrientation: 'N',

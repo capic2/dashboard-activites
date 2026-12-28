@@ -57,6 +57,11 @@ This file defines global rules for the entire monorepo.
   - `pnpm test`
   - or targeted commands: `pnpm nx lint <project>`, `pnpm nx test <project>`
 
+## Storybook
+
+- Render the component under test directly from each story's `args` by default so it can be inspected and exercised directly.
+- Avoid `Example`/`Demo` wrapper components and surrounding presentation; add a wrapper only when the component cannot be exercised directly without required context or coordinated state.
+
 ## Protected Calibration Player
 
 - The calibration player is protected functionality. Do not modify it,

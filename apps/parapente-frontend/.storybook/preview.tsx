@@ -1,4 +1,5 @@
 import { definePreview } from '@storybook/react-vite';
+import addonDocs from '@storybook/addon-docs';
 import addonMsw from 'msw-storybook-addon';
 import addonA11y from '@storybook/addon-a11y';
 import { http, HttpResponse } from 'msw';
@@ -247,7 +248,7 @@ function ThemeDecorator({
 }
 
 const preview = definePreview({
-  addons: [addonA11y(), addonMsw(setupMsw)],
+  addons: [addonDocs(), addonA11y(), addonMsw(setupMsw)],
 
   parameters: {
     router: {

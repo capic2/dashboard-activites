@@ -1,4 +1,5 @@
 import { definePreview } from '@storybook/react-vite';
+import addonDocs from '@storybook/addon-docs';
 import addonA11y from '@storybook/addon-a11y';
 import { sb } from 'storybook/test';
 import { useEffect } from 'react';
@@ -50,7 +51,7 @@ function ThemeDecorator({
 }
 
 export default definePreview({
-  addons: [addonA11y()],
+  addons: [addonDocs(), addonA11y()],
   globalTypes: {
     activityTheme: {
       description: 'Palette du design system',

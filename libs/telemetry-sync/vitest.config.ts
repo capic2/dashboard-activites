@@ -15,6 +15,14 @@ export default defineConfig({
     globals: true,
     projects: [
       {
+        test: {
+          name: 'unit',
+          globals: true,
+          environment: 'node',
+          include: [path.join(dirname, 'src/**/*.test.ts')],
+        },
+      },
+      {
         plugins: [
           storybookTest({
             configDir: path.join(dirname, '.storybook'),

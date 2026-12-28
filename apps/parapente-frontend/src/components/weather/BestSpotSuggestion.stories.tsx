@@ -187,181 +187,132 @@ const mockHourlyBestSpots = [
 // Default story - Excellent conditions
 export const ExcellentConditions = meta.story({
   name: 'Excellent Conditions',
-  render: () => (
-    <BestSpotSuggestion bestSpot={mockBestSpotExcellent} onSelectSite={fn()} />
-  ),
+  args: { bestSpot: mockBestSpotExcellent, onSelectSite: fn() },
 });
 
 // Good conditions
 export const GoodConditions = meta.story({
   name: 'Good Conditions',
-  render: () => (
-    <BestSpotSuggestion bestSpot={mockBestSpotGood} onSelectSite={fn()} />
-  ),
+  args: { bestSpot: mockBestSpotGood, onSelectSite: fn() },
 });
 
 // Moderate conditions
 export const ModerateConditions = meta.story({
   name: 'Moderate Conditions',
-  render: () => (
-    <BestSpotSuggestion bestSpot={mockBestSpotModerate} onSelectSite={fn()} />
-  ),
+  args: { bestSpot: mockBestSpotModerate, onSelectSite: fn() },
 });
 
 // Poor conditions
 export const PoorConditions = meta.story({
   name: 'Poor Conditions',
-  render: () => (
-    <BestSpotSuggestion bestSpot={mockBestSpotPoor} onSelectSite={fn()} />
-  ),
+  args: { bestSpot: mockBestSpotPoor, onSelectSite: fn() },
 });
 
 // No wind data
 export const NoWindData = meta.story({
   name: 'No Wind Data',
-  render: () => (
-    <BestSpotSuggestion bestSpot={mockBestSpotNoWind} onSelectSite={fn()} />
-  ),
+  args: { bestSpot: mockBestSpotNoWind, onSelectSite: fn() },
 });
 
 // No rating
 export const NoRating = meta.story({
   name: 'No Rating',
-  render: () => (
-    <BestSpotSuggestion bestSpot={mockBestSpotNoRating} onSelectSite={fn()} />
-  ),
+  args: { bestSpot: mockBestSpotNoRating, onSelectSite: fn() },
 });
 
 export const HourlyTimeline = meta.story({
   name: 'Hourly Timeline',
-  render: () => (
-    <BestSpotSuggestion
-      bestSpot={mockBestSpotExcellent}
-      hourlyBestSpots={mockHourlyBestSpots}
-      onSelectSite={fn()}
-    />
-  ),
+  args: {
+    bestSpot: mockBestSpotExcellent,
+    hourlyBestSpots: mockHourlyBestSpots,
+    onSelectSite: fn(),
+  },
 });
 
 export const HourlyTimelineSidebarWidth = meta.story({
   name: 'Hourly Timeline Sidebar Width',
-  render: () => (
-    <div className="w-[420px] max-w-full">
-      <BestSpotSuggestion
-        bestSpot={mockBestSpotExcellent}
-        hourlyBestSpots={mockHourlyBestSpots}
-        onSelectSite={fn()}
-      />
-    </div>
-  ),
+  args: {
+    bestSpot: mockBestSpotExcellent,
+    hourlyBestSpots: mockHourlyBestSpots,
+    onSelectSite: fn(),
+    className: 'w-[420px] max-w-full',
+  },
 });
 
 // Null data (renders nothing)
 export const NullData = meta.story({
   name: 'Null Data',
-  render: () => <BestSpotSuggestion bestSpot={null} onSelectSite={fn()} />,
+  args: { bestSpot: null, onSelectSite: fn() },
 });
 
 // No site in bestSpot (renders nothing) - using null for the whole bestSpot
 export const NoSite = meta.story({
   name: 'No Site',
-  render: () => <BestSpotSuggestion bestSpot={null} onSelectSite={fn()} />,
+  args: { bestSpot: null, onSelectSite: fn() },
 });
 
 // With custom className
 export const CustomClassName = meta.story({
   name: 'Custom Class Name',
-  render: () => (
-    <BestSpotSuggestion
-      bestSpot={mockBestSpotExcellent}
-      onSelectSite={fn()}
-      className="max-w-2xl"
-    />
-  ),
+  args: {
+    bestSpot: mockBestSpotExcellent,
+    onSelectSite: fn(),
+    className: 'max-w-2xl',
+  },
 });
 
 // Compact variant - Excellent
 export const CompactExcellent = meta.story({
   name: 'Compact Excellent',
-  render: () => (
-    <BestSpotSuggestionCompact
-      bestSpot={mockBestSpotExcellent}
-      onSelectSite={fn()}
-    />
-  ),
+  render: (args) => <BestSpotSuggestionCompact {...args} />,
+  args: { bestSpot: mockBestSpotExcellent, onSelectSite: fn() },
 });
 
 // Compact variant - No wind
 export const CompactNoWind = meta.story({
   name: 'Compact No Wind',
-  render: () => (
-    <BestSpotSuggestionCompact
-      bestSpot={mockBestSpotNoWind}
-      onSelectSite={fn()}
-    />
-  ),
+  render: (args) => <BestSpotSuggestionCompact {...args} />,
+  args: { bestSpot: mockBestSpotNoWind, onSelectSite: fn() },
 });
 
 // Compact variant - Null data
 export const CompactNullData = meta.story({
   name: 'Compact Null Data',
-  render: () => (
-    <BestSpotSuggestionCompact bestSpot={null} onSelectSite={fn()} />
-  ),
+  render: (args) => <BestSpotSuggestionCompact {...args} />,
+  args: { bestSpot: null, onSelectSite: fn() },
 });
 
 // Interaction Tests
 
 export const DisplaysBestSpotData = meta.story({
   name: 'Displays Best Spot Data',
-  render: () => (
-    <BestSpotSuggestion bestSpot={mockBestSpotExcellent} onSelectSite={fn()} />
-  ),
+  args: { bestSpot: mockBestSpotExcellent, onSelectSite: fn() },
 });
 
 export const ShowsRatingStars = meta.story({
   name: 'Shows Rating Stars',
-  render: () => (
-    <BestSpotSuggestion bestSpot={mockBestSpotExcellent} onSelectSite={fn()} />
-  ),
+  args: { bestSpot: mockBestSpotExcellent, onSelectSite: fn() },
 });
 
 export const HidesWindWhenNotAvailable = meta.story({
   name: 'Hides Wind When Not Available',
-  render: () => (
-    <BestSpotSuggestion bestSpot={mockBestSpotNoWind} onSelectSite={fn()} />
-  ),
+  args: { bestSpot: mockBestSpotNoWind, onSelectSite: fn() },
 });
 
 export const CallsOnSelectSiteCallback = meta.story({
   name: 'Calls On Select Site Callback',
-  render: () => {
-    const onSelectSite = fn();
-    return (
-      <BestSpotSuggestion
-        bestSpot={mockBestSpotExcellent}
-        onSelectSite={onSelectSite}
-      />
-    );
-  },
+  args: { bestSpot: mockBestSpotExcellent, onSelectSite: fn() },
 });
 
 export const RendersNothingWhenNull = meta.story({
   name: 'Renders Nothing When Null',
-  render: () => <BestSpotSuggestion bestSpot={null} onSelectSite={fn()} />,
+  args: { bestSpot: null, onSelectSite: fn() },
 });
 
 export const CompactCallsOnSelectSite = meta.story({
   name: 'Compact Calls On Select Site',
-  render: () => {
-    const onSelectSite = fn();
-    return (
-      <BestSpotSuggestionCompact
-        bestSpot={mockBestSpotExcellent}
-        onSelectSite={onSelectSite}
-      />
-    );
-  },
+  render: (args) => <BestSpotSuggestionCompact {...args} />,
+  args: { bestSpot: mockBestSpotExcellent, onSelectSite: fn() },
 });
 
 // ==========================================

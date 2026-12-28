@@ -183,16 +183,8 @@ export const Loading = meta.story({
       },
     },
   },
-  render: () => {
-    return (
-      <div className="mb-4">
-        <div className="flex gap-2 flex-wrap bg-white rounded-xl p-3 shadow-md">
-          <div className="flex-1 min-w-[120px] p-3 border-2 border-gray-300 rounded-lg bg-white cursor-not-allowed text-gray-400">
-            Chargement...
-          </div>
-        </div>
-      </div>
-    );
+  beforeEach: (context) => {
+    context.msw.use(http.get('/api/spots', () => new Promise(() => {})));
   },
 });
 
@@ -210,15 +202,9 @@ export const Error = meta.story({
       },
     },
   },
-  render: () => {
-    return (
-      <div className="mb-4">
-        <div className="flex gap-2 flex-wrap bg-white rounded-xl p-3 shadow-md">
-          <div className="flex-1 min-w-[120px] p-3 border-2 border-gray-300 rounded-lg bg-white cursor-not-allowed text-gray-400">
-            Erreur de chargement
-          </div>
-        </div>
-      </div>
+  beforeEach: (context) => {
+    context.msw.use(
+      http.get('/api/spots', () => new HttpResponse(null, { status: 500 }))
     );
   },
 });

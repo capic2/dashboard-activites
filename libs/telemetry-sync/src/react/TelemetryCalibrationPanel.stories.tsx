@@ -111,14 +111,12 @@ export const Unavailable = meta.story({
 });
 Unavailable.test(
   'Désactiver les contrôles sans télémétrie',
-  async ({ userEvent, canvas, args }) => {
-    const adjustButton = canvas.getByRole('button', {
-      name: i18n.t('telemetrySync.adjustOffset', { delta: -1 }),
-    });
+  async ({ canvas }) => {
+    const adjustButtons = canvas.getAllByRole('button');
 
-    await expect(adjustButton).toBeDisabled();
-    await userEvent.click(adjustButton);
-
-    await expect(args.onOffsetChange).not.toHaveBeenCalled();
+    await expect(adjustButtons).toHaveLength(4);
+    for (const adjustButton of adjustButtons) {
+      await expect(adjustButton).toBeDisabled();
+    }
   }
 );

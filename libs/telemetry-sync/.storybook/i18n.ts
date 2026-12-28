@@ -1,7 +1,7 @@
 import { createI18nInstance } from '@dashboard-activites/core';
 import { telemetrySyncTranslations } from '../src/locales';
-import storybookFr from './locales/fr.json';
-import storybookEn from './locales/en.json';
+import storybookFr from './locales/fr/translation.json';
+import storybookEn from './locales/en/translation.json';
 
 const i18n = createI18nInstance({
   fr: { translation: telemetrySyncTranslations.fr },

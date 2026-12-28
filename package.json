@@ -8,7 +8,7 @@
     "dev": "nx run-many -t serve -p parapente,karting,backend --parallel=3",
     "build": "nx run-many -t build --all",
     "build:prod": "nx run-many -t build --all --configuration=production",
-    "test": "nx run-many -t test --all",
+    "test": "nx run-many -t test --all --exclude=e2e --parallel=1 --outputStyle=stream",
     "test:affected": "nx affected -t test",
     "test:e2e": "nx e2e e2e",
     "test:e2e:ui": "nx e2e:ui e2e",

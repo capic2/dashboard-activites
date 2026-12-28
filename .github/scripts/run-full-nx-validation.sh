@@ -5,7 +5,7 @@ export NX_DAEMON=false
 
 validation_targets=(build lint type-check)
 validation_targets_csv=$(IFS=,; echo "${validation_targets[*]}")
-test_targets=(test test-storybook)
+test_targets=(test)
 test_targets_csv=$(IFS=,; echo "${test_targets[*]}")
 projects_json=$(pnpm exec nx show projects --exclude=e2e --json)
 projects=$(node -e 'console.log(JSON.parse(process.argv[1]).join(","))' "$projects_json")

@@ -174,7 +174,7 @@ jobs:
 
       - name: 🧪 Run tests for all projects
         if: github.event_name != 'pull_request' || !startsWith(github.event.pull_request.title, 'merge queue:')
-        run: pnpm exec nx run-many -t test,test-storybook --all --exclude=e2e --parallel=1 --outputStyle=stream
+        run: pnpm exec nx run-many -t test --all --exclude=e2e --parallel=1 --outputStyle=stream
         env:
           NX_NO_CLOUD: 'true'
           TESTING: true

@@ -120,17 +120,9 @@ jobs:
 
       - name: 🔨 Run full validation for Mergify queue
         if: github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, 'merge queue:') && steps.application-changes.outputs.application_changes == 'true'
-        run: |
-          echo "::group::Full Nx validation for Mergify queue"
-          trap 'echo "::endgroup::"' EXIT
-          # Start Nx Cloud before the validation script's first Nx command.
-          pnpm dlx nx-cloud start-ci-run \
-            --distribute-on="3 linux-medium-python" \
-            --stop-agents-after="build,lint,type-check,test" \
-            --with-env-vars="TESTING,BACKEND_DATABASE_URL,BACKEND_WEATHERAPI_KEY,BACKEND_METEOBLUE_API_KEY,BACKEND_JWT_SECRET,VITE_CESIUM_ION_TOKEN"
-          bash .github/scripts/run-full-nx-validation.sh
+        run: bash .github/scripts/run-full-nx-validation.sh
         env:
-          NX_NO_CLOUD: 'false'
+          NX_NO_CLOUD: 'true'
           TESTING: true
           BACKEND_DATABASE_URL: sqlite:///./test.db
           BACKEND_WEATHERAPI_KEY: test_key
@@ -157,7 +149,7 @@ jobs:
         run: |
           pnpm dlx nx-cloud start-ci-run \
             --distribute-on="3 linux-medium-python" \
-            --stop-agents-after="build,lint,type-check,test" \
+            --stop-agents-after="build,lint,type-check" \
             --with-env-vars="TESTING,BACKEND_DATABASE_URL,BACKEND_WEATHERAPI_KEY,BACKEND_METEOBLUE_API_KEY,BACKEND_JWT_SECRET,VITE_CESIUM_ION_TOKEN"
           echo "NX_NO_CLOUD=false" >> "$GITHUB_ENV"
         env:
@@ -171,8 +163,20 @@ jobs:
 
       - name: 🔨 Run affected validation for pull requests and pushes
         if: (github.event_name != 'pull_request' || !startsWith(github.event.pull_request.title, 'merge queue:')) && steps.application-changes.outputs.application_changes == 'true' && steps.affected-projects.outputs.count != '0'
-        run: pnpm exec nx affected -t build,lint,type-check,test --parallel=5 --exclude=e2e
+        run: pnpm exec nx affected -t build,lint,type-check --parallel=5 --exclude=e2e
         env:
+          TESTING: true
+          BACKEND_DATABASE_URL: sqlite:///./test.db
+          BACKEND_WEATHERAPI_KEY: test_key
+          BACKEND_METEOBLUE_API_KEY: test_key
+          BACKEND_JWT_SECRET: ci-test-secret-not-for-production
+          VITE_CESIUM_ION_TOKEN: ${{ secrets.VITE_CESIUM_ION_TOKEN }}
+
+      - name: 🧪 Run tests for all projects
+        if: github.event_name != 'pull_request' || !startsWith(github.event.pull_request.title, 'merge queue:')
+        run: pnpm exec nx run-many -t test,test-storybook --all --exclude=e2e --parallel=1 --outputStyle=stream
+        env:
+          NX_NO_CLOUD: 'true'
           TESTING: true
           BACKEND_DATABASE_URL: sqlite:///./test.db
           BACKEND_WEATHERAPI_KEY: test_key

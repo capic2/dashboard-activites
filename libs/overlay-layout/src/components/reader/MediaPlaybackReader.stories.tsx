@@ -57,12 +57,12 @@ LocalVideo.test(
 
 export const WithTelemetryOverlay = meta.story({
   name: i18n.t('flights.overlayInteractivePreview'),
-  render: (args) => (
-    <MediaPlaybackReader {...args}>
+  args: {
+    children: (
       <div className="absolute right-[8%] top-[8%] rounded-lg bg-slate-950/75 px-4 py-3 font-mono text-white">
         <p>Altitude · 1 842 m</p>
         <p>Vitesse · 38 km/h</p>
       </div>
-    </MediaPlaybackReader>
-  ),
+    ),
+  },
 });

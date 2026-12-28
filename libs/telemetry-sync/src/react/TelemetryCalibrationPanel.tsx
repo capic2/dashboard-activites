@@ -55,7 +55,7 @@ export interface TelemetryCalibrationPanelProps {
     sectionLabel: string;
   }>;
   className?: string;
-  variant?: 'default' | 'dark';
+  variant: 'light' | 'dark';
 }
 
 /** Shared telemetry readouts and video-to-telemetry calibration controls. */
@@ -72,7 +72,7 @@ export function TelemetryCalibrationPanel({
   onTargetChange,
   labels,
   className,
-  variant = 'default',
+  variant,
 }: TelemetryCalibrationPanelProps) {
   const { t } = useTranslation();
   const [target, setTarget] = useState<'start' | 'end'>('start');

@@ -860,6 +860,7 @@ export function GoproOverlaySyncPreview({
           </time>
         </div>
         <TelemetryCalibrationPanel
+          variant="light"
           metrics={[]}
           sourceTime={sourceVideoTime}
           getSourceTime={() => {

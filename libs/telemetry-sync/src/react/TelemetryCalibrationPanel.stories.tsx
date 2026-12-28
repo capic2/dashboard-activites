@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next';
 import preview from '../../.storybook/preview';
 import { expect } from 'storybook/test';
 import { TelemetryCalibrationPanel } from './TelemetryCalibrationPanel';
+import i18n from "../../.storybook/i18n";
 
 function CalibrationExample({
-  variant = 'default',
+  variant,
 }: {
-  variant?: 'default' | 'dark';
+  variant: 'light' | 'dark';
 }) {
   const { t } = useTranslation();
   const [offset, setOffset] = useState(-2.4);
@@ -70,6 +71,7 @@ function EmptyCalibrationExample() {
         {t('storybook.telemetrySync.unavailableHeading')}
       </h2>
       <TelemetryCalibrationPanel
+          variant="light"
         metrics={[]}
         sourceTime={0}
         telemetryDuration={0}
@@ -103,16 +105,42 @@ const meta = preview.meta({
 });
 
 export const Default = meta.story({
-  name: 'Calage standard',
-  render: () => <CalibrationExample />,
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: '+0.1 s' }));
-    await expect(canvas.getByText(/-2\.3 s/)).toBeInTheDocument();
-  },
+  name: 'Calage',
+  render: () => <CalibrationExample variant="light" />,
 });
+Default.test('Calage avec les boutons', async({userEvent, canvas})=> {
+    await userEvent.click(canvas.getByRole('button', { name: i18n.t('telemetrySync.adjustOffset', {delta:-1 })}))
+    await expect(canvas.getByText(i18n.t('storybook.telemetrySync.manualOffset', {offset: `${-3.4} s`}))).toBeInTheDocument()
+    await expect(canvas.getByLabelText(i18n.t('telemetrySync.effectiveOffset'))).toHaveValue('9.2 s')
 
-export const Karting = meta.story({
-  name: 'Thème karting',
+    await userEvent.click(canvas.getByRole('button', { name: i18n.t('telemetrySync.adjustOffset', {delta:-0.1 })}));
+  await expect(canvas.getByText(i18n.t('storybook.telemetrySync.manualOffset', {offset: `${-3.5} s`}))).toBeInTheDocument()
+    await expect(canvas.getByLabelText(i18n.t('telemetrySync.effectiveOffset'))).toHaveValue('9.1 s')
+
+    await userEvent.click(canvas.getByRole('button', { name: i18n.t('telemetrySync.adjustOffset', {delta:0.1 })}));
+    await expect(canvas.getByText(i18n.t('storybook.telemetrySync.manualOffset', {offset: `${-3.4} s`}))).toBeInTheDocument()
+    await expect(canvas.getByLabelText(i18n.t('telemetrySync.effectiveOffset'))).toHaveValue('9.2 s')
+
+    await userEvent.click(canvas.getByRole('button', { name: i18n.t('telemetrySync.adjustOffset', {delta:1 })}));
+    await expect(canvas.getByText(i18n.t('storybook.telemetrySync.manualOffset', {offset: `${-2.4} s`}))).toBeInTheDocument()
+    await expect(canvas.getByLabelText(i18n.t('telemetrySync.effectiveOffset'))).toHaveValue('10.2 s')
+})
+
+Default.test('Aligner', async ({userEvent, canvas})=> {
+    await expect(canvas.getByRole('button', {name: i18n.t('telemetrySync.alignStart')})).toBeInTheDocument()
+
+    await userEvent.click(canvas.getByRole('button', {name: i18n.t('telemetrySync.end')}))
+
+    await expect(canvas.getByRole('button', {name: i18n.t('telemetrySync.alignEnd')})).toBeInTheDocument()
+})
+
+export const Light = meta.story({
+    name: 'Thème light',
+    render: () => <CalibrationExample variant="light"/>
+})
+
+export const Dark = meta.story({
+  name: 'Thème dark',
   render: () => <CalibrationExample variant="dark" />,
 });
 

@@ -1,6 +1,9 @@
 import preview from '../../.storybook/preview';
 import { expect, fn } from 'storybook/test';
-import { TelemetryCalibrationPanel } from './TelemetryCalibrationPanel';
+import {
+  TelemetryCalibrationPanel,
+  type TelemetryCalibrationPanelProps,
+} from './TelemetryCalibrationPanel';
 import i18n from '../../.storybook/i18n';
 
 const metrics = [
@@ -29,18 +32,20 @@ const meta = preview.meta({
   },
 });
 
+const defaultArgs: TelemetryCalibrationPanelProps = {
+  variant: 'light',
+  metrics,
+  sourceTime: 2538,
+  telemetryDuration: 3912,
+  automaticOffset: 12.6,
+  offset: -2.4,
+  onOffsetChange: fn(),
+  onAlign: fn(),
+};
+
 export const Default = meta.story({
   name: 'Calage',
-  args: {
-    variant: 'light',
-    metrics,
-    sourceTime: 2538,
-    telemetryDuration: 3912,
-    automaticOffset: 12.6,
-    offset: -2.4,
-    onOffsetChange: fn(),
-    onAlign: fn(),
-  },
+  args: defaultArgs,
 });
 Default.test('Ajuster le décalage', async ({ userEvent, canvas, args }) => {
   await userEvent.click(
@@ -70,7 +75,7 @@ Default.test('Aligner la télémétrie', async ({ userEvent, canvas, args }) => 
 export const Light = meta.story({
   name: 'Thème light',
   args: {
-    ...Default.args,
+    ...defaultArgs,
     variant: 'light',
     onOffsetChange: fn(),
     onAlign: fn(),
@@ -80,7 +85,7 @@ export const Light = meta.story({
 export const Dark = meta.story({
   name: 'Thème dark',
   args: {
-    ...Default.args,
+    ...defaultArgs,
     variant: 'dark',
     onOffsetChange: fn(),
     onAlign: fn(),

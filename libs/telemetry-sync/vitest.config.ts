@@ -19,7 +19,7 @@ export default defineConfig({
           name: 'unit',
           globals: true,
           environment: 'node',
-          include: [path.join(dirname, 'src/**/*.test.ts')],
+          include: [path.join(dirname, 'src/**/*.test.ts').replaceAll(path.sep, '/')],
         },
       },
       {

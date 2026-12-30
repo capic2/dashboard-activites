@@ -15,7 +15,7 @@
     "@dashboard-activites/overlay-layout": "workspace:*",
     "@dashboard-activites/telemetry-sync": "workspace:*",
     "@vitejs/plugin-react": "6.4.0",
-    "lucide-react": "1.96.0",
+    "lucide-react": "1.97.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "~7.1.0",

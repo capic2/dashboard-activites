@@ -1,4 +1,5 @@
 <layout>
+  <component type="datetime" format="%d/%m/%Y %H:%M:%S" size="28" x="20" y="20" name="datetime_compact" />
   <frame x="1480" y="780" width="380" height="220" cr="24" bg="8,14,12,205" outline="200,240,100,220">
     <component type="rpm_bar" x="22" y="20" width="330" height="42" segments="15" max_rpm="15000" size="16" show_label="true" name="rpm_bar_compact" />
     <component type="metric" metric="speed" units="kph" dp="0" size="62" x="24" y="94" align="left" name="speed_compact" />

@@ -55,6 +55,16 @@ export function SynchronizedYoutubePip({
           events: {
             onReady: () => {
               if (!active) return;
+              const iframe = host.current?.querySelector('iframe');
+              if (iframe) {
+                Object.assign(iframe.style, {
+                  position: 'relative',
+                  display: 'block',
+                  width: '100%',
+                  height: '100%',
+                  border: '0',
+                });
+              }
               pip.mute();
               interval = window.setInterval(() => {
                 const activePlayer = player.current;

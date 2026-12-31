@@ -1,0 +1,113 @@
+{
+  "title": "Choisir la nouvelle direction visuelle",
+  "question": "Quelle direction doit guider la refonte de toute l’application ?",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Atlas de trajectoires",
+      "kicker": "THE ROLL",
+      "lineage": "Atlas cartographiques modernistes et édition scientifique européenne",
+      "thesis": "Un outil de sessions net et spacieux, avec les états du run reliés par une ligne d’encre continue.",
+      "palette": ["#F3EEE3", "#202C3A", "#C9563D", "#D6A83B"],
+      "materials": ["papier ivoire mat", "encre bleu nuit", "repères terracotta"],
+      "viewport": "Rail de navigation bleu nuit à gauche; titre Sessions et action Importer en tête; bibliothèque des runs à côté du détail sélectionné, où un parcours fin relie les états réels des fichiers, de la préparation vidéo et de la publication.",
+      "risk": "Le vocabulaire cartographique peut devenir une décoration si la ligne ne révèle pas un état réel.",
+      "raised": [
+        {"from": "Labanotation", "raise": "Les zones de données gardent une lecture stricte, avec une seule hiérarchie forte et des métriques comparables alignées."},
+        {"from": "Identité de catalogue", "raise": "La palette complète sert aux états et à la sélection; le terracotta marque le run actif au lieu de rester décoratif."}
+      ],
+      "comp": ".impeccable/mocks/decision/assigned.png"
+    },
+    {
+      "id": "challenger-wayfinding",
+      "label": "Repères de terminal",
+      "verdict": "competitive",
+      "lineage": "Signalétique d’aéroport à grands panneaux jaunes",
+      "thesis": "Chaque étape de session montre clairement où aller et quelle action faire ensuite.",
+      "palette": ["#F0C928", "#17191B", "#FFFFFF"],
+      "materials": ["panneaux jaune franc", "pictogrammes contrastés"],
+      "viewport": "Navigation standard, session active et import clairement différenciés par des repères jaune et noir.",
+      "case": "Fusion utile : forte clarté d’action; moins spécifique à l’expérience personnelle des runs.",
+      "risk": "Le jaune saturé peut dominer les données et évoquer un panneau de transport plutôt que l’app.",
+      "hero": "https://impeccable.style/worlds/cards/wayfinding-cartography-signage-terminal-yellow-wayfinding-hero.webp",
+      "comp": ".impeccable/mocks/decision/challenger-wayfinding.png"
+    },
+    {
+      "id": "challenger-consumer",
+      "label": "Application chaleureuse",
+      "verdict": "competitive",
+      "lineage": "Interfaces grand public à fond teinté et actions clairement colorées",
+      "thesis": "Des libellés simples, des cibles confortables et une couleur réservée aux actions.",
+      "palette": ["#F4F0E7", "#FFFFFF", "#255DB2"],
+      "materials": ["surfaces douces", "couleur d’action franche"],
+      "viewport": "Une interface de sessions standard, avec import, recherche et sélection dans des zones distinctes.",
+      "case": "Bonne clarté d’usage; identité moins spécifique au karting et à ses runs.",
+      "risk": "Peut sembler générique si la ligne de parcours n’exprime pas la préparation d’un run.",
+      "hero": "https://impeccable.style/worlds/cards/digital-design-canon-warm-consumer-app-surface-hero.webp",
+      "comp": ".impeccable/mocks/decision/challenger-consumer.png"
+    },
+    {
+      "id": "challenger-splitflap",
+      "label": "Tableau de départs",
+      "verdict": "competitive",
+      "lineage": "Tableaux ferroviaires à volets mécaniques",
+      "thesis": "Les changements de traitement et d’envoi se remarquent sans brouiller la session.",
+      "palette": ["#202326", "#F4F0E7", "#D59B38", "#B94D43"],
+      "materials": ["encre sombre", "ambre de statut", "grille fixe"],
+      "viewport": "Les runs et leurs états de rendu ou d’envoi apparaissent dans une grille de lecture stable.",
+      "case": "Les états asynchrones sont très lisibles; le style paraît moins chaleureux pour une bibliothèque personnelle.",
+      "risk": "Le clignotement et les cellules fixes peuvent imiter un terminal plutôt qu’une app web.",
+      "hero": "https://impeccable.style/worlds/cards/signals-instruments-split-flap-concourse-hero.webp",
+      "comp": ".impeccable/mocks/decision/challenger-splitflap.png"
+    },
+    {
+      "id": "challenger-labanotation",
+      "label": "Notation des mouvements",
+      "verdict": "declined",
+      "lineage": "Partitions de mouvement Laban",
+      "palette": ["#F7F6F2", "#1C1C1C", "#D9D9D4"],
+      "materials": ["symboles géométriques", "papier de score"],
+      "case": "Fusion faible : la notation ne correspond ni aux habitudes du pilote ni à la tâche de préparation vidéo.",
+      "kept": "Une grille stricte et un seul niveau focal rendent les valeurs comparables.",
+      "risk": "Le code de symboles serait difficile à apprendre.",
+      "hero": "https://impeccable.style/worlds/cards/notation-diagram-systems-labanotation-hero.webp"
+    },
+    {
+      "id": "challenger-saville",
+      "label": "Catalogue codé",
+      "verdict": "declined",
+      "lineage": "Pochettes de catalogue Factory Records",
+      "palette": ["#111111", "#FFFFFF", "#D94A42", "#D5A631"],
+      "materials": ["tracé fin", "codes de couleur"],
+      "case": "Fusion faible : le codage anonyme nuit à la compréhension des sessions et des états.",
+      "kept": "La couleur doit porter un état ou une sélection réelle.",
+      "risk": "Le code couleur remplace le langage et rend les statuts opaques.",
+      "hero": "https://impeccable.style/worlds/cards/brand-identity-canon-saville-catalog-sleeve-hero.webp"
+    },
+    {
+      "id": "challenger-streaming",
+      "label": "Mur de programmes",
+      "verdict": "declined",
+      "lineage": "Catalogues vidéo en rangées horizontales",
+      "palette": ["#17191B", "#FFFFFF", "#D94A42"],
+      "materials": ["vignettes vidéo", "rangées de sélection"],
+      "case": "Fusion faible : le mur vidéo éclipse l’import de fichiers et les informations télémétriques.",
+      "kept": "La session active doit être clairement distinguée de ses voisines.",
+      "risk": "La navigation par affiches n’aide pas à préparer un run.",
+      "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-streaming-title-card-wall-hero.webp"
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "buildPath": {"value": "comp", "toggle": true},
+  "canon": true,
+  "canonCard": {
+    "label": "La référence de la catégorie",
+    "thesis": "Un tableau de bord SaaS familier, exécuté avec une grille et une hiérarchie impeccables.",
+    "palette": ["#FFFFFF", "#111827", "#2563EB"],
+    "materials": ["grille claire", "surfaces produit"],
+    "viewport": "Navigation latérale, import et détail de run dans les conventions attendues.",
+    "risk": "Clair et familier, mais peu distinctif.",
+    "comp": ".impeccable/mocks/decision/canon.png"
+  },
+  "steer": true
+}

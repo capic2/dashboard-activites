@@ -16,7 +16,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   VIDEO_EXPORT_IN_PROGRESS_STATUSES,
   type Flight,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import { useVideoExportStatus } from '../../../hooks/flights/useVideoExportStatus';
 import { useFlight } from '../../../hooks/flights/useFlight';
 import { useToast } from '../../../hooks/useToast';

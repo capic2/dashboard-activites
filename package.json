@@ -95,10 +95,6 @@
       "oxlint -c .oxlintrc.json",
       "oxfmt -c .oxfmtrc.json"
     ],
-    "libs/shared-types/src/**/*.{ts,tsx}": [
-      "oxlint -c .oxlintrc.json",
-      "oxfmt -c .oxfmtrc.json"
-    ],
     "apps/backend/**/*.py": [
       ".venv/bin/ruff check --output-format=github",
       ".venv/bin/black"

@@ -49,7 +49,7 @@ import {
 } from '../hooks/weather/useFlightDecision';
 import { useAzbaAirspace } from '../hooks/weather/useAzbaAirspace';
 import { useEmagramHours } from '../hooks/weather/useEmagramAnalysis';
-import type { FlightObjective, Site } from '@dashboard-parapente/shared-types';
+import type { FlightObjective, Site } from '@parapente/api-contracts';
 import { useAppSettings } from '../hooks/settings/useAppSettings';
 import WeatherPageMobileLayout from './WeatherPage.mobile';
 import { getSiteDisplayName } from '../lib/siteDisplay';

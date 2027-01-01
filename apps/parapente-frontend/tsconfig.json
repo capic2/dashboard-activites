@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "paths": {
+      "@parapente/api-contracts": ["./src/types/api.ts"],
       "@dashboard-parapente/core/*": [
         "../../libs/design-system/src/components/core/*"
       ],

@@ -62,8 +62,8 @@ import {
   Settings2,
 } from 'lucide-react';
 
-import type { GPXData } from '@dashboard-parapente/shared-types';
-import type { Flight } from '@dashboard-parapente/shared-types';
+import type { GPXData } from '@parapente/api-contracts';
+import type { Flight } from '@parapente/api-contracts';
 import {
   computeCursorTelemetryLabel,
   type ViewerUnits,

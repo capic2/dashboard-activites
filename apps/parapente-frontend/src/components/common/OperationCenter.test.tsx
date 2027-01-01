@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BackgroundOperation } from '@dashboard-parapente/shared-types';
+import type { BackgroundOperation } from '@parapente/api-contracts';
 import { OperationCenter } from './OperationCenter';
 
 const operationMocks = vi.hoisted(() => ({

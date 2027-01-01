@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import type { Flight } from '@dashboard-parapente/shared-types';
+import type { Flight } from '@parapente/api-contracts';
 import { api } from '../../lib/api';
 import { useToastStore } from '../../hooks/useToast';
 

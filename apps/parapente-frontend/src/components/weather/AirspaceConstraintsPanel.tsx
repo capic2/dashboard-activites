@@ -1,6 +1,6 @@
 import { AlertTriangle, ExternalLink, Radar, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { AzbaAirspaceResponse } from '@dashboard-parapente/shared-types';
+import type { AzbaAirspaceResponse } from '@parapente/api-contracts';
 import {
   weatherCardClassName,
   weatherSectionTitleClassName,

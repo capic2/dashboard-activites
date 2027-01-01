@@ -9,7 +9,7 @@ import {
 import type {
   FlightDecisionResponse,
   FlightObjective,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import {
   FLIGHT_OBJECTIVES,

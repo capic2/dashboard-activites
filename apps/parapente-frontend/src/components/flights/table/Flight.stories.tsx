@@ -1,6 +1,6 @@
 import preview from '../../../../.storybook/preview';
 import { Flight } from './Flight';
-import type { FlightSummary } from '@dashboard-parapente/shared-types';
+import type { FlightSummary } from '@parapente/api-contracts';
 import { fn } from 'storybook/test';
 
 const mockFlight: FlightSummary = {

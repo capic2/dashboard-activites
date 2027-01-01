@@ -9,11 +9,11 @@ import {
   TabPanel,
   Tabs,
 } from '@dashboard-parapente/core/Tabs/Tabs';
-import { VIDEO_EXPORT_IN_PROGRESS_STATUSES } from '@dashboard-parapente/shared-types';
-import type { BackgroundOperation } from '@dashboard-parapente/shared-types';
-import type { FlightVideoMarker } from '@dashboard-parapente/shared-types';
-import type { GoproOverlayJob } from '@dashboard-parapente/shared-types';
-import type { YoutubeVideoAssociation } from '@dashboard-parapente/shared-types';
+import { VIDEO_EXPORT_IN_PROGRESS_STATUSES } from '@parapente/api-contracts';
+import type { BackgroundOperation } from '@parapente/api-contracts';
+import type { FlightVideoMarker } from '@parapente/api-contracts';
+import type { GoproOverlayJob } from '@parapente/api-contracts';
+import type { YoutubeVideoAssociation } from '@parapente/api-contracts';
 import { ChevronDown, Edit3, FileUp, Images, Play, Wand2 } from 'lucide-react';
 import { tv } from 'tailwind-variants';
 import {

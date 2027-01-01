@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { Flight, formatFlightDate } from './Flight';
 import { useFlightsTable } from './useFlightsTable';
-import type { FlightSummary } from '@dashboard-parapente/shared-types';
+import type { FlightSummary } from '@parapente/api-contracts';
 
 interface FlightsTableProps {
   flights: FlightSummary[];

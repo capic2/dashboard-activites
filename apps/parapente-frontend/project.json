@@ -7,9 +7,6 @@
     "type:app",
     "scope:frontend"
   ],
-  "implicitDependencies": [
-    "shared-types"
-  ],
   "targets": {
     "build": {
       "outputs": [

@@ -3,7 +3,7 @@ import {
   FlightDecisionResponseSchema,
   type FlightDecisionResponse,
   type FlightObjective,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import { api } from '../../lib/api';
 import { getStaleTime } from '../../lib/cacheConfig';
 

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type React from 'react';
 import { expect, test, vi } from 'vitest';
-import type { FlightSummary } from '@dashboard-parapente/shared-types';
+import type { FlightSummary } from '@parapente/api-contracts';
 
 vi.mock('@dashboard-parapente/core/Button/Button', () => ({
   Button: ({

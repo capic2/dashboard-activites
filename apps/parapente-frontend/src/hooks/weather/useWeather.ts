@@ -9,12 +9,12 @@ import type {
 import {
   BackendWeatherResponseSchema,
   DailySummarySchema,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import type {
   BackendWeatherResponse,
   ConsensusHour,
   Slot,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 
 export const transformWeatherResponse = (
   data: BackendWeatherResponse

@@ -5,7 +5,7 @@ import {
   type Flight,
   FlightSchema,
   VIDEO_EXPORT_IN_PROGRESS_STATUSES,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import { isGoproOverlayInProgress } from '../../lib/flightMediaState';
 
 const isExportInProgress = (status?: string | null) =>

@@ -1,113 +1,151 @@
-export interface KartingSession {
-  id: string;
-  title: string;
-  folder: string;
-  run_at: string | null;
-  track: string | null;
-  video_path: string | null;
-  youtube_source_url: string | null;
-  main_video_source: 'auto' | 'session' | 'youtube' | null;
-  layout_id: string;
-  overlay_layout: OverlayWidget[];
-  gpx_offset_seconds: number;
-  duration_seconds: number | null;
-  osv_paths: string[];
-  csv_path: string | null;
-  gpx_path: string | null;
-  video_url: string | null;
-  output_url: string | null;
-  render_status: 'ready' | 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled';
-  render_progress: number;
-  render_message: string | null;
-  youtube_status: 'not_uploaded' | 'queued' | 'uploading' | 'uploaded' | 'failed' | 'cancelled';
-  youtube_video_id: string | null;
-  youtube_title: string | null;
-  youtube_error: string | null;
-  youtube_progress: number;
-  created_at: string | null;
-  ready_to_render: boolean;
-}
+import { z } from 'zod';
 
-interface OverlayLayoutItemBase {
-  id: string;
-  x: number;
-  y: number;
-  size: number;
-  width?: number;
-  height?: number;
-  color: string;
-  visible: boolean;
-  show_label?: boolean;
-  show_unit?: boolean;
-  background?: boolean;
-  text_align?: 'left' | 'center' | 'right';
-  name?: string;
-  group_name?: string;
-  parent_group_name?: string;
-}
+const overlayLayoutItemBaseSchema = z.object({
+  id: z.string(),
+  x: z.number(),
+  y: z.number(),
+  size: z.number(),
+  width: z.number().optional(),
+  height: z.number().optional(),
+  color: z.string(),
+  visible: z.boolean(),
+  show_label: z.boolean().optional(),
+  show_unit: z.boolean().optional(),
+  background: z.boolean().optional(),
+  text_align: z.enum(['left', 'center', 'right']).optional(),
+  name: z.string().optional(),
+  group_name: z.string().optional(),
+  parent_group_name: z.string().optional(),
+});
 
-export interface OverlayMetricWidget extends OverlayLayoutItemBase {
-  type?: 'widget';
-  metric: string;
-  variant?: 'value' | 'gauge' | 'speedometer' | 'arc' | 'radial' | 'digital' | 'compass' | 'bar' | 'chart' | 'asi';
-  value_prefix?: string;
-  value_align?: 'left' | 'center' | 'right';
-  click_action?: 'none' | 'cycle_metric' | null;
-  long_press_action?: 'none' | 'cycle_metric' | null;
-}
+const overlayMetricWidgetSchema = overlayLayoutItemBaseSchema.extend({
+  type: z.literal('widget').optional(),
+  metric: z.string(),
+  variant: z.enum(['value', 'gauge', 'speedometer', 'arc', 'radial', 'digital', 'compass', 'bar', 'chart', 'asi']).optional(),
+  value_prefix: z.string().optional(),
+  value_align: z.enum(['left', 'center', 'right']).optional(),
+  click_action: z.enum(['none', 'cycle_metric']).nullable().optional(),
+  long_press_action: z.enum(['none', 'cycle_metric']).nullable().optional(),
+});
 
-export interface OverlayTextItem extends OverlayLayoutItemBase {
-  type: 'text';
-  content: string;
-}
+const overlayTextItemSchema = overlayLayoutItemBaseSchema.extend({ type: z.literal('text'), content: z.string() });
+const overlayIconItemSchema = overlayLayoutItemBaseSchema.extend({ type: z.literal('icon'), icon: z.string() });
+const overlayPipItemSchema = overlayLayoutItemBaseSchema.extend({
+  type: z.literal('pip'),
+  action: z.literal('switch_video').nullable(),
+  source: z.string().nullable(),
+  apply_offset: z.boolean().optional(),
+});
 
-export interface OverlayIconItem extends OverlayLayoutItemBase {
-  type: 'icon';
-  icon: string;
-}
+export const overlayWidgetSchema = z.union([
+  overlayMetricWidgetSchema,
+  overlayTextItemSchema,
+  overlayIconItemSchema,
+  overlayPipItemSchema,
+]);
 
-export interface OverlayPipItem extends OverlayLayoutItemBase {
-  type: 'pip';
-  action: 'switch_video' | null;
-  source: string | null;
-  apply_offset?: boolean;
-}
+export const kartingSessionSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  folder: z.string(),
+  run_at: z.string().nullable(),
+  track: z.string().nullable(),
+  video_path: z.string().nullable(),
+  youtube_source_url: z.string().nullable(),
+  main_video_source: z.enum(['auto', 'session', 'youtube']).nullable(),
+  layout_id: z.string(),
+  overlay_layout: z.array(overlayWidgetSchema),
+  gpx_offset_seconds: z.number(),
+  duration_seconds: z.number().nullable(),
+  osv_paths: z.array(z.string()),
+  csv_path: z.string().nullable(),
+  gpx_path: z.string().nullable(),
+  video_url: z.string().nullable(),
+  output_url: z.string().nullable(),
+  render_status: z.enum(['ready', 'queued', 'processing', 'completed', 'failed', 'cancelled']),
+  render_progress: z.number(),
+  render_message: z.string().nullable(),
+  youtube_status: z.enum(['not_uploaded', 'queued', 'uploading', 'uploaded', 'failed', 'cancelled']),
+  youtube_video_id: z.string().nullable(),
+  youtube_title: z.string().nullable(),
+  youtube_error: z.string().nullable(),
+  youtube_progress: z.number(),
+  created_at: z.string().nullable(),
+  ready_to_render: z.boolean(),
+});
 
+export const candidatesSchema = z.object({
+  videos: z.array(z.object({ path: z.string(), name: z.string() })),
+  osvs: z.array(z.object({ path: z.string(), name: z.string() })),
+  csvs: z.array(z.object({ path: z.string(), name: z.string() })),
+  gpxs: z.array(z.object({ path: z.string(), name: z.string() })),
+});
+
+export const mediaVideoSchema = z.object({
+  path: z.string(),
+  name: z.string(),
+  size: z.number().nullable(),
+  modified_at: z.string(),
+  local_exists: z.boolean(),
+  in_use: z.boolean(),
+  upload: z.object({
+    id: z.string(),
+    status: z.enum(['queued', 'uploading', 'uploaded', 'failed', 'deleted']),
+    progress: z.number(),
+    video_id: z.string().nullable(),
+    error: z.string().nullable(),
+  }).nullable(),
+});
+
+export const appVersionSchema = z.object({
+  version: z.string(),
+  build_date: z.string(),
+  build_number: z.number(),
+  release_notes_url: z.string().nullable().optional(),
+});
+
+export const telemetryPointSchema = z.object({
+  timestamp: z.string().nullable(),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
+  elevation: z.number().nullable(),
+  values: z.record(z.string(), z.union([z.number(), z.string()])),
+});
+
+export const globalOverlayLayoutSchema = z.object({
+  layout_id: z.string(),
+  overlay_layout: z.array(overlayWidgetSchema),
+  main_video_source: z.enum(['auto', 'session', 'youtube']),
+});
+
+const emailResponseSchema = z.object({ email: z.string() });
+const okResponseSchema = z.object({ ok: z.boolean() });
+const youtubeUploadResponseSchema = z.object({ id: z.string(), status: z.string() });
+const overlayLayoutsResponseSchema = z.object({ layouts: z.array(z.object({ id: z.string(), name: z.string() })) });
+const telemetryResponseSchema = z.object({
+  start_time: z.string().nullable(),
+  points: z.array(telemetryPointSchema),
+  gpx_offset_seconds: z.number(),
+});
+const youtubeSourceTitleSchema = z.object({ title: z.string().nullable() });
+const youtubeStatusSchema = z.object({ connected: z.boolean(), channel: z.string().nullable() });
+const youtubeAuthorizeSchema = z.object({ url: z.string() });
+const youtubeCookiesResponseSchema = z.object({ saved: z.boolean() });
+const emptyResponseSchema = z.undefined();
+
+export type KartingSession = z.infer<typeof kartingSessionSchema>;
+export type OverlayMetricWidget = z.infer<typeof overlayMetricWidgetSchema>;
+export type OverlayTextItem = z.infer<typeof overlayTextItemSchema>;
+export type OverlayIconItem = z.infer<typeof overlayIconItemSchema>;
+export type OverlayPipItem = z.infer<typeof overlayPipItemSchema>;
 export type OverlayWidget = OverlayMetricWidget | OverlayTextItem | OverlayIconItem | OverlayPipItem;
+export type Candidates = z.infer<typeof candidatesSchema>;
+export type MediaVideo = z.infer<typeof mediaVideoSchema>;
+export type AppVersion = z.infer<typeof appVersionSchema>;
+export type TelemetryPoint = z.infer<typeof telemetryPointSchema>;
+export type GlobalOverlayLayout = z.infer<typeof globalOverlayLayoutSchema>;
 
-export interface Candidates {
-  videos: { path: string; name: string }[];
-  osvs: { path: string; name: string }[];
-  csvs: { path: string; name: string }[];
-  gpxs: { path: string; name: string }[];
-}
-
-export interface MediaVideo {
-  path: string;
-  name: string;
-  size: number | null;
-  modified_at: string;
-  local_exists: boolean;
-  in_use: boolean;
-  upload: { id: string; status: 'queued' | 'uploading' | 'uploaded' | 'failed' | 'deleted'; progress: number; video_id: string | null; error: string | null } | null;
-}
-
-export interface AppVersion {
-  version: string;
-  build_date: string;
-  build_number: number;
-  release_notes_url?: string | null;
-}
-
-export interface TelemetryPoint {
-  timestamp: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  elevation: number | null;
-  values: Record<string, number | string>;
-}
-
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<S extends z.ZodType>(path: string, schema: S, init?: RequestInit): Promise<z.infer<S>> {
   const response = await fetch(path, {
     ...init,
     credentials: 'same-origin',
@@ -117,8 +155,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const body = await response.json().catch(() => null);
     throw new Error(body?.detail ?? `Erreur ${response.status}`);
   }
-  if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
+  if (response.status === 204) return schema.parse(undefined);
+  return schema.parse(await response.json());
 }
 
 async function uploadCsv(files: File[]): Promise<KartingSession> {
@@ -133,7 +171,7 @@ async function uploadCsv(files: File[]): Promise<KartingSession> {
     const body = await response.json().catch(() => null);
     throw new Error(body?.detail ?? `Erreur ${response.status}`);
   }
-  return response.json() as Promise<KartingSession>;
+  return kartingSessionSchema.parse(await response.json());
 }
 
 async function uploadYoutubeCookies(file: File): Promise<void> {
@@ -144,46 +182,41 @@ async function uploadYoutubeCookies(file: File): Promise<void> {
     const body = await response.json().catch(() => null);
     throw new Error(body?.detail ?? `Erreur ${response.status}`);
   }
+  youtubeCookiesResponseSchema.parse(await response.json());
 }
 
 export const api = {
-  version: () => request<AppVersion>('/api/version', { cache: 'no-store' }),
-  me: () => request<{ email: string }>('/api/auth/me'),
-  login: (email: string, password: string) => request('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
-  logout: () => request('/api/auth/logout', { method: 'POST' }),
-  sessions: () => request<KartingSession[]>('/api/sessions'),
-  mediaVideos: () => request<MediaVideo[]>('/api/media/videos'),
-  deleteMediaVideo: (path: string) => request<void>('/api/media/videos', { method: 'DELETE', body: JSON.stringify({ path }) }),
-  deleteYouTubeVideo: (uploadId: string) => request<void>(`/api/media/youtube-uploads/${encodeURIComponent(uploadId)}`, { method: 'DELETE' }),
+  version: () => request('/api/version', appVersionSchema, { cache: 'no-store' }),
+  me: () => request('/api/auth/me', emailResponseSchema),
+  login: (email: string, password: string) => request('/api/auth/login', emailResponseSchema, { method: 'POST', body: JSON.stringify({ email, password }) }),
+  logout: () => request('/api/auth/logout', okResponseSchema, { method: 'POST' }),
+  sessions: () => request('/api/sessions', z.array(kartingSessionSchema)),
+  mediaVideos: () => request('/api/media/videos', z.array(mediaVideoSchema)),
+  deleteMediaVideo: (path: string) => request('/api/media/videos', emptyResponseSchema, { method: 'DELETE', body: JSON.stringify({ path }) }),
+  deleteYouTubeVideo: (uploadId: string) => request(`/api/media/youtube-uploads/${encodeURIComponent(uploadId)}`, emptyResponseSchema, { method: 'DELETE' }),
   uploadMediaVideo: (data: { path: string; title: string; description: string; privacy: string }) =>
-    request<{ id: string; status: string }>('/api/media/youtube-uploads', { method: 'POST', body: JSON.stringify(data) }),
-  deleteSession: (id: string) => request<void>(`/api/sessions/${id}`, { method: 'DELETE' }),
+    request('/api/media/youtube-uploads', youtubeUploadResponseSchema, { method: 'POST', body: JSON.stringify(data) }),
+  deleteSession: (id: string) => request(`/api/sessions/${id}`, emptyResponseSchema, { method: 'DELETE' }),
   importCsv: uploadCsv,
-  candidates: (id: string) => request<Candidates>(`/api/sessions/${id}/candidates`),
+  candidates: (id: string): Promise<Candidates> => request(`/api/sessions/${id}/candidates`, candidatesSchema),
   sources: (id: string, data: { video_path?: string | null; osv_paths?: string[]; csv_path?: string | null; gpx_path?: string | null }) =>
-    request<KartingSession>(`/api/sessions/${id}/sources`, { method: 'PATCH', body: JSON.stringify(data) }),
+    request(`/api/sessions/${id}/sources`, kartingSessionSchema, { method: 'PATCH', body: JSON.stringify(data) }),
   sessionDetails: (id: string, data: { run_at: string | null; track: string | null }) =>
-    request<KartingSession>(`/api/sessions/${id}/details`, { method: 'PATCH', body: JSON.stringify(data) }),
-  render: (id: string, data?: { publish_to_youtube: boolean; title?: string; description?: string; privacy?: string }) => request<KartingSession>(`/api/sessions/${id}/render`, { method: 'POST', body: JSON.stringify(data ?? { publish_to_youtube: false }) }),
-  cancelRender: (id: string) => request<KartingSession>(`/api/sessions/${id}/render`, { method: 'DELETE' }),
-  overlayLayouts: () => request<{ layouts: { id: string; name: string }[] }>('/api/overlay/layouts'),
-  globalOverlayLayout: () => request<GlobalOverlayLayout>('/api/overlay/layout/default'),
-  saveGlobalOverlayLayout: (data: GlobalOverlayLayout) => request<GlobalOverlayLayout>('/api/overlay/layout/default', { method: 'PUT', body: JSON.stringify(data) }),
-  telemetry: (id: string) => request<{ start_time: string | null; points: TelemetryPoint[]; gpx_offset_seconds: number }>(`/api/sessions/${id}/telemetry`),
+    request(`/api/sessions/${id}/details`, kartingSessionSchema, { method: 'PATCH', body: JSON.stringify(data) }),
+  render: (id: string, data?: { publish_to_youtube: boolean; title?: string; description?: string; privacy?: string }) =>
+    request(`/api/sessions/${id}/render`, kartingSessionSchema, { method: 'POST', body: JSON.stringify(data ?? { publish_to_youtube: false }) }),
+  cancelRender: (id: string) => request(`/api/sessions/${id}/render`, kartingSessionSchema, { method: 'DELETE' }),
+  overlayLayouts: () => request('/api/overlay/layouts', overlayLayoutsResponseSchema),
+  globalOverlayLayout: () => request('/api/overlay/layout/default', globalOverlayLayoutSchema),
+  saveGlobalOverlayLayout: (data: GlobalOverlayLayout) => request('/api/overlay/layout/default', globalOverlayLayoutSchema, { method: 'PUT', body: JSON.stringify(data) }),
+  telemetry: (id: string) => request(`/api/sessions/${id}/telemetry`, telemetryResponseSchema),
   videoOverlay: (id: string, data: { youtube_source_url: string | null; main_video_source?: KartingSession['main_video_source']; layout_id?: string | null; overlay_layout?: OverlayWidget[] | null; gpx_offset_seconds: number }) =>
-    request<KartingSession>(`/api/sessions/${id}/video-overlay`, { method: 'PATCH', body: JSON.stringify(data) }),
-  youtubeSourceTitle: (id: string) =>
-    request<{ title: string | null }>(`/api/sessions/${id}/youtube-source-title`),
-  youtube: () => request<{ connected: boolean; channel: string | null }>('/api/youtube/status'),
-  youtubeAuthorize: () => request<{ url: string }>('/api/youtube/authorize'),
+    request(`/api/sessions/${id}/video-overlay`, kartingSessionSchema, { method: 'PATCH', body: JSON.stringify(data) }),
+  youtubeSourceTitle: (id: string) => request(`/api/sessions/${id}/youtube-source-title`, youtubeSourceTitleSchema),
+  youtube: () => request('/api/youtube/status', youtubeStatusSchema),
+  youtubeAuthorize: () => request('/api/youtube/authorize', youtubeAuthorizeSchema),
   youtubeCookies: uploadYoutubeCookies,
   upload: (id: string, data: { title: string; description: string; privacy: string }) =>
-    request<KartingSession>(`/api/sessions/${id}/youtube`, { method: 'POST', body: JSON.stringify(data) }),
-  cancelUpload: (id: string) => request<KartingSession>(`/api/sessions/${id}/youtube`, { method: 'DELETE' }),
+    request(`/api/sessions/${id}/youtube`, kartingSessionSchema, { method: 'POST', body: JSON.stringify(data) }),
+  cancelUpload: (id: string) => request(`/api/sessions/${id}/youtube`, kartingSessionSchema, { method: 'DELETE' }),
 };
-
-export interface GlobalOverlayLayout {
-  layout_id: string;
-  overlay_layout: OverlayWidget[];
-  main_video_source: 'auto' | 'session' | 'youtube';
-}

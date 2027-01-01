@@ -24,6 +24,46 @@ import { appPathForView, appViewFromPath, type AppView } from './app/navigation'
 import { kartingResources } from './i18n/resources';
 const isBusy = (session: KartingSession) => ['queued', 'processing'].includes(session.render_status) || ['queued', 'uploading'].includes(session.youtube_status);
 
+function SessionProgress({ session, globalLayout }: { session: KartingSession; globalLayout: GlobalOverlayLayout }) {
+  const stages = [
+    { label: 'Run importé', complete: Boolean(session.csv_path) },
+    { label: 'Données associées', complete: Boolean(session.csv_path && session.osv_paths.length) },
+    { label: 'Vidéo préparée', complete: Boolean((session.video_path || session.youtube_source_url) && (session.overlay_layout?.length || globalLayout.overlay_layout.length)) },
+    { label: 'Rendu prêt', complete: session.render_status === 'completed' && Boolean(session.output_url) },
+  ];
+  let activeIndex = stages.findIndex(stage => !stage.complete);
+  if (activeIndex < 0) activeIndex = stages.length;
+  const completedCount = stages.filter(stage => stage.complete).length;
+  const progressFill = completedCount > 0 ? (completedCount - 1) / (stages.length - 1) : 0;
+  const renderFailed = session.render_status === 'failed';
+  const renderInProgress = ['queued', 'processing'].includes(session.render_status);
+  const renderStateLabel = renderFailed
+    ? 'Rendu en échec'
+    : renderInProgress
+      ? (session.render_status === 'queued' ? 'Rendu en attente' : `Rendu en cours · ${session.render_progress}%`)
+      : stages[3].complete
+        ? 'Rendu terminé'
+        : session.render_status === 'cancelled'
+          ? 'Rendu annulé'
+          : 'Préparation';
+
+  return <section className="run-progress" aria-label="Progression de la session">
+    <div className="run-progress-heading">
+      <div><h2>{session.title.replaceAll('_', ' ')}</h2><p>{session.track || 'Circuit à renseigner'} <span>·</span> {session.run_at ? new Date(session.run_at).toLocaleDateString('fr-FR', { dateStyle: 'long' }) : 'Date à renseigner'}</p></div>
+      <span className={`run-state${renderFailed ? ' is-error' : ''}`} role="status">{renderStateLabel}</span>
+    </div>
+    <ol className="run-progress-steps" style={{ '--progress': String(progressFill) } as React.CSSProperties}>
+      {stages.map((stage, index) => {
+        const state = stage.complete ? 'complete' : index === activeIndex ? 'active' : 'pending';
+        return <li className={`run-progress-step is-${state}${renderFailed && index === activeIndex ? ' is-error' : ''}`} key={stage.label} aria-current={index === activeIndex ? 'step' : undefined}>
+          <span className="run-progress-marker" aria-hidden="true">{stage.complete ? '✓' : index + 1}</span>
+          <span className="run-progress-label">{stage.label}</span>
+        </li>;
+      })}
+    </ol>
+  </section>;
+}
+
 function App() {
   const routerLocation = useLocation();
   const navigate = useNavigate();
@@ -664,12 +704,7 @@ function App() {
     <main className="main-area min-w-0 flex-1">
       <WorkspaceHeader activeView={activeView} onRefresh={load} />
       {activeView === 'sessions' ? <div className="content-wrap">
-        <section className="page-heading"><div><div className="eyebrow">ANALYSE VIDÉO · KARTING</div><h1>Sessions <span>de piste.</span></h1><p>Importe le dossier d’un run MyChron pour associer ses sources de télémétrie.</p></div><div className="heading-actions"><button className="primary" onClick={() => csvInput.current?.click()} disabled={importBusy}>{importBusy ? <LoaderCircle className="spin" size={17} /> : <Upload size={16} />} Importer le dossier</button><input ref={csvInput} type="file" accept=".csv,text/csv,.gpx,.osv" multiple hidden webkitdirectory="" onChange={importCsv} /></div></section>
-        <section className="stat-row">
-          <div className="stat-card"><span className="stat-icon"><Film size={16} /></span><div><small>RUNS IMPORTÉS</small><strong>{String(sessions.length).padStart(2, '0')}</strong></div><span className="stat-foot">dans la bibliothèque</span></div>
-          <div className="stat-card"><span className="stat-icon amber"><Zap size={16} /></span><div><small>RENDU EN COURS</small><strong>{sessions.filter(session => ['queued', 'processing'].includes(session.render_status)).length.toString().padStart(2, '0')}</strong></div><span className="stat-foot">file vidéo</span></div>
-          <div className="stat-card"><span className="stat-icon violet"><SquarePlay size={16} /></span><div><small>YOUTUBE</small><strong>{connected ? 'ON' : '—'}</strong></div><span className="stat-foot">{connected ? 'chaîne autorisée' : 'à connecter'}</span></div>
-        </section>
+        <section className="page-heading"><div><h1>Mes sessions</h1><p>Retrouve tes runs et reprends ta préparation vidéo.</p></div><div className="heading-actions"><button className="primary" onClick={() => csvInput.current?.click()} disabled={importBusy}>{importBusy ? <LoaderCircle className="spin" size={17} /> : <Upload size={16} />} Importer un run</button><input ref={csvInput} type="file" accept=".csv,text/csv,.gpx,.osv" multiple hidden webkitdirectory="" onChange={importCsv} /></div></section>
         <section className="session-layout">
           <SessionLibrary
             sessions={sessions}
@@ -684,6 +719,7 @@ function App() {
           />
 
           {selected ? <div className="detail-column">
+            <SessionProgress session={selected} globalLayout={globalOverlayLayout} />
             <div className="flex gap-1.5 rounded-lg border border-[#2a2e29] bg-[#141612] p-1" role="tablist" aria-label="Informations de session">
               <button id="session-tab-summary" role="tab" aria-selected={activeSessionTab === 'summary'} aria-controls="session-panel-summary" className={`flex min-h-[35px] flex-1 items-center justify-center gap-2 rounded-md border px-3 py-2 text-[11px] font-semibold transition-colors ${activeSessionTab === 'summary' ? 'border-[#3e4930] bg-[#252b1f] text-[#c8f05a]' : 'border-transparent text-[#9da297] hover:bg-[#20241e] hover:text-[#e8ecdf]'}`} onClick={() => setActiveSessionTab('summary')}><Activity size={14} /> Résumé</button>
               <button id="session-tab-video" role="tab" aria-selected={activeSessionTab === 'video'} aria-controls="session-panel-video" className={`flex min-h-[35px] flex-1 items-center justify-center gap-2 rounded-md border px-3 py-2 text-[11px] font-semibold transition-colors ${activeSessionTab === 'video' ? 'border-[#3e4930] bg-[#252b1f] text-[#c8f05a]' : 'border-transparent text-[#9da297] hover:bg-[#20241e] hover:text-[#e8ecdf]'}`} onClick={() => setActiveSessionTab('video')}><Film size={14} /> Médias</button>

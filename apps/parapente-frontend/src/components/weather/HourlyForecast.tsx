@@ -16,7 +16,7 @@ import {
   CircleCheck,
   RefreshCw,
 } from 'lucide-react';
-import type { FlightDecisionResponse } from '@dashboard-parapente/shared-types';
+import type { FlightDecisionResponse } from '@parapente/api-contracts';
 import { useAppSettings } from '../../hooks/settings/useAppSettings';
 import { useWeather } from '../../hooks/weather/useWeather';
 import type { HourlyForecastItem, WeatherData } from '../../types';

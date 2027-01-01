@@ -6,11 +6,8 @@ import {
 } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { getStaleTime } from '../../lib/cacheConfig';
-import {
-  SitesApiResponseSchema,
-  SiteSchema,
-} from '@dashboard-parapente/shared-types';
-import type { Site, CreateSiteData } from '@dashboard-parapente/shared-types';
+import { SitesApiResponseSchema, SiteSchema } from '@parapente/api-contracts';
+import type { Site, CreateSiteData } from '@parapente/api-contracts';
 
 interface GeocodeResult {
   name: string;

@@ -36,7 +36,7 @@ const locationChevronStyles = tv({
   base: 'h-5 w-5 shrink-0 transition-transform duration-200',
   variants: { expanded: { true: '', false: '-rotate-90' } },
 });
-import type { Site } from '@dashboard-parapente/shared-types';
+import type { Site } from '@parapente/api-contracts';
 import { SiteCard } from '../components/sites/SiteCard';
 import { EditSiteModal } from '../components/sites/EditSiteModal';
 import { getSiteDisplayName } from '../lib/siteDisplay';

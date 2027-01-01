@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   AzbaAirspaceResponseSchema,
   type AzbaAirspaceResponse,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import { api } from '../../lib/api';
 import { getStaleTime } from '../../lib/cacheConfig';
 

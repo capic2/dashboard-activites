@@ -1,7 +1,7 @@
 import preview from '../../../.storybook/preview';
 import { expect, fn, waitFor } from 'storybook/test';
 import { MultiOrientationSelector } from './MultiOrientationSelector';
-import type { Site } from '@dashboard-parapente/shared-types';
+import type { Site } from '@parapente/api-contracts';
 
 const meta = preview.meta({
   title: 'Components/Forms/MultiOrientationSelector',

@@ -8,7 +8,7 @@ import {
   TabPanel,
   Tabs,
 } from '@dashboard-parapente/core/Tabs/Tabs';
-import type { Site } from '@dashboard-parapente/shared-types';
+import type { Site } from '@parapente/api-contracts';
 import { getSiteDisplayName } from '../../lib/siteDisplay';
 import CityWeatherSearch, { type CityWeatherTarget } from './CityWeatherSearch';
 

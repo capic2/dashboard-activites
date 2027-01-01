@@ -9,7 +9,7 @@ import {
   FlightSummariesResponseSchema,
   type ActiveFlightMediaJob,
   type FlightSummary,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import { api } from '../../lib/api';
 import { getStaleTime } from '../../lib/cacheConfig';
 import type { FlightsSearch } from '../../routes/-flightSearch';

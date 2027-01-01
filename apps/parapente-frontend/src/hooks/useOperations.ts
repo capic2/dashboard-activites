@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BackgroundOperationSchema,
   type BackgroundOperation,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
 

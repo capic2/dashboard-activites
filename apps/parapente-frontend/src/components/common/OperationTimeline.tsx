@@ -10,7 +10,7 @@ import { tv } from 'tailwind-variants';
 import type {
   BackgroundOperation,
   BackgroundOperationStep,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 
 const operationProgressStyles = tv({
   base: 'h-full rounded-full bg-sky-500 transition-[width] duration-300 motion-reduce:transition-none',

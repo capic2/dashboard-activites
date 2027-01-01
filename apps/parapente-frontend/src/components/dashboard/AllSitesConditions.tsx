@@ -7,7 +7,7 @@ import { WindIndicator } from '../common/WindIndicator';
 import CacheTimestamp from '../common/CacheTimestamp';
 import WindArrow from '../weather/WindArrow';
 import type { WeatherData } from '../../types';
-import type { Site } from '@dashboard-parapente/shared-types';
+import type { Site } from '@parapente/api-contracts';
 import { getSiteDisplayName } from '../../lib/siteDisplay';
 
 const getVerdictClass = (verdict: string): string => {

@@ -1,6 +1,6 @@
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { Modal } from '@dashboard-parapente/core/Modal/Modal';
-import type { YoutubeVideoAssociation } from '@dashboard-parapente/shared-types';
+import type { YoutubeVideoAssociation } from '@parapente/api-contracts';
 import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 

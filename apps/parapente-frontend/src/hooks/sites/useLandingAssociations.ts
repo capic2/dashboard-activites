@@ -4,7 +4,7 @@ import { getStaleTime } from '../../lib/cacheConfig';
 import {
   LandingAssociationSchema,
   type LandingAssociation,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import { z } from 'zod';
 
 export const useLandingAssociations = (siteId: string) => {

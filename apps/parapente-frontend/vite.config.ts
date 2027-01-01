@@ -22,6 +22,10 @@ export default defineConfig({
     alias: {
       react: path.resolve(workspaceRoot, 'node_modules/react'),
       'react-dom': path.resolve(workspaceRoot, 'node_modules/react-dom'),
+      '@parapente/api-contracts': path.resolve(
+        configDirectory,
+        'src/types/api.ts'
+      ),
       '@dashboard-parapente/core': path.resolve(
         workspaceRoot,
         'libs/design-system/src/components/core'

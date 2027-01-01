@@ -20,7 +20,7 @@ import {
   BestSpotResultSchema,
   type BestSpotResult,
   type HourlyBestSpotsResult,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 
 const forecastHourFormatter = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'Europe/Paris',
@@ -137,4 +137,4 @@ export function useHourlyBestSpotsAPI(
 export type {
   BestSpotResult,
   HourlyBestSpotsResult,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';

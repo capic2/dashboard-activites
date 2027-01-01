@@ -12,7 +12,7 @@ import {
   ModalOverlay,
   Popover,
 } from 'react-aria-components';
-import type { BackgroundOperation } from '@dashboard-parapente/shared-types';
+import type { BackgroundOperation } from '@parapente/api-contracts';
 
 const operationCardStyles = tv({
   base: 'flex items-start gap-2 rounded-lg border p-3 transition-colors',

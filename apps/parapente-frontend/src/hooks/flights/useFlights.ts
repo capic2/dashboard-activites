@@ -21,7 +21,7 @@ import {
   FlightSchema,
   FlightStatsSchema,
   VIDEO_EXPORT_IN_PROGRESS_STATUSES,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import { isHTTPError } from 'ky';
 import i18n from 'i18next';
 import { z } from 'zod';

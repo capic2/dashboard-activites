@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { GoproOverlayJob } from '@dashboard-parapente/shared-types';
+import type { GoproOverlayJob } from '@parapente/api-contracts';
 import { api } from '../../lib/api';
 import type { GeoPoint } from '../../types/flight';
 
-export type { GoproOverlayJob } from '@dashboard-parapente/shared-types';
+export type { GoproOverlayJob } from '@parapente/api-contracts';
 
 export type GoproOverlayPreview = {
   video: {

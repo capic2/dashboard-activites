@@ -24,7 +24,7 @@ import {
 import CacheTimestamp from '../common/CacheTimestamp';
 import { enUS } from 'date-fns/locale';
 import { WindIndicator } from '../common/WindIndicator';
-import type { BestSpotResult } from '@dashboard-parapente/shared-types';
+import type { BestSpotResult } from '@parapente/api-contracts';
 import { weatherCardClassName } from './weatherUi';
 import { getSiteDisplayName } from '../../lib/siteDisplay';
 import { tv } from 'tailwind-variants';

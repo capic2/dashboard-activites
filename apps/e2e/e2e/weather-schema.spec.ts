@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { BackendWeatherResponseSchema } from '../../../libs/shared-types/src/index';
+import { BackendWeatherResponseSchema } from '../../parapente-frontend/src/types/api';
 
 /**
  * Validates that the backend weather API response matches the Zod schema
  * used by the frontend. This catches type mismatches (e.g. null vs undefined)
  * that would cause runtime errors in production.
  *
- * Uses the same shared schema from libs/shared-types to stay in sync.
+ * Uses the same schema owned by the parapente frontend to stay in sync.
  */
 
 const API_BASE = `http://localhost:${process.env.E2E_API_PORT || '8001'}/api`;

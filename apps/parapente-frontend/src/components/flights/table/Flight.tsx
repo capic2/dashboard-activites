@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { Card } from '@dashboard-parapente/core/Card/Card';
-import { VIDEO_EXPORT_IN_PROGRESS_STATUSES } from '@dashboard-parapente/shared-types';
+import { VIDEO_EXPORT_IN_PROGRESS_STATUSES } from '@parapente/api-contracts';
 import {
   Camera,
   Clock3,
@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { formatMediaProgressLabel } from './mediaProgress';
 import { tv } from 'tailwind-variants';
-import type { FlightSummary } from '@dashboard-parapente/shared-types';
+import type { FlightSummary } from '@parapente/api-contracts';
 import {
   formatAltitudeMeters,
   formatDistanceKm,

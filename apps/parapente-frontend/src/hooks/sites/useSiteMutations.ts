@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import type { SiteUpdate } from '@dashboard-parapente/shared-types';
+import type { SiteUpdate } from '@parapente/api-contracts';
 
 export type { SiteUpdate };
 

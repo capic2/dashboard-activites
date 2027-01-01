@@ -5,12 +5,12 @@ import {
   BackendWeatherResponseSchema,
   LocationSearchResponseSchema,
   NearbyFlightOptionsResponseSchema,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import type {
   BackendWeatherResponse,
   LocationSearchResponse,
   NearbyFlightOptionsResponse,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 
 export const useLocationSearch = (query: string, limit = 5) => {
   const trimmedQuery = query.trim();

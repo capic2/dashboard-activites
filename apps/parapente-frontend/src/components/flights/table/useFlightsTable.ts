@@ -10,7 +10,7 @@ import {
   type OnChangeFn,
   type StockFeatures,
 } from '@tanstack/react-table';
-import type { FlightSummary } from '@dashboard-parapente/shared-types';
+import type { FlightSummary } from '@parapente/api-contracts';
 
 const features = tableFeatures({
   ...stockFeatures,

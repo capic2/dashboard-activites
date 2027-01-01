@@ -18,7 +18,7 @@ import type {
   Flight,
   LandingAssociation,
   Site,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 // oxlint-disable-next-line import/max-dependencies
 import type { WeatherSource } from '../src/types/weatherSources.ts';
 

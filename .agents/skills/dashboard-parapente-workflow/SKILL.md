@@ -15,7 +15,7 @@ Use this skill for repository workflow decisions, GitHub operations, and fronten
 4. Do not modify unrelated dirty files.
 5. Load `local-machine-stack` before running pnpm, Nx, lint, test, build, or type-check commands.
 
-Projects: `parapente` in `apps/parapente-frontend`, `backend` in `apps/backend`, `design-system` in `libs/design-system`, `shared-types` in `libs/shared-types`.
+Projects: `parapente` in `apps/parapente-frontend`, `backend` in `apps/backend`, and `design-system` in `libs/design-system`. Parapente API contracts live in `apps/parapente-frontend/src/types/api.ts`.
 
 ## Tooling
 

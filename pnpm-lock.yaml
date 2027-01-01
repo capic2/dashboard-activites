@@ -320,7 +320,7 @@ catalogs:
       version: 1.23.0
     react-i18next:
       specifier: ^18.0.0
-      version: 18.0.5
+      version: 18.0.6
     react-is:
       specifier: ^19.2.4
       version: 19.3.1
@@ -407,7 +407,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: 'catalog:'
-        version: 18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
+        version: 18.0.6(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
       react-is:
         specifier: 'catalog:'
         version: 19.3.1
@@ -531,7 +531,7 @@ importers:
         version: 11.1.2(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1)
       storybook-react-i18next:
         specifier: 'catalog:'
-        version: 11.0.1(i18next-browser-languagedetector@8.3.2)(i18next-http-backend@3.0.2)(i18next@27.2.17(typescript@7.1.2))(react-i18next@18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1))
+        version: 11.0.1(i18next-browser-languagedetector@8.3.2)(i18next-http-backend@3.0.2)(i18next@27.2.17(typescript@7.1.2))(react-i18next@18.0.6(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1))
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5
@@ -632,7 +632,7 @@ importers:
         version: 27.2.17(typescript@7.1.2)
       react-i18next:
         specifier: 'catalog:'
-        version: 18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
+        version: 18.0.6(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
 
   libs/design-system:
     dependencies:
@@ -647,7 +647,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: 'catalog:'
-        version: 18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
+        version: 18.0.6(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5
@@ -687,7 +687,7 @@ importers:
         version: 1.23.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-i18next:
         specifier: 'catalog:'
-        version: 18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
+        version: 18.0.6(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
     devDependencies:
       '@storybook/addon-a11y':
         specifier: 'catalog:'
@@ -727,7 +727,7 @@ importers:
         version: 19.3.1
       react-i18next:
         specifier: 'catalog:'
-        version: 18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
+        version: 18.0.6(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
       tailwind-variants:
         specifier: 'catalog:'
         version: 4.2.2
@@ -4569,8 +4569,8 @@ packages:
     peerDependencies:
       react: 19.3.1
 
-  react-i18next@18.0.5:
-    resolution: {integrity: sha512-XS4NF9IjE5BbQuRrK5kmcr+p3INDvUhOJZTYnrDx6R36onK61f142x9e3b/OmnAaD8c99n61fKe7guovi8Tjmg==}
+  react-i18next@18.0.6:
+    resolution: {integrity: sha512-4iUsuMFBfgjwUsLmVg9cd/Oz4trkjrWSrPW1AWX0LZS2GJqtO/Dn8vU40QchUI9rpGL+ygBuNa5GSIijzoJdPQ==}
     engines: {node: '>=22'}
     peerDependencies:
       '@types/react': '*'
@@ -9038,7 +9038,7 @@ snapshots:
       react: 19.3.1
       scheduler: 0.28.0
 
-  react-i18next@18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2):
+  react-i18next@18.0.6(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2):
     dependencies:
       html-parse-stringify: 4.0.1
       i18next: 27.2.17(typescript@7.1.2)
@@ -9285,12 +9285,12 @@ snapshots:
     transitivePeerDependencies:
       - react
 
-  storybook-react-i18next@11.0.1(i18next-browser-languagedetector@8.3.2)(i18next-http-backend@3.0.2)(i18next@27.2.17(typescript@7.1.2))(react-i18next@18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1)):
+  storybook-react-i18next@11.0.1(i18next-browser-languagedetector@8.3.2)(i18next-http-backend@3.0.2)(i18next@27.2.17(typescript@7.1.2))(react-i18next@18.0.6(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1)):
     dependencies:
       i18next: 27.2.17(typescript@7.1.2)
       i18next-browser-languagedetector: 8.3.2
       i18next-http-backend: 3.0.2
-      react-i18next: 18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
+      react-i18next: 18.0.6(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
       storybook: 11.1.2(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1)
       storybook-i18n: 11.0.1(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.9.6)(react@19.3.1))
     transitivePeerDependencies:

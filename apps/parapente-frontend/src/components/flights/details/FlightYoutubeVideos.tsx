@@ -1,5 +1,5 @@
 import { Button } from '@dashboard-parapente/core/Button/Button';
-import type { YoutubeVideoAssociation } from '@dashboard-parapente/shared-types';
+import type { YoutubeVideoAssociation } from '@parapente/api-contracts';
 import {
   Clipboard,
   ExternalLink,

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { RowSelectionState } from '@tanstack/react-table';
 import { FlightsTable } from './FlightsTable';
 import type { Flight, Site } from '../../../types';
-import type { FlightSummary } from '@dashboard-parapente/shared-types';
+import type { FlightSummary } from '@parapente/api-contracts';
 
 const mockFlights: Flight[] = [
   {

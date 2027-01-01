@@ -7,7 +7,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import type { HighlightVideoJob } from '@dashboard-parapente/shared-types';
+import type { HighlightVideoJob } from '@parapente/api-contracts';
 import type { Flight } from '../../../types';
 import { FlightYoutubeUploadControls } from './FlightYoutubeUploadControls';
 import { FlightMediaThumbnail } from './FlightMediaThumbnail';

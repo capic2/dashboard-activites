@@ -1,7 +1,7 @@
 import preview from '../../../.storybook/preview';
 import AllSitesConditions from './AllSitesConditions';
 import type { SiteWeatherEntry } from './AllSitesConditions';
-import type { Site } from '@dashboard-parapente/shared-types';
+import type { Site } from '@parapente/api-contracts';
 import type { WeatherData } from '../../types';
 import { expect } from 'storybook/test';
 

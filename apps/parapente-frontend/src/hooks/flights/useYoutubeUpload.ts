@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   YoutubeVideoAssociationsSchema,
   type YoutubeVideoAssociation,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import { api } from '../../lib/api';
 
 export interface YoutubeConnectionStatus {

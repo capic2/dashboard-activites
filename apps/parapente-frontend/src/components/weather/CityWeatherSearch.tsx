@@ -14,7 +14,7 @@ import type {
   LocationSuggestion,
   ParaglidingSpotSearchResult,
   SpotWeatherResponse,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import {
   useCoordinateWeather,
   useLocationSearch,

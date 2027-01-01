@@ -8,7 +8,6 @@
     "@dashboard-parapente/design-system": "workspace:*",
     "@dashboard-activites/overlay-layout": "workspace:*",
     "@dashboard-activites/telemetry-sync": "workspace:*",
-    "@dashboard-parapente/shared-types": "workspace:*",
     "leaflet": "^1.9.4",
     "lucide-react": "catalog:",
     "react-leaflet": "^5.0.0"

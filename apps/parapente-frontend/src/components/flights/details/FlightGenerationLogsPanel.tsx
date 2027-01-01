@@ -2,7 +2,7 @@ import {
   VIDEO_EXPORT_IN_PROGRESS_STATUSES,
   type BackgroundOperation,
   type HighlightVideoJob,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 import { ChevronDown } from 'lucide-react';
 import { tv } from 'tailwind-variants';
 import { useEffect, useState } from 'react';

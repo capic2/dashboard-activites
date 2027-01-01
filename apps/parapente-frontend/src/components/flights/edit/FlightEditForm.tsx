@@ -12,7 +12,7 @@ import {
 } from 'react-aria-components';
 import { Select } from '@dashboard-parapente/core/Select/Select';
 import { Button } from '@dashboard-parapente/core/Button/Button';
-import type { YoutubeVideoAssociation } from '@dashboard-parapente/shared-types';
+import type { YoutubeVideoAssociation } from '@parapente/api-contracts';
 import type { Key } from 'react-aria-components';
 import type { Flight, FlightFormData, Site } from '../../../types';
 import { getSiteDisplayName } from '../../../lib/siteDisplay';

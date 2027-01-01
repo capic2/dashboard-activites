@@ -15,6 +15,7 @@ process.env.NODE_ENV = 'test';
 export default defineConfig({
   resolve: {
     alias: {
+      '@parapente/api-contracts': path.resolve(dirname, 'src/types/api.ts'),
       '@dashboard-parapente/core': path.resolve(
         workspaceRoot,
         'libs/design-system/src/components/core'

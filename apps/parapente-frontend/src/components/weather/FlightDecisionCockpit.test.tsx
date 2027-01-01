@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'react';
-import type { FlightDecisionResponse } from '@dashboard-parapente/shared-types';
+import type { FlightDecisionResponse } from '@parapente/api-contracts';
 import FlightDecisionCockpit from './FlightDecisionCockpit';
 
 vi.mock('react-i18next', () => ({

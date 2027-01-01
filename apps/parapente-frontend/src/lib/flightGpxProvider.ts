@@ -1,4 +1,4 @@
-import type { FlightSummary } from '@dashboard-parapente/shared-types';
+import type { FlightSummary } from '@parapente/api-contracts';
 
 export function getFlightGpxProvider(
   flight: Pick<FlightSummary, 'gpx_provider' | 'external_provider'>

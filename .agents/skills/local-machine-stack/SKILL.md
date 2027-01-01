@@ -34,7 +34,6 @@ This is an Nx monorepo. Main projects:
 - `frontend`
 - `backend`
 - `design-system`
-- `shared-types`
 
 ## Validation Commands
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Flight } from '@dashboard-parapente/shared-types';
+import type { Flight } from '@parapente/api-contracts';
 
 const { apiDelete, apiPost, confirmMock, exportStatusMock, mockFlight } =
   vi.hoisted(() => ({

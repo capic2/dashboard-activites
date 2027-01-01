@@ -3,7 +3,7 @@
  * Different best spot for each day (0-6)
  */
 
-import type { BestSpotResult } from '@dashboard-parapente/shared-types';
+import type { BestSpotResult } from '@parapente/api-contracts';
 
 const bestSpotByDay: Record<number, BestSpotResult> = {
   // Day 0 - Today: Arguel is best (favorable wind, good thermals)

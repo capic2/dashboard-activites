@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FlightSummariesResponseSchema } from '@dashboard-parapente/shared-types';
+import { FlightSummariesResponseSchema } from '@parapente/api-contracts';
 import {
   activeFlightMediaJobsQueryOptions,
   flightSummariesQueryOptions,

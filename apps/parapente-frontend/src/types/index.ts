@@ -1,7 +1,7 @@
 // Core domain types
 // Re-export types from Zod schemas to ensure consistency between validation and types
 import type { Key } from 'react-aria-components';
-import type { FlightVideoMarker } from '@dashboard-parapente/shared-types';
+import type { FlightVideoMarker } from '@parapente/api-contracts';
 
 export type {
   Site,
@@ -10,7 +10,7 @@ export type {
   FlightStats,
   FlightRecords,
   DailySummary,
-} from '@dashboard-parapente/shared-types';
+} from '@parapente/api-contracts';
 
 export interface FlightFilters {
   siteId?: Key | null;

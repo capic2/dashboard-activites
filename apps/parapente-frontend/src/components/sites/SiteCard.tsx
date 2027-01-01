@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Site } from '@dashboard-parapente/shared-types';
+import type { Site } from '@parapente/api-contracts';
 import { Button } from '@dashboard-parapente/core/Button/Button';
 import { Compass, List, MapPin, Pencil, Plane, Trash2 } from 'lucide-react';
 import { getSiteDisplayName } from '../../lib/siteDisplay';

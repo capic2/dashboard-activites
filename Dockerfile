@@ -17,7 +17,6 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml nx.json tsconfig.base.json 
 
 # Copier uniquement les manifests pour conserver le cache des dépendances
 # lorsque seul le code frontend change.
-COPY libs/shared-types/package.json ./libs/shared-types/package.json
 COPY libs/core/package.json ./libs/core/package.json
 COPY libs/design-system/package.json ./libs/design-system/package.json
 COPY libs/overlay-layout/package.json ./libs/overlay-layout/package.json
@@ -29,7 +28,6 @@ COPY apps/karting-frontend/package.json ./apps/karting-frontend/package.json
 RUN pnpm install --frozen-lockfile --config.enable-global-virtual-store=false
 
 # Copier les sources après l'installation pour préserver le cache pnpm.
-COPY libs/shared-types ./libs/shared-types
 COPY libs/core ./libs/core
 COPY libs/design-system ./libs/design-system
 COPY libs/overlay-layout ./libs/overlay-layout

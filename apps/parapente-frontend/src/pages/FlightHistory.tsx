@@ -14,8 +14,8 @@ const currentColumnIconStyles = tv({
 });
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Site } from '../types';
-import type { FlightSummary } from '@dashboard-parapente/shared-types';
-import { VIDEO_EXPORT_IN_PROGRESS_STATUSES } from '@dashboard-parapente/shared-types';
+import type { FlightSummary } from '@parapente/api-contracts';
+import { VIDEO_EXPORT_IN_PROGRESS_STATUSES } from '@parapente/api-contracts';
 import type { RowSelectionState, SortingState } from '@tanstack/react-table';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import {

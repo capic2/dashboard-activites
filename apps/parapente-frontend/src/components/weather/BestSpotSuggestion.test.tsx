@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { BestSpotSuggestion } from './BestSpotSuggestion';
-import type { BestSpotResult } from '@dashboard-parapente/shared-types';
+import type { BestSpotResult } from '@parapente/api-contracts';
 
 vi.mock('react-i18next', () => ({
   withTranslation: () => (Component: ComponentType) => Component,

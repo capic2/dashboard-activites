@@ -1,6 +1,6 @@
 import preview from '../../../.storybook/preview';
 import MonthlyStats from './MonthlyStats';
-import type { Flight } from '@dashboard-parapente/shared-types';
+import type { Flight } from '@parapente/api-contracts';
 
 const meta = preview.meta({
   title: 'Components/Stats/MonthlyStats',

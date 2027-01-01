@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw';
 import preview from '../../../.storybook/preview';
 import { expect, fn, screen, within } from 'storybook/test';
 import { EditSiteModal } from './EditSiteModal';
-import type { Site } from '@dashboard-parapente/shared-types';
+import type { Site } from '@parapente/api-contracts';
 
 const meta = preview.meta({
   title: 'Components/Forms/EditSiteModal',

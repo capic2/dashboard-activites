@@ -71,7 +71,7 @@
     }
   },
   "analytics": true,
-  "nxCloudId": "69bf0235c7064c7de15b0122",
+  "nxCloudId": "6b374002cade585cc92c566b",
   "plugins": [
     {
       "plugin": "@nx/playwright/plugin",
